@@ -42,6 +42,9 @@
 Люди — People — Lojôt [lojt]
 
 Буква П: 
+Пожалуйста — Please — O'mï kroj [oˌmʲɪˈkɾoj]
+Пока — Bye — Ajo [ajə]
+Привет — Hi — vejl [βəjl]
 Пылесос — Vacuum cleaner — Żyhavo [ʒə̆ˈhaˌβə] "jo"
 Пыль — Dust — Havo [ˈhaˌvə] "jo"
 
