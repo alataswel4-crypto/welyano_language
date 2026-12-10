@@ -17,6 +17,12 @@
 Быть (кем-то) — to be — wïllwï [ˈwʲilˌlwʲi]
 Быть (названным) — to be — mïllwï [ˈmʲilˌlwʲɪ]
 
+Буква В: 
+Видеть — To see — Vïzzwï [ˈβʲɪzˌzwʲɪ]
+
+Буква Г: 
+Глагол — Verb — Glagoli [glagolʲ] "ja", Bejvo [ˈbejˌβə] "jo"
+
 
 Буква Д: 
 Дерево — Tree — Bjawmô [bjaʊ̯m], [bjəʊ̯m] "so"; Bjawma [ˈbjaʊ̯ˌmə], [ˈbjəʊ̯ˌmə] "sa"
@@ -32,9 +38,21 @@
 Йод — Iodine — Jodô [jod] "jo"
 Йот — Yod — Jod [jod] "je" 
 
-Буква К: 
+Буква Л: 
+Люди — People — Lojôt [lojt]
+
+Буква П: 
+Пылесос — Vacuum cleaner — Żyhavo [ʒə̆ˈhaˌβə] "jo"
+Пыль — Dust — Havo [ˈhaˌvə] "jo"
 
 Буква С: 
+Слово — Word — Vordto [ˈβoʀtˌtə]
+Смотреть — to look — Zèjwï [ˈzɛjˌwʲɪ] 
 Стол — Table — Stojlo [ˈstojˌlə] "jo"
 Страх — Fear — Ŝajo [ˈʃaˌjə] "jo"
+Строить — To build — Djomwo [ˌdjomˌwə] 
 Стул — Chair — Stujl (формальный), Stujlô (не формальный) [stujl] "ja"
+
+Буква Т: 
+Телефон — telephone — Tëlëfojno [tʲɪˌlʲɪˈɸojˌnə] "jo"
+
