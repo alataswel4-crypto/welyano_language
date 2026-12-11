@@ -1,3 +1,325 @@
-flask
-duckduckgo-search
-gunicorn
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вэльянский ИИ — собеседник</title>
+<style>
+  :root{
+    --bg1:#0f1226; --bg2:#1b1e3a; --card:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.12); --text:#eef0ff; --dim:#9aa0c3;
+    --acc1:#8b7bff; --acc2:#4fd1c5; --warn:#ffb86c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--text);
+    font:16px/1.55 "Inter","Segoe UI",system-ui,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#141733);}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 16px 50px}
+  header h1{margin:0;font-size:28px;font-weight:800;
+    background:linear-gradient(90deg,var(--acc1),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  header p{color:var(--dim);margin:6px 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;margin-bottom:16px}
+  h2{margin:0 0 10px;font-size:16px}
+  input[type=text],textarea{width:100%;background:rgba(0,0,0,.25);
+    border:1px solid var(--line);color:var(--text);border-radius:10px;
+    padding:11px 13px;font-size:15px;outline:none}
+  input:focus,textarea:focus{border-color:var(--acc1)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button{background:linear-gradient(90deg,var(--acc1),#6f5cf0);color:#fff;border:0;
+    border-radius:10px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  .muted{color:var(--dim);font-size:13px}
+  .hidden{display:none}
+  .state{color:var(--warn);font-size:13.5px;margin-top:8px;white-space:pre-wrap}
+  .debug{margin-top:8px;font-size:12px;color:var(--dim);font-family:ui-monospace,monospace;
+    background:rgba(0,0,0,.3);border-radius:8px;padding:8px;word-break:break-all}
+  textarea{min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+
+  /* чат */
+  #chat{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:4px 2px}
+  .msg{max-width:82%;padding:10px 14px;border-radius:14px;line-height:1.45}
+  .msg.user{align-self:flex-end;background:linear-gradient(120deg,#6b5bff,#5a48e6);
+    border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.08);
+    border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg .who{font-size:11px;opacity:.65;margin-bottom:2px}
+  .msg .codes{font-size:11.5px;color:var(--dim);margin-top:4px}
+
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+  .sliders label{font-size:13px;color:var(--dim);display:block;margin-bottom:4px}
+  input[type=range]{width:100%;accent-color:var(--acc1)}
+  #think{margin-top:12px;font-size:13px;color:var(--dim)}
+  #think div{padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  #think b{color:var(--text)}
+  .warn{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Вэльянский ИИ</h1>
+    <p>Вы пишете по-вэльянски — бот ищет в словаре слово с подходящим кодом отклика и отвечает.</p>
+  </header>
+
+  <div class="card">
+    <h2>Словарь</h2>
+    <input type="text" id="srcUrl"
+      value="https://github.com/alataswel4-crypto/welyano_language/blob/main/index.html">
+    <div class="row">
+      <button id="btnLoad">Открыть словарь с GitHub</button>
+      <button class="ghost" id="btnPaste">Вставить текстом…</button>
+      <span class="muted" id="stats"></span>
+    </div>
+    <div id="pasteBox" class="hidden" style="margin-top:12px">
+      <textarea id="pasteArea" placeholder="vejl [111.111.07.09.0]&#10;ajo [120.120.07.07.0]"></textarea>
+      <div class="row"><button id="btnParsePaste">Разобрать вставленное</button></div>
+    </div>
+    <div class="state" id="loadState"></div>
+    <div class="debug hidden" id="debug"></div>
+  </div>
+
+  <div class="card">
+    <h2>Разговор</h2>
+    <div id="chat"></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="msgInput" placeholder="Напишите слово или фразу по-вэльянски…"
+             autocomplete="off" style="flex:1">
+      <button id="btnSend">Отправить</button>
+    </div>
+    <div class="sliders">
+      <div><label>Допуск близости кодов: ±<span id="thrV">15</span></label>
+        <input type="range" id="thrS" min="0" max="200" value="15"></div>
+      <div><label>Вес частотности: <span id="wfv">50</span>%</label>
+        <input type="range" id="wfS" min="0" max="100" value="50"></div>
+      <div><label>Вес вежливости: <span id="wpv">50</span>%</label>
+        <input type="range" id="wpS" min="0" max="100" value="50"></div>
+    </div>
+    <div class="row">
+      <label class="muted"><input type="checkbox" id="extend" checked>
+        бот может продолжить ответ по пятому коду</label>
+      <label class="muted"><input type="checkbox" id="strict" checked>
+        не отвечать словами с далёким кодом отклика</label>
+    </div>
+    <div id="think"></div>
+  </div>
+
+  <div class="card">
+    <h2>Словарь <span class="muted" id="dictCount"></span></h2>
+    <input type="text" id="dictSearch" placeholder="Поиск по словарю…">
+    <div id="dictList" style="max-height:260px;overflow:auto;margin-top:10px"></div>
+    <div class="muted" style="margin-top:10px">
+      1 — смысл · 2 — код отклика · 3 — тон · 4 — частотность · 5 — что может стоять после
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- Парсер словаря ---------- */
+function parseDict(text){
+  const t = text
+    .replace(/<script[\s\S]*?<\/script>/gi,' ')
+    .replace(/<style[\s\S]*?<\/style>/gi,' ')
+    .replace(/<[^>]+>/g,' ');
+  const re = /([\p{L}\p{N}'’\- ]{1,80}?)\s*[\[\{]\s*([0-9.,;\s\-]+)[\]\}]/gu;
+  const out = [], seen = new Set();
+  let m;
+  while((m = re.exec(t))){
+    const word = m[1].trim().replace(/[.,;:!?]+$/,'');
+    const parts = m[2].split(/[.\s]+/).filter(s=>/^[0-9]+$/.test(s));
+    if(!word || parts.length < 4) continue;
+    const nexts = (parts[4] ? [parseInt(parts[4],10)] : [])
+      .concat((m[2].match(/,\s*[0-9]+/g)||[]).map(s=>parseInt(s.replace(/\D/g,''),10)))
+      .filter(n=>!isNaN(n));
+    const key = word.toLowerCase();
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push({word, phrase:/\s/.test(word), c:parts.slice(0,4).map(n=>parseInt(n,10)), nexts});
+  }
+  return out;
+}
+
+/* ---------- Загрузка словаря: только с GitHub, ничего не сохраняем ---------- */
+let DICT = [];
+function candidateUrls(src){
+  const m = src.match(/github\.com\/([^/]+)\/([^/]+)\/(?:blob\/)?([^/]+)\/(.+)/);
+  if(!m) return [src];
+  const [,user,repo,,path] = m;
+  const urls = [];
+  for(const b of ['main','master']){
+    urls.push(`https://raw.githubusercontent.com/${user}/${repo}/${b}/${path}`);
+    urls.push(`https://cdn.jsdelivr.net/gh/${user}/${repo}@${b}/${path}`);
+  }
+  return urls;
+}
+function applyDict(text, msg){
+  DICT = parseDict(text);
+  if(!DICT.length){
+    $('loadState').textContent = msg + '\nЗаписей вида «слово [коды]» в файле не нашлось.';
+    $('debug').classList.remove('hidden');
+    $('debug').textContent = 'Длина: '+text.length+' симв.\nНачало: «'+text.slice(0,150).replace(/\s+/g,' ')+'»';
+    return false;
+  }
+  $('loadState').textContent = msg + ` Записей: ${DICT.length}.`;
+  $('debug').classList.add('hidden');
+  renderDict($('dictSearch').value); setStats();
+  return true;
+}
+async function loadDict(){
+  $('loadState').textContent = 'Открываю словарь с GitHub…';
+  const log = [];
+  for(const url of candidateUrls($('srcUrl').value.trim())){
+    try{
+      // ?v= — чтобы каждый раз бралась свежая версия файла, а не кэш
+      const r = await fetch(url + '?v=' + Date.now());
+      log.push(`${url.split('/')[2]} → статус ${r.status}`);
+      if(!r.ok) continue;
+      const text = await r.text();
+      if(applyDict(text, `Открыто с ${url.split('/')[2]}.`)) return;
+    }catch(e){
+      log.push(`${url.split('/')[2]} → ошибка сети (${e.name})`);
+    }
+  }
+  $('loadState').textContent = 'Не удалось открыть словарь. Проверьте интернет и нажмите кнопку ещё раз.';
+  $('debug').classList.remove('hidden');
+  $('debug').textContent = log.join('\n') || 'Запросы не выполнены.';
+}
+$('btnLoad').onclick = loadDict;
+$('btnPaste').onclick = ()=> $('pasteBox').classList.toggle('hidden');
+$('btnParsePaste').onclick = ()=> applyDict($('pasteArea').value, 'Разобрано из вставленного текста.');
+function setStats(){ $('stats').textContent = 'загружено: '+DICT.length; $('dictCount').textContent = '— '+DICT.length; }
+function renderDict(f){
+  f = (f||'').trim().toLowerCase();
+  $('dictList').innerHTML = DICT.filter(d=>!f||d.word.toLowerCase().includes(f)).slice(0,200)
+    .map(d=>`<div style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:8px">
+      <span style="font-weight:600">${d.word}${d.phrase?' <span class="muted">[фраза]</span>':''}</span>
+      <span class="muted">${d.c.join('.')} · соседи: ${d.nexts.join(', ')||'—'}</span></div>`).join('')
+    || '<div class="muted" style="padding:8px">Ничего не найдено.</div>';
+}
+$('dictSearch').oninput = e => renderDict(e.target.value);
+
+/* ---------- МОЗГ БОТА ---------- */
+/* Слово пользователя имеет код смысла c1.
+   Бот ищет словарное слово, у которого код отклика c2 ≈ c1,
+   при совпадении — берёт самое частотное и вежливое,
+   затем может продолжить ответ по пятому коду. */
+
+const norm = w => w.toLowerCase().replace(/[.,;:!?¡¿"«»()]+/g,'').trim();
+
+function findEntry(token){
+  const t = norm(token);
+  if(!t) return null;
+  return DICT.find(d=>d.phrase && d.word.toLowerCase()===t)
+      || DICT.find(d=>d.word.toLowerCase()===t)
+      || DICT.find(d=>d.word.toLowerCase().startsWith(t) && !d.phrase)
+      || null;
+}
+
+function pickReply(code){
+  const thr = +$('thrS').value, wf = +$('wfS').value/100, wp = +$('wpS').value/100;
+  const strict = $('strict').checked;
+  const maxF = Math.max(...DICT.map(d=>d.c[3]),1);
+  const maxT = Math.max(...DICT.map(d=>d.c[2]),1);
+  const scored = DICT.map(d=>{
+    const dist = Math.abs(d.c[1]-code);
+    const score = (d.c[3]/maxF)*wf + (d.c[2]/maxT)*wp - dist/(thr||1)*0.2;
+    return {d, dist, score};
+  });
+  const near = scored.filter(x=>x.dist<=thr).sort((a,b)=>b.score-a.score);
+  if(near.length) return {pick:near[0].d, dist:near[0].dist, exact:near[0].dist===0, fallback:false};
+  if(strict) return null;
+  const best = scored.sort((a,b)=>a.dist-b.dist)[0];
+  return best ? {pick:best.d, dist:best.dist, exact:false, fallback:true} : null;
+}
+
+function continuation(word, used){
+  if(!$('extend').checked || !word.nexts.length) return [];
+  const out = [];
+  for(const code of word.nexts){
+    const cand = DICT.find(d=>d.c[0]===code && !used.has(d.word.toLowerCase()));
+    if(cand){ out.push(cand); used.add(cand.word.toLowerCase()); }
+  }
+  return out;
+}
+
+function respond(input){
+  const tokens = input.split(/\s+/).filter(Boolean);
+  const low = ' '+norm(input)+' ';
+  const used = new Set();
+  const replyParts = [], think = [];
+
+  const phraseHit = DICT.filter(d=>d.phrase && low.includes(' '+d.word.toLowerCase()+' '));
+  for(const p of phraseHit){
+    const r = pickReply(p.c[0]);
+    think.push(`Распознана фраза «<b>${p.word}</b>» (смысл ${p.c[0]}).`);
+    if(r){
+      replyParts.push(r.pick);
+      used.add(r.pick.word.toLowerCase());
+      think.push(`Ответ на код ${p.c[0]}: «<b>${r.pick.word}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]}).`);
+      replyParts.push(...continuation(r.pick, used));
+    } else think.push(`<span class="warn">Подходящего отклика на код ${p.c[0]} не нашлось (строгий режим).</span>`);
+  }
+
+  for(const tok of tokens){
+    if(phraseHit.some(p=>norm(p.word).includes(norm(tok)))) continue;
+    const entry = findEntry(tok);
+    if(!entry){
+      think.push(`<span class="warn">«${tok}» — этого слова нет в словаре.</span>`);
+      continue;
+    }
+    think.push(`«<b>${entry.word}</b>» — код смысла ${entry.c[0]}.`);
+    const r = pickReply(entry.c[0]);
+    if(!r){
+      think.push(`<span class="warn">Нет слова с кодом отклика рядом с ${entry.c[0]} (строгий режим).</span>`);
+      continue;
+    }
+    if(used.has(r.pick.word.toLowerCase())) continue;
+    used.add(r.pick.word.toLowerCase());
+    replyParts.push(r.pick);
+    think.push(`Ответ на код ${entry.c[0]}: «<b>${r.pick.word}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]})`+
+      (r.fallback?' <span class="warn">— близких нет, взято ближайшее</span>':'')+ '.');
+    replyParts.push(...continuation(r.pick, used));
+  }
+
+  const botText = replyParts.length
+    ? replyParts.map(w=>w.word).join(' ')
+    : '… (я не нашёл, что ответить — проверьте словарь или ослабьте допуски)';
+  addMsg('bot', botText,
+    replyParts.map(w=>`${w.word}: отклик ${w.c[1]}, тон ${w.c[2]}, част. ${w.c[3]}`).join(' · '));
+  $('think').innerHTML = think.map(t=>`<div>${t}</div>`).join('');
+}
+
+/* ---------- Чат ---------- */
+function addMsg(who, text, codes){
+  const div = document.createElement('div');
+  div.className = 'msg '+who;
+  div.innerHTML = `<div class="who">${who==='user'?'вы':'бот'}</div>${text}`+
+    (codes?`<div class="codes">${codes}</div>`:'');
+  $('chat').appendChild(div);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function send(){
+  const v = $('msgInput').value.trim();
+  if(!v) return;
+  if(!DICT.length){ $('loadState').textContent = 'Сначала откройте словарь с GitHub.'; return; }
+  addMsg('user', v);
+  $('msgInput').value = '';
+  respond(v);
+}
+$('btnSend').onclick = send;
+$('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+[['thrS','thrV'],['wfS','wfv'],['wpS','wpv']]
+  .forEach(([s,v])=> $(s).oninput = e => $(v).textContent = e.target.value);
+
+/* ---------- Старт: сразу открываем словарь ---------- */
+loadDict();
+</script>
+</body>
+</html>
