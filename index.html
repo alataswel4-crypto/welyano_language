@@ -1,146 +1,43 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Змейка</title>
-    <style>
-        body {
-            margin: 0;
-            background: #111;
-            color: #fff;
-            font-family: sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            overflow: hidden;
-            touch-action: none;
-        }
-        #score {
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: #4ecca3;
-        }
-        canvas {
-            background: #1a1a2e;
-            border: 3px solid #4ecca3;
-            border-radius: 8px;
-        }
-        #hint {
-            margin-top: 12px;
-            font-size: 14px;
-            color: #888;
-        }
-    </style>
-</head>
-<body>
-    <div id="score">Счёт: 0</div>
-    <canvas id="game" width="320" height="320"></canvas>
-    <div id="hint">Свайпай по экрану для управления</div>
+<!-- Внешние товары магазина Weyl (этот файл подгружается в магазин) -->
 
-    <script>
-        const canvas = document.getElementById('game');
-        const ctx = canvas.getContext('2d');
-        const scoreEl = document.getElementById('score');
+<div class="shop-card" id="remoteStarCard" style="--shop-accent:#ffd24a;">
+  <span class="shop-icon" style="background: linear-gradient(135deg, #ffd24a30, #ffd24a12);">⭐</span>
+  <div style="flex: 1; min-width: 0;">
+    <div class="shop-title">Звёздный камень</div>
+    <div class="shop-desc">Мерцающая звезда на главном экране</div>
+  </div>
+  <button class="shop-btn-buy" id="remoteStarBuy">75 💎</button>
+</div>
 
-        const grid = 16;
-        let score = 0;
-        let snake = [{ x: 160, y: 160 }, { x: 144, y: 160 }, { x: 128, y: 160 }];
-        let dx = grid;
-        let dy = 0;
-        let apple = { x: 240, y: 160 };
-        let changingDirection = false;
+<script>
+(function() {
+  var KEY = 'vejl_owned_star';
+  var PRICE = 75;
 
-        function randomApple() {
-            apple.x = Math.floor(Math.random() * (canvas.width / grid)) * grid;
-            apple.y = Math.floor(Math.random() * (canvas.height / grid)) * grid;
-        }
+  function getDiamonds() {
+    return Math.max(0, parseInt(localStorage.getItem('vejl_diamonds')) || 0);
+  }
 
-        function resetGame() {
-            score = 0;
-            scoreEl.textContent = 'Счёт: 0';
-            snake = [{ x: 160, y: 160 }, { x: 144, y: 160 }, { x: 128, y: 160 }];
-            dx = grid;
-            dy = 0;
-            randomApple();
-        }
+  var card = document.getElementById('remoteStarCard');
+  var btn = document.getElementById('remoteStarBuy');
+  if (!card || !btn) return;
 
-        function loop() {
-            setTimeout(() => {
-                changingDirection = false;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (localStorage.getItem(KEY) === '1') {
+    card.classList.add('owned');
+    btn.textContent = 'Куплено ✓';
+    return;
+  }
 
-                // Еда
-                ctx.fillStyle = '#e94560';
-                ctx.fillRect(apple.x, apple.y, grid - 2, grid - 2);
-
-                // Движение змейки
-                const head = { x: snake[0].x + dx, y: snake[0].y + dy };
-                snake.unshift(head);
-
-                // Проверка съедания яблока
-                if (head.x === apple.x && head.y === apple.y) {
-                    score += 10;
-                    scoreEl.textContent = 'Счёт: ' + score;
-                    randomApple();
-                } else {
-                    snake.pop();
-                }
-
-                // Столкновение со стенами
-                if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) {
-                    resetGame();
-                }
-
-                // Отрисовка змейки и проверка столкновения с собой
-                snake.forEach((part, index) => {
-                    if (index > 0 && part.x === head.x && part.y === head.y) {
-                        resetGame();
-                    }
-                    ctx.fillStyle = index === 0 ? '#4ecca3' : '#369b78';
-                    ctx.fillRect(part.x, part.y, grid - 2, grid - 2);
-                });
-
-                loop();
-            }, 130);
-        }
-
-        // Управление свайпами на телефоне
-        let touchStartX = 0;
-        let touchStartY = 0;
-
-        document.addEventListener('touchstart', e => {
-            touchStartX = e.changedTouches[0].screenX;
-            touchStartY = e.changedTouches[0].screenY;
-        });
-
-        document.addEventListener('touchend', e => {
-            if (changingDirection) return;
-            const diffX = e.changedTouches[0].screenX - touchStartX;
-            const diffY = e.changedTouches[0].screenY - touchStartY;
-
-            if (Math.abs(diffX) > Math.abs(diffY)) {
-                if (diffX > 20 && dx === 0) { dx = grid; dy = 0; changingDirection = true; }
-                else if (diffX < -20 && dx === 0) { dx = -grid; dy = 0; changingDirection = true; }
-            } else {
-                if (diffY > 20 && dy === 0) { dx = 0; dy = grid; changingDirection = true; }
-                else if (diffY < -20 && dy === 0) { dx = 0; dy = -grid; changingDirection = true; }
-            }
-        });
-
-        // Управление стрелками на клавиатуре (на всякий случай)
-        document.addEventListener('keydown', e => {
-            if (changingDirection) return;
-            if (e.key === 'ArrowLeft' && dx === 0) { dx = -grid; dy = 0; changingDirection = true; }
-            else if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -grid; changingDirection = true; }
-            else if (e.key === 'ArrowRight' && dx === 0) { dx = grid; dy = 0; changingDirection = true; }
-            else if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = grid; changingDirection = true; }
-        });
-
-        loop();
-    </script>
-</body>
-</html>
+  btn.onclick = function() {
+    if (getDiamonds() < PRICE) {
+      if (window.robotSay) window.robotSay('❌ Не хватает алмазов. Нужно ' + PRICE + ' 💎, у тебя ' + getDiamonds() + ' 💎.', false);
+      return;
+    }
+    localStorage.setItem('vejl_diamonds', String(getDiamonds() - PRICE));
+    localStorage.setItem(KEY, '1');
+    card.classList.add('owned');
+    btn.textContent = 'Куплено ✓';
+    if (window.robotSay) window.robotSay('⭐ Звёздный камень куплен! Скоро он появится на главном экране.', false);
+  };
+})();
+</script>
