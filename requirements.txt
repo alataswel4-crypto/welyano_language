@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Вэльянский ИИ</title>
+<title>NÜ — вэльянский собеседник</title>
 <style>
   :root{
     --bg1:#0b0e21; --bg2:#181c3d; --card:rgba(255,255,255,.055);
@@ -25,10 +25,11 @@
   .logo{
     width:52px;height:52px;border-radius:16px;flex:none;
     display:flex;align-items:center;justify-content:center;
-    font-size:26px;background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    font-size:22px;font-weight:800;
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
     box-shadow:0 8px 24px rgba(139,123,255,.35);
   }
-  header h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.3px}
+  header h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.3px}
   header p{margin:2px 0 0;color:var(--dim);font-size:14px}
   .card{
     background:var(--card);border:1px solid var(--line);border-radius:18px;
@@ -67,15 +68,16 @@
   .msg{max-width:84%;padding:11px 15px;border-radius:18px;line-height:1.5;
     animation:pop .25s ease}
   @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .msg .head{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.7;margin-bottom:3px}
-  .msg .ava{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;
-    justify-content:center;font-size:12px;flex:none}
+  .msg .head{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.7;margin-bottom:3px;
+    text-transform:uppercase;letter-spacing:.5px}
+  .msg .ava{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:700;flex:none}
   .msg.user{align-self:flex-end;background:linear-gradient(120deg,#6b5bff,#5a48e6);
     border-bottom-right-radius:5px}
   .msg.user .ava{background:rgba(255,255,255,.2)}
-  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.09);
+  .msg.nu{align-self:flex-start;background:rgba(255,255,255,.09);
     border:1px solid var(--line);border-bottom-left-radius:5px}
-  .msg.bot .ava{background:linear-gradient(135deg,var(--acc1),var(--acc2))}
+  .msg.nu .ava{background:linear-gradient(135deg,var(--acc1),var(--acc2))}
   .msg .codes{font-size:11.5px;color:var(--dim);margin-top:5px;
     border-top:1px dashed rgba(255,255,255,.12);padding-top:4px}
   .typing{align-self:flex-start;display:flex;gap:5px;padding:12px 16px;
@@ -100,10 +102,6 @@
   .err{color:var(--err)}
   details{margin-top:8px}
   summary{cursor:pointer;color:var(--dim);font-size:13px;user-select:none}
-  .chain{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .step{font-size:12px;padding:3px 10px;border-radius:20px;
-    background:rgba(79,209,197,.12);border:1px solid rgba(79,209,197,.35)}
-  .step .n{color:var(--acc2);font-weight:700;margin-right:4px}
 
   /* ─── Словарь ─── */
   #dictList{max-height:280px;overflow:auto;margin-top:10px}
@@ -128,10 +126,10 @@
 <div class="wrap">
 
   <header>
-    <div class="logo">✦</div>
+    <div class="logo">NÜ</div>
     <div>
-      <h1>Вэльянский ИИ</h1>
-      <p>Живой собеседник: читает словарь прямо с GitHub</p>
+      <h1>NÜ</h1>
+      <p>Вэльянский собеседник — читает словарь прямо с GitHub</p>
     </div>
   </header>
 
@@ -145,7 +143,7 @@
       <span class="muted" id="stats"></span>
     </div>
     <div id="pasteBox" class="hidden" style="margin-top:12px">
-      <textarea id="pasteArea" placeholder="vejl [111.111.07.09.0]&#10;Èjs Ī kjanwï wol tü? [115.115.09.09.111]"></textarea>
+      <textarea id="pasteArea" placeholder="vejl [111.111.07.09.0]&#10;Èjs Ï kjanwï wol tü? [115.115.09.09.111]"></textarea>
       <div class="row"><button id="btnParsePaste">Разобрать вставленное</button></div>
     </div>
     <div class="state" id="loadState"></div>
@@ -170,12 +168,12 @@
     </div>
     <div class="toggles">
       <label><input type="checkbox" id="extend" checked>
-        достраивать ответ по последней цифре</label>
+        достраивать ответ по коду предыдущего слова</label>
       <label><input type="checkbox" id="strict" checked>
         не отвечать далёкими кодами</label>
     </div>
     <details>
-      <summary>▸ Как бот думал</summary>
+      <summary>▸ Как NÜ думал</summary>
       <div id="think"></div>
     </details>
   </div>
@@ -189,20 +187,23 @@
       <span><span class="chip c2">2</span> отклик</span>
       <span><span class="chip c3">3</span> тон</span>
       <span><span class="chip c4">4</span> частотность</span>
-      <span><span class="chip c5">5</span> что может быть после</span>
+      <span><span class="chip c5">5</span> код слова, которое стоит перед</span>
     </div>
   </div>
 
-  <footer>Вэльянский язык · живой словарь с GitHub</footer>
+  <footer>Вэльянский язык · NÜ</footer>
 </div>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 /* ═══════ Парсер словаря ═══════
-   Запись: слово [смысл.отклик.тон.частотность.продолжение]
-   Продолжение может быть списком: [...,1020]. Фразы — со знаками ? ! и пробелами. */
+   Запись: слово [смысл.отклик.тон.частотность.перед]
+   Пятое поле — коды слов, которые могут стоять ПЕРЕД этой записью.
+   Может быть списком: [...,1020]. Фразы — со знаками ? ! и пробелами. */
 function parseDict(text){
   const t = text
     .replace(/<script[\s\S]*?<\/script>/gi,' ')
@@ -212,10 +213,9 @@ function parseDict(text){
   const out = [], seen = new Set();
   let m;
   while((m = re.exec(t))){
-    const word = m[1].trim().replace(/[.,;:!?¡¿]+$/,'');
+    const word = m[1].trim();
     const parts = m[2].split(/[.\s]+/).filter(s=>/^[0-9]+$/.test(s));
     if(!word || parts.length < 4) continue;
-    // пятая цифра + все числа после запятых — это «что может стоять после»
     const extras = (m[2].match(/,\s*[0-9]+/g)||[]).map(s=>parseInt(s.replace(/\D/g,''),10));
     const nexts = [...new Set([(parts[4]?parseInt(parts[4],10):NaN), ...extras].filter(n=>!isNaN(n)))];
     const key = word.toLowerCase();
@@ -227,7 +227,7 @@ function parseDict(text){
   return out;
 }
 
-/* ═══════ Загрузка словаря — только чтение с GitHub, ничего не сохраняем ═══════ */
+/* ═══════ Загрузка словаря — только чтение с GitHub ═══════ */
 let DICT = [];
 function candidateUrls(src){
   const m = src.match(/github\.com\/([^/]+)\/([^/]+)\/(?:blob\/)?([^/]+)\/(.+)/);
@@ -282,19 +282,18 @@ function setStats(){
 function renderDict(f){
   f = (f||'').trim().toLowerCase();
   $('dictList').innerHTML = DICT.filter(d=>!f||d.word.toLowerCase().includes(f)).slice(0,200)
-    .map(d=>`<div class="dict-row" data-w="${d.word.replace(/"/g,'&quot;')}">
+    .map(d=>`<div class="dict-row" data-w="${esc(d.word)}">
       <span class="word">${esc(d.word)}${d.phrase?'<span class="badge">фраза</span>':''}</span>
       <span class="chips"><span class="chip c1">${d.c[0]}</span><span class="chip c2">${d.c[1]}</span><span class="chip c3">${d.c[2]}</span><span class="chip c4">${d.c[3]}</span><span class="chip c5">${d.nexts.join(',')||'—'}</span></span></div>`).join('')
     || '<div class="muted" style="padding:8px">Ничего не найдено.</div>';
 }
-const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 $('dictList').addEventListener('click', e=>{
   const row = e.target.closest('.dict-row');
   if(row){ $('msgInput').value = row.dataset.w; send(); }
 });
 $('dictSearch').oninput = e => renderDict(e.target.value);
 
-/* ═══════ МОЗГ БОТА ═══════ */
+/* ═══════ МОЗГ NÜ ═══════ */
 const norm = w => w.toLowerCase().replace(/[.,;:!?¡¿"«»()]+/g,'').trim();
 
 function findEntry(token){
@@ -323,33 +322,25 @@ function pickReply(code){
   return best ? {pick:best.d, dist:best.dist, exact:false, fallback:true} : null;
 }
 
-/* ═══ ЦЕПОЧКА ПРОДОЛЖЕНИЙ ═══
-   Смотрим последнюю цифру слова: это коды, которые могут стоять после него.
-   Для каждого кода ищем слово с таким же кодом смысла, вставляем его —
-   и повторяем для его последней цифры, пока словарь не закончится. */
-function chainContinuations(word, used, think){
+/* ═══ ЦЕПОЧКА ПО ПЯТОМУ КОДУ ═══
+   Пятое число записи = коды слов, которые могут стоять ПЕРЕД ней.
+   После слова W ищем записи, у которых в пятом поле есть смысловой код W, —
+   ставим их следом и продолжаем цепочку от их смыслового кода. */
+function chainAfter(word, think){
   if(!$('extend').checked) return [];
-  const parts = [word], seen = new Set([word.word.toLowerCase()]);
+  const parts = [];
+  const seen = new Set([word.word.toLowerCase()]);
   let current = word, depth = 0;
-  while(current.nexts.length && depth < 5){
+  while(depth < 5){
     depth++;
-    let next = null;
-    for(const code of current.nexts){
-      next = DICT.find(d=>d.c[0]===code && !seen.has(d.word.toLowerCase()));
-      if(next) break;
-    }
-    if(!next){
-      const missing = current.nexts.filter(c=>!DICT.some(d=>d.c[0]===c));
-      if(missing.length)
-        think.push(`У «<b>${current.word}</b>» в конце код ${current.nexts.join(', ')}, но слов с таким смыслом в словаре нет — цепочка завершена.`);
-      break;
-    }
-    seen.add(next.word.toLowerCase());
-    parts.push(next);
-    think.push(`В конце «<b>${current.word}</b>» стоит код <b>${next.c[0]}</b> — найдено слово «<b>${next.word}</b>» с этим смыслом, вставляю его в ответ.`);
-    current = next;
+    const cand = DICT.find(d => !seen.has(d.word.toLowerCase()) && d.nexts.includes(current.c[0]));
+    if(!cand) break;
+    seen.add(cand.word.toLowerCase());
+    parts.push(cand);
+    think.push(`Смысл «<b>${esc(current.word)}</b>» = ${current.c[0]}, а у «<b>${esc(cand.word)}</b>» последнее поле (${cand.nexts.join(', ')}) разрешает стоять после кода ${current.c[0]} — ставлю следом.`);
+    current = cand;
   }
-  return parts.slice(1);
+  return parts;
 }
 
 function respond(input){
@@ -364,8 +355,8 @@ function respond(input){
     const r = pickReply(p.c[0]);
     if(r){
       replyParts.push(r.pick); used.add(r.pick.word.toLowerCase());
-      think.push(`Ответ на код ${p.c[0]}: «<b>${esc(r.pick.word)}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]}).`);
-      replyParts.push(...chainContinuations(r.pick, used, think));
+      think.push(`Отклик на код ${p.c[0]}: «<b>${esc(r.pick.word)}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]}).`);
+      replyParts.push(...chainAfter(r.pick, think));
     } else think.push(`<span class="warn">Подходящего отклика на код ${p.c[0]} не нашлось (строгий режим).</span>`);
   }
 
@@ -384,16 +375,19 @@ function respond(input){
     }
     if(used.has(r.pick.word.toLowerCase())) continue;
     used.add(r.pick.word.toLowerCase());
+    // если NÜ отвечает тем же словом, что написал пользователь —
+    // сохраняем его написание и знак (Vejl! а не vejl)
+    if(norm(r.pick.word) === norm(tok)) r.pick.echo = tok;
     replyParts.push(r.pick);
-    think.push(`Ответ на код ${entry.c[0]}: «<b>${esc(r.pick.word)}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]})`+
+    think.push(`Отклик на код ${entry.c[0]}: «<b>${esc(r.pick.word)}</b>» (отклик ${r.pick.c[1]}, ${r.exact?'точное совпадение':'расстояние '+r.dist}, тон ${r.pick.c[2]}, част. ${r.pick.c[3]})`+
       (r.fallback?' <span class="warn">— близких нет, взято ближайшее</span>':'')+ '.');
-    replyParts.push(...chainContinuations(r.pick, used, think));
+    replyParts.push(...chainAfter(r.pick, think));
   }
 
   const botText = replyParts.length
-    ? replyParts.map(w=>esc(w.word)).join(' ')
+    ? replyParts.map(w=>esc(w.echo || w.word)).join(' ')
     : '… (я не нашёл, что ответить — проверьте словарь или ослабьте допуски)';
-  addMsg('bot', botText,
+  addMsg('nu', botText,
     replyParts.map(w=>`${esc(w.word)}: отклик ${w.c[1]}, тон ${w.c[2]}, част. ${w.c[3]}`).join(' · '));
   $('think').innerHTML = think.map(t=>`<div>${t}</div>`).join('') || '<div>—</div>';
 }
@@ -403,7 +397,7 @@ function addMsg(who, text, codes){
   const div = document.createElement('div');
   div.className = 'msg '+who;
   div.innerHTML =
-    `<div class="head"><div class="ava">${who==='user'?'🙂':'✦'}</div>${who==='user'?'вы':'ИИ'}</div>${text}`+
+    `<div class="head"><div class="ava">${who==='user'?'🙂':'NÜ'}</div>${who==='user'?'вы':'NÜ'}</div>${text}`+
     (codes?`<div class="codes">${codes}</div>`:'');
   $('chat').appendChild(div);
   $('chat').scrollTop = $('chat').scrollHeight;
