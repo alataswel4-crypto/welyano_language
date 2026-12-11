@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Загрузка игры</title>
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: #fff;
+            font-family: sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="status">Загрузка игры...</div>
+
+    <script>
+        // ЗАМЕНИТЕ ДАННЫЕ НИЖЕ НА СВОИ:
+        const USER = 'ваш-ник-на-github';
+        const REPO = 'название-репозитория';
+        const BRANCH = 'main'; // или 'master'
+        const FILE_PATH = 'game.html'; // путь к главному файлу игры в репозитории
+
+        // Формируем ссылку через jsDelivr (с параметром ?t= для обхода кэша при обновлениях)
+        const url = `https://jsdelivr.net{USER}/${REPO}@${BRANCH}/${FILE_PATH}?t=${Date.now()}`;
+
+        fetch(url)
+            .then(response => {
+                if (!response.ok) throw new Error('Файл не найден (Ошибка ' + response.status + ')');
+                return response.text();
+            })
+            .then(htmlCode => {
+                // Полностью заменяем страницу-загрузчик кодом вашей игры
+                document.open();
+                document.write(htmlCode);
+                document.close();
+            })
+            .catch(err => {
+                document.getElementById('status').innerText = 'Ошибка загрузки: ' + err.message + '\nПроверьте интернет или настройки репозитория.';
+            });
+    </script>
+</body>
+</html>
