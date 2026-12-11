@@ -1,43 +1,193 @@
-<!-- Внешние товары магазина Weyl (этот файл подгружается в магазин) -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Поиск</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --surface: #181b21;
+            --border: #2a2f3a;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { width: 100%; max-width: 720px; }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .search-box {
+            position: relative;
+            width: 100%;
+            margin-bottom: 24px;
+        }
+        input {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+        .status {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 16px;
+            min-height: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ai-card {
+            background: linear-gradient(145deg, #181b21, #1e232d);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .ai-badge {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .ai-text { font-size: 15px; line-height: 1.6; color: #f1f5f9; }
+        .sources-title {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 12px;
+            display: none;
+        }
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: transform 0.15s, border-color 0.15s;
+            animation: fadeIn 0.3s ease;
+        }
+        .result-card:hover {
+            border-color: #475569;
+            transform: translateY(-1px);
+        }
+        .result-card a {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .result-card a:hover { text-decoration: underline; }
+        .result-card p { font-size: 14px; color: var(--muted); line-height: 1.5; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
 
-<div class="shop-card" id="remoteStarCard" style="--shop-accent:#ffd24a;">
-  <span class="shop-icon" style="background: linear-gradient(135deg, #ffd24a30, #ffd24a12);">⭐</span>
-  <div style="flex: 1; min-width: 0;">
-    <div class="shop-title">Звёздный камень</div>
-    <div class="shop-desc">Мерцающая звезда на главном экране</div>
-  </div>
-  <button class="shop-btn-buy" id="remoteStarBuy">75 💎</button>
+<div class="container">
+    <h1>Живой ИИ-Поиск</h1>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Спросите о чём угодно..." autocomplete="off">
+    </div>
+    <div class="status" id="status"></div>
+
+    <div class="ai-card" id="aiCard">
+        <span class="ai-badge">✦ Краткий ответ</span>
+        <div class="ai-text" id="aiText"></div>
+    </div>
+
+    <div class="sources-title" id="sourcesTitle">Источники в сети:</div>
+    <div id="results"></div>
 </div>
 
 <script>
-(function() {
-  var KEY = 'vejl_owned_star';
-  var PRICE = 75;
+    const input = document.getElementById('searchInput');
+    const statusDiv = document.getElementById('status');
+    const aiCard = document.getElementById('aiCard');
+    const aiText = document.getElementById('aiText');
+    const sourcesTitle = document.getElementById('sourcesTitle');
+    const resultsDiv = document.getElementById('results');
+    let timeout = null;
 
-  function getDiamonds() {
-    return Math.max(0, parseInt(localStorage.getItem('vejl_diamonds')) || 0);
-  }
+    input.addEventListener('input', () => {
+        clearTimeout(timeout);
+        const query = input.value.trim();
 
-  var card = document.getElementById('remoteStarCard');
-  var btn = document.getElementById('remoteStarBuy');
-  if (!card || !btn) return;
+        if (!query) {
+            statusDiv.textContent = '';
+            aiCard.style.display = 'none';
+            sourcesTitle.style.display = 'none';
+            resultsDiv.innerHTML = '';
+            return;
+        }
 
-  if (localStorage.getItem(KEY) === '1') {
-    card.classList.add('owned');
-    btn.textContent = 'Куплено ✓';
-    return;
-  }
+        statusDiv.textContent = 'Печатаете...';
 
-  btn.onclick = function() {
-    if (getDiamonds() < PRICE) {
-      if (window.robotSay) window.robotSay('❌ Не хватает алмазов. Нужно ' + PRICE + ' 💎, у тебя ' + getDiamonds() + ' 💎.', false);
-      return;
-    }
-    localStorage.setItem('vejl_diamonds', String(getDiamonds() - PRICE));
-    localStorage.setItem(KEY, '1');
-    card.classList.add('owned');
-    btn.textContent = 'Куплено ✓';
-    if (window.robotSay) window.robotSay('⭐ Звёздный камень куплен! Скоро он появится на главном экране.', false);
-  };
-})();
+        timeout = setTimeout(async () => {
+            statusDiv.textContent = 'Анализирую сеть...';
+            try {
+                const res = await fetch(`/search?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                statusDiv.textContent = '';
+
+                if (data.answer) {
+                    aiText.textContent = data.answer;
+                    aiCard.style.display = 'block';
+                } else {
+                    aiCard.style.display = 'none';
+                }
+
+                if (data.results && data.results.length > 0) {
+                    sourcesTitle.style.display = 'block';
+                    resultsDiv.innerHTML = data.results.map(item => `
+                        <div class="result-card">
+                            <a href="${item.href}" target="_blank" rel="noopener">${item.title}</a>
+                            <p>${item.body}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    sourcesTitle.style.display = 'none';
+                    resultsDiv.innerHTML = '';
+                }
+            } catch (e) {
+                statusDiv.textContent = 'Ошибка соединения.';
+            }
+        }, 550);
+    });
 </script>
+
+</body>
+</html>
