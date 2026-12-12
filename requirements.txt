@@ -25,7 +25,7 @@
   .logo{
     width:52px;height:52px;border-radius:16px;flex:none;
     display:flex;align-items:center;justify-content:center;
-    font-size:22px;font-weight:800;
+    font-size:20px;font-weight:800;
     background:linear-gradient(135deg,var(--acc1),var(--acc2));
     box-shadow:0 8px 24px rgba(139,123,255,.35);
   }
@@ -227,7 +227,7 @@ function parseDict(text){
   return out;
 }
 
-/* ═══════ Загрузка словаря — только чтение с GitHub ═══════ */
+/* ═══════ Загрузка словаря — только чтение с GitHub, ничего не сохраняем ═══════ */
 let DICT = [];
 function candidateUrls(src){
   const m = src.match(/github\.com\/([^/]+)\/([^/]+)\/(?:blob\/)?([^/]+)\/(.+)/);
@@ -315,15 +315,28 @@ function pickReply(code){
     const score = (d.c[3]/maxF)*wf + (d.c[2]/maxT)*wp - dist/(thr||1)*0.2;
     return {d, dist, score};
   });
+
+  // 1) ТОЧНОЕ совпадение отклика — главный приоритет;
+  //    среди точных берём самое частотное и вежливое
+  const exact = scored.filter(x=>x.dist===0).sort((a,b)=>b.score-a.score);
+  if(exact.length)
+    return {pick:exact[0].d, dist:0, exact:true, fallback:false};
+
+  // 2) точных нет — ближайшие в пределах допуска
   const near = scored.filter(x=>x.dist<=thr).sort((a,b)=>b.score-a.score);
-  if(near.length) return {pick:near[0].d, dist:near[0].dist, exact:near[0].dist===0, fallback:false};
+  if(near.length)
+    return {pick:near[0].d, dist:near[0].dist, exact:false, fallback:false};
+
+  // 3) строгий режим запрещает дальние ответы
   if(strict) return null;
+
+  // 4) совсем ничего — ближайшее по коду
   const best = [...scored].sort((a,b)=>a.dist-b.dist)[0];
   return best ? {pick:best.d, dist:best.dist, exact:false, fallback:true} : null;
 }
 
 /* ═══ ЦЕПОЧКА ПО ПЯТОМУ КОДУ ═══
-   Пятое число записи = коды слов, которые могут стоять ПЕРЕД ней.
+   Пятое поле записи = коды слов, которые могут стоять ПЕРЕД ней.
    После слова W ищем записи, у которых в пятом поле есть смысловой код W, —
    ставим их следом и продолжаем цепочку от их смыслового кода. */
 function chainAfter(word, think){
@@ -375,7 +388,7 @@ function respond(input){
     }
     if(used.has(r.pick.word.toLowerCase())) continue;
     used.add(r.pick.word.toLowerCase());
-    // если NÜ отвечает тем же словом, что написал пользователь —
+    // если NÜ отвечает тем же словом, что написал пользователь,
     // сохраняем его написание и знак (Vejl! а не vejl)
     if(norm(r.pick.word) === norm(tok)) r.pick.echo = tok;
     replyParts.push(r.pick);
