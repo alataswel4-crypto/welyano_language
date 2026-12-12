@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NÜ — вэльянский собеседник</title>
+<style>
+  :root{
+    --bg1:#0b0e21; --bg2:#181c3d; --card:rgba(255,255,255,.055);
+    --line:rgba(255,255,255,.11); --text:#eef0ff; --dim:#98a0c8;
+    --acc1:#8b7bff; --acc2:#4fd1c5; --warn:#ffb86c; --err:#ff7b9c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;color:var(--text);
+    font:16px/1.55 "Inter","Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(139,123,255,.18), transparent 60%),
+      radial-gradient(700px 400px at -10% 30%, rgba(79,209,197,.12), transparent 60%),
+      linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#12152e);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:26px 16px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:none;display:flex;align-items:center;
+    justify-content:center;font-size:20px;font-weight:800;
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    box-shadow:0 8px 24px rgba(139,123,255,.35)}
+  header h1{margin:0;font-size:28px;font-weight:800}
+  header p{margin:2px 0 0;color:var(--dim);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 18px;margin-bottom:16px;backdrop-filter:blur(8px)}
+  h2{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px}
+  h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
+  input[type=text]{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);
+    color:var(--text);border-radius:12px;padding:12px 14px;font-size:15px;outline:none}
+  input:focus{border-color:var(--acc1)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button{background:linear-gradient(90deg,var(--acc1),#6f5cf0);color:#fff;border:0;
+    border-radius:12px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer;
+    transition:transform .12s,filter .15s}
+  button:active{transform:scale(.97)}
+  button:hover{filter:brightness(1.15)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  .muted{color:var(--dim);font-size:13px}
+  .state{color:var(--warn);font-size:13.5px;margin-top:8px;white-space:pre-wrap}
+  .ok{color:var(--acc2)}
+
+  #chat{display:flex;flex-direction:column;gap:12px;max-height:50vh;overflow:auto;
+    padding:6px 2px;scroll-behavior:smooth}
+  .msg{max-width:84%;padding:11px 15px;border-radius:18px;line-height:1.5;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .msg .head{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.7;margin-bottom:3px;
+    text-transform:uppercase;letter-spacing:.5px}
+  .msg .ava{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:700;flex:none}
+  .msg.user{align-self:flex-end;background:linear-gradient(120deg,#6b5bff,#5a48e6);border-bottom-right-radius:5px}
+  .msg.user .ava{background:rgba(255,255,255,.2)}
+  .msg.nu{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid var(--line);
+    border-bottom-left-radius:5px}
+  .msg.nu .ava{background:linear-gradient(135deg,var(--acc1),var(--acc2))}
+  .msg .codes{font-size:11.5px;color:var(--dim);margin-top:5px;
+    border-top:1px dashed rgba(255,255,255,.12);padding-top:4px}
+  .typing{align-self:flex-start;display:flex;gap:5px;padding:12px 16px;
+    background:rgba(255,255,255,.09);border-radius:18px;border-bottom-left-radius:5px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--acc2);animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}
+  .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
+  .sliders label{font-size:13px;color:var(--dim);display:block;margin-bottom:4px}
+  input[type=range]{width:100%;accent-color:var(--acc1)}
+  #think{margin-top:12px;font-size:13px;color:var(--dim)}
+  #think div{padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  #think b{color:var(--text)}
+  .sim{color:var(--acc2);font-weight:600}
+  .warn{color:var(--warn)}
+  .err{color:var(--err)}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--dim);font-size:13px;user-select:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">NÜ</div>
+    <div>
+      <h1>NÜ</h1>
+      <p>Вэльянский собеседник — понимает смысл через векторы из сотен чисел</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2><span class="dot"></span>Словарь</h2>
+    <input type="text" id="srcUrl"
+      value="https://github.com/alataswel4-crypto/welyano_language/blob/main/dictionary.json">
+    <div class="row">
+      <button id="btnLoad">Открыть с GitHub</button>
+      <span class="muted" id="stats"></span>
+    </div>
+    <div class="state" id="loadState"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>Разговор</h2>
+    <div id="chat"></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="msgInput" placeholder="Напишите по-вэльянски…"
+             autocomplete="off" style="flex:1;min-width:160px">
+      <button id="btnSend">Отправить</button>
+    </div>
+    <div class="sliders">
+      <div><label>Минимальная близость смысла: <span id="thrV">55</span>%</label>
+        <input type="range" id="thrS" min="20" max="95" value="55"></div>
+      <div><label>Развитие ответа (цепочек): <span id="chV">2</span></label>
+        <input type="range" id="chS" min="0" max="4" value="2"></div>
+    </div>
+    <details>
+      <summary>▸ Как NÜ думал</summary>
+      <div id="think"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+[['thrS','thrV'],['chS','chV']]
+  .forEach(([s,v])=>$(s).oninput=e=>$(v).textContent=e.target.value);
+
+/* ─── Загрузка словаря (dictionary.json с GitHub, без кэша) ─── */
+let DICT = null, WORDS = new Map(); // слово → вектор
+function candidateUrls(src){
+  const m = src.match(/github\.com\/([^/]+)\/([^/]+)\/(?:blob\/)?([^/]+)\/(.+)/);
+  if(!m) return [src];
+  const [,u,r,,p] = m;
+  return [
+    `https://raw.githubusercontent.com/${u}/${r}/${p.startsWith('main/')?'main':p.split('/')[0]}/${p.replace(/^(main|master)\//,'')}`,
+    `https://cdn.jsdelivr.net/gh/${u}/${r}@main/${p.replace(/^(main|master)\//,'')}`
+  ];
+}
+async function loadDict(){
+  $('loadState').textContent = 'Открываю словарь с GitHub…';
+  for(const url of candidateUrls($('srcUrl').value.trim())){
+    try{
+      const r = await fetch(url+'?v='+Date.now());
+      if(!r.ok) continue;
+      const j = await r.json();
+      if(!j || !Array.isArray(j.entries) || !j.entries.length) continue;
+      DICT = j;
+      WORDS = new Map(j.entries.map(e=>[e.w, e.e]));
+      $('loadState').innerHTML = `<span class="ok">✓</span> Словарь от ${esc(j.trained?j.trained.slice(0,10):'?')}: `+
+        `${j.entries.length} слов, вектор ${j.dim} чисел, связок ${j.pairs?j.pairs.length:0}.`;
+      $('stats').textContent = `${j.entries.length} слов · ${j.dim} чисел · ${j.pairs?j.pairs.length:0} связок`;
+      try{ localStorage.setItem('nu_dict_cache', JSON.stringify(j)); }catch(e){}
+      return;
+    }catch(e){ /* пробуем следующий адрес */ }
+  }
+  // офлайн-подстраховка: последняя удачная копия на устройстве
+  try{
+    const c = localStorage.getItem('nu_dict_cache');
+    if(c){ DICT = JSON.parse(c);
+      WORDS = new Map(DICT.entries.map(e=>[e.w, e.e]));
+      $('loadState').innerHTML = '<span class="warn">GitHub недоступен — работаю с копией словаря от '+esc((DICT.trained||'').slice(0,10))+'.</span>';
+      return; }
+  }catch(e){}
+  $('loadState').textContent = 'Словарь пуст. Обучите его в trainer.html и выгрузите на GitHub, затем нажмите «Открыть с GitHub».';
+}
+$('btnLoad').onclick = loadDict;
+
+/* ─── Векторы и близость ─── */
+const norm = w => w.toLowerCase().replace(/[.,;:!?¡¿"«»()]+/g,'').trim();
+const tokenize = line => (line.match(/[\p{L}\p{N}'’\-]+/gu)||[]).map(norm).filter(Boolean);
+
+function vecOf(text, think){
+  const toks = tokenize(text);
+  const v = new Array(DICT.dim).fill(0);
+  let n = 0, unknown = [];
+  for(const w of toks){
+    const e = WORDS.get(w);
+    if(e){ for(let d=0;d<DICT.dim;d++) v[d]+=e[d]; n++; }
+    else unknown.push(w);
+  }
+  if(n){ for(let d=0;d<DICT.dim;d++) v[d]/=n;
+    let s=0; for(let d=0;d<DICT.dim;d++) s+=v[d]*v[d];
+    const nn=Math.sqrt(s)||1; for(let d=0;d<DICT.dim;d++) v[d]/=nn; }
+  if(unknown.length && think)
+    think.push(`<span class="warn">Неизвестные слова (в смысл не вошли): ${unknown.map(esc).join(', ')||'—'}.</span>`);
+  return {v, n, unknown};
+}
+function cos(a,b){
+  let s=0; for(let d=0;d<a.length;d++) s+=a[d]*b[d];
+  return s;
+}
+
+/* ─── Ответ ─── */
+function respond(input){
+  const think = [];
+  if(!DICT){ addMsg('nu','… (словарь ещё пуст — сначала обучите его в тренере)'); return; }
+  const mine = vecOf(input, think);
+  if(!mine.n){
+    addMsg('nu','… (в вашей реплике нет ни одного знакомого слова — добавьте его в тексты и переобучите словарь)');
+    $('think').innerHTML = think.map(t=>`<div>${t}</div>`).join('');
+    return;
+  }
+  think.push(`Смысл реплики собран из ${mine.n} знакомых слов, вектор ${DICT.dim} чисел.`);
+
+  const thr = +$('thrS').value/100;
+  const maxCh = +$('chS').value;
+
+  // 1) главная связка: чей «услышал» ближе всего к смыслу реплики
+  let best = null;
+  for(const p of DICT.pairs){
+    const s = cos(mine.v, p.s);
+    if(!best || s > best.sim) best = {p, sim:s};
+  }
+  if(best && best.sim >= thr){
+    think.push(`<span class="sim">Ближайшая связка: сходство ${(best.sim*100).toFixed(0)}%</span> — NÜ отвечает репликой «<b>${esc(best.p.t)}</b>».`);
+    const parts = [best.p.t];
+    let used = new Set([best.p.t]);
+    // 2) цепочка: чем ответ сам может быть «отвечен» — развитие мысли
+    let cur = best.p;
+    for(let i=0;i<maxCh;i++){
+      let nb = null;
+      for(const p of DICT.pairs){
+        if(used.has(p.t)) continue;
+        const s = cos(cur.r, p.s);
+        if(!nb || s > nb.sim) nb = {p, sim:s};
+      }
+      if(!nb || nb.sim < 0.35) break;
+      used.add(nb.p.t); parts.push(nb.p.t); cur = nb.p;
+      think.push(`Развитие ${(i+1)}: сходство ${(nb.sim*100).toFixed(0)}% → добавляю «<b>${esc(nb.p.t)}</b>».`);
+    }
+    addMsg('nu', parts.map(esc).join(' '),
+      `сходство: ${(best.sim*100).toFixed(0)}% · вектор реплики из ${mine.n} слов`);
+    $('think').innerHTML = think.map(t=>`<div>${t}</div>`).join('');
+    return;
+  }
+
+  // 2) связок близких нет — эхо ближайшего по смыслу слова
+  if(best) think.push(`Лучшее сходство со связками — ${(best.sim*100).toFixed(0)}%, ниже порога ${$('thrV')}%. Ищу ближайшее слово.`);
+  let bw = null;
+  for(const e of DICT.entries){
+    const s = cos(mine.v, e.e);
+    if(!bw || s > bw.sim) bw = {e, sim:s};
+  }
+  if(bw && bw.sim >= thr*0.8){
+    think.push(`Ближайшее слово: «<b>${esc(bw.e.w)}</b>» (сходство ${(bw.sim*100).toFixed(0)}%) — повторяю его.`);
+    addMsg('nu', esc(bw.e.w), `сходство: ${(bw.sim*100).toFixed(0)}% · эхо ближайшего слова`);
+  } else {
+    think.push('<span class="warn">Ни связок, ни слов достаточно близко — молчу.</span>');
+    addMsg('nu','… (слишком мало знакомого вокруг — пополните тексты и переобучите словарь)');
+  }
+  $('think').innerHTML = think.map(t=>`<div>${t}</div>`).join('');
+}
+
+/* ─── Чат ─── */
+function addMsg(who, text, codes){
+  const div = document.createElement('div');
+  div.className = 'msg '+who;
+  div.innerHTML =
+    `<div class="head"><div class="ava">${who==='user'?'🙂':'NÜ'}</div>${who==='user'?'вы':'NÜ'}</div>${text}`+
+    (codes?`<div class="codes">${codes}</div>`:'');
+  $('chat').appendChild(div);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function typingBubble(){
+  const div = document.createElement('div');
+  div.className='typing'; div.id='typing';
+  div.innerHTML='<span></span><span></span><span></span>';
+  $('chat').appendChild(div);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function send(){
+  const v = $('msgInput').value.trim();
+  if(!v) return;
+  addMsg('user', esc(v));
+  $('msgInput').value='';
+  typingBubble();
+  setTimeout(()=>{ const t=$('typing'); if(t) t.remove(); respond(v); }, 450);
+}
+$('btnSend').onclick = send;
+$('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+
+loadDict();
+</script>
+</body>
+</html>
