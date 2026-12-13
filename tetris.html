@@ -20,7 +20,6 @@
     touch-action: manipulation;
   }
 
-  /* ---------- Верхняя панель ---------- */
   .hud {
     width: min(420px, 96vw);
     display: flex;
@@ -43,7 +42,6 @@
   .stat .label { font-size: .62rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,.55); }
   .stat .value { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-  /* ---------- Игровое поле + боковые панели ---------- */
   .layout {
     display: flex;
     gap: 12px;
@@ -85,7 +83,6 @@
     background: rgba(6, 8, 20, .92);
   }
 
-  /* Оверлей паузы / конца игры */
   .overlay {
     position: absolute;
     inset: 0;
@@ -104,7 +101,6 @@
   .overlay .sub { font-size: .85rem; color: rgba(255,255,255,.65); }
   .overlay .score-final { font-size: 2rem; font-weight: 800; color: #feca57; }
 
-  /* ---------- Кнопки ---------- */
   .controls {
     display: flex;
     gap: 10px;
@@ -113,7 +109,7 @@
   }
   .cbtn {
     flex: 1;
-    border: none;
+    border: 1px solid rgba(255,255,255,.14);
     border-radius: 14px;
     padding: 14px 0;
     font-size: 1.25rem;
@@ -121,7 +117,6 @@
     color: #fff;
     cursor: pointer;
     background: rgba(255,255,255,.09);
-    border: 1px solid rgba(255,255,255,.14);
     transition: transform .1s, background .2s;
   }
   .cbtn:active { transform: scale(.93); background: rgba(255,255,255,.2); }
@@ -184,7 +179,6 @@ const COLORS = {
   S: '#1dd1a1', Z: '#ff6b6b', J: '#5f7cff', L: '#ff9f43'
 };
 
-// Формы — 4 поворота, как массивы координат
 const SHAPES = {
   I: [[[0,1],[1,1],[2,1],[3,1]], [[2,0],[2,1],[2,2],[2,3]], [[0,2],[1,2],[2,2],[3,2]], [[1,0],[1,1],[1,2],[1,3]]],
   O: [[[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]]],
@@ -195,7 +189,6 @@ const SHAPES = {
   L: [[[2,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[1,2],[2,2]], [[0,1],[1,1],[2,1],[0,2]], [[0,0],[1,0],[1,1],[1,2]]]
 };
 
-const KICKS = { 0:0, 1:1, 2:0, 3:-1 }; // простые kicks при повороте: сдвиг по X
 const SPEEDS = [800, 650, 520, 420, 340, 280, 220, 180, 150, 120, 100, 85, 70, 60, 50, 42, 35, 30, 25, 20];
 
 /* ================= ЭЛЕМЕНТЫ ================= */
@@ -214,11 +207,23 @@ const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
 const bestEl = document.getElementById('best');
 
+/* ================= БЕЗОПАСНОЕ ХРАНИЛИЩЕ =================
+   В iframe без allow-same-origin обращение к localStorage
+   бросает ошибку и ломает весь скрипт. Поэтому — с защитой. */
+const store = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) {}
+  }
+};
+
 /* ================= СОСТОЯНИЕ ================= */
 let grid, cur, nextQueue, holdPiece, canHold;
 let score = 0, lines = 0, level = 1;
 let dropTimer = 0, lastTime = 0, running = false, over = false;
-let best = +(localStorage.getItem('tetris_best') || 0);
+let best = +(store.get('tetris_best') || 0);
 bestEl.textContent = best;
 
 function emptyGrid() {
@@ -241,12 +246,7 @@ function drawNextType() {
 }
 
 function newPiece(type) {
-  return {
-    type,
-    rot: 0,
-    x: type === 'O' ? 3 : 3,
-    y: -1
-  };
+  return { type, rot: 0, x: 3, y: -1 };
 }
 
 function cells(p, rot = p.rot) {
@@ -283,7 +283,6 @@ function drawCell(ctx, x, y, size, color, alpha = 1) {
   g.addColorStop(1, shade(color, -35));
   ctx.fillStyle = g;
   ctx.fill();
-  // блик
   ctx.beginPath();
   ctx.roundRect(px + 4, py + 4, size - 8, size * .3, r * .6);
   ctx.fillStyle = 'rgba(255,255,255,.22)';
@@ -304,25 +303,21 @@ function draw() {
   const cell = boardCv.width / devicePixelRatio / COLS;
   bctx.clearRect(0, 0, boardCv.width, boardCv.height);
 
-  // сетка
   bctx.strokeStyle = 'rgba(255,255,255,.05)';
   bctx.lineWidth = 1;
   for (let i = 1; i < COLS; i++) { bctx.beginPath(); bctx.moveTo(i*cell, 0); bctx.lineTo(i*cell, ROWS*cell); bctx.stroke(); }
   for (let j = 1; j < ROWS; j++) { bctx.beginPath(); bctx.moveTo(0, j*cell); bctx.lineTo(COLS*cell, j*cell); bctx.stroke(); }
 
-  // уложенные блоки
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++)
-      if (grid[y][x]) drawCell(bctx, x, y, cell, grid[y][x]);
+      if (grid && grid[y][x]) drawCell(bctx, x, y, cell, grid[y][x]);
 
   if (cur && running) {
-    // призрак
     let ghostY = 0;
     while (!collides(cur, cur.rot, 0, ghostY + 1)) ghostY++;
     for (const [gx, gy] of cells({...cur, y: cur.y + ghostY}))
       if (gy >= 0) drawCell(bctx, gx, gy, cell, COLORS[cur.type], .22);
 
-    // активная фигура
     for (const [px, py] of cells(cur))
       if (py >= 0) drawCell(bctx, px, py, cell, COLORS[cur.type]);
   }
@@ -361,7 +356,6 @@ function lock() {
     if (y < 0) { gameOver(); return; }
     grid[y][x] = COLORS[cur.type];
   }
-  // очистка линий
   let cleared = 0;
   for (let y = ROWS - 1; y >= 0; y--) {
     if (grid[y].every(c => c)) {
@@ -402,7 +396,6 @@ function hardDrop() {
 
 function rotate() {
   const nr = (cur.rot + 1) % 4;
-  // простые кики: пробуем сдвиги
   const kicks = [0, -1, 1, -2, 2];
   for (const k of kicks) {
     if (!collides(cur, nr, k, 0)) { cur.rot = nr; cur.x += k; return; }
@@ -443,9 +436,9 @@ function gameOver() {
   running = false;
   if (score > best) {
     best = score;
-    localStorage.setItem('tetris_best', best);
+    store.set('tetris_best', best);
     bestEl.textContent = best;
-    showOverlay('Игра окончена', 'Новый рекорд!', score);
+    showOverlay('Игра окончена', 'Нажмите, чтобы сыграть ещё', score);
   } else {
     showOverlay('Игра окончена', 'Рекорд: ' + best, score);
   }
@@ -477,7 +470,7 @@ function togglePause() {
 /* ================= ЦИКЛ ================= */
 function loop(time) {
   requestAnimationFrame(loop);
-  const dt = time - lastTime;
+  const dt = Math.min(time - lastTime, 100);
   lastTime = time;
   if (!running) return;
   dropTimer += dt;
@@ -492,10 +485,9 @@ function loop(time) {
 }
 
 /* ================= УПРАВЛЕНИЕ ================= */
-// Клавиатура
 document.addEventListener('keydown', e => {
-  if (!running && !over) { togglePause(); return; }
   if (over) { if (e.code === 'Space' || e.code === 'Enter') startGame(); return; }
+  if (!running) { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyP') togglePause(); return; }
   switch (e.code) {
     case 'ArrowLeft':  move(-1); break;
     case 'ArrowRight': move(1); break;
@@ -508,7 +500,6 @@ document.addEventListener('keydown', e => {
   draw();
 });
 
-// Кнопки
 const bindTap = (id, fn) => {
   const el = document.getElementById(id);
   el.addEventListener('click', () => { if (over && id !== 'btnPause') startGame(); else fn(); draw(); });
@@ -519,12 +510,10 @@ bindTap('btnRot', () => running && rotate());
 bindTap('btnDrop', () => running && softDrop());
 bindTap('btnPause', togglePause);
 
-// Свайпы по полю
 let touchStartX = 0, touchStartY = 0, touchMoved = false, touchTime = 0;
 const wrap = document.getElementById('board-wrap');
 
 wrap.addEventListener('touchstart', e => {
-  if (over) { startGame(); return; }
   const t = e.touches[0];
   touchStartX = t.clientX; touchStartY = t.clientY;
   touchMoved = false; touchTime = Date.now();
@@ -550,17 +539,17 @@ wrap.addEventListener('touchmove', e => {
 }, {passive: true});
 
 wrap.addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - touchStartX;
   const dy = e.changedTouches[0].clientY - touchStartY;
   const dt = Date.now() - touchTime;
+  if (over) { startGame(); return; }
+  if (!running) { togglePause(); return; }
   if (!touchMoved && dt < 250) {
-    if (Math.abs(dy) > 60) hardDrop();      // свайп вниз резко — сброс
-    else rotate();                            // тап — поворот
+    if (Math.abs(dy) > 60) hardDrop();
+    else rotate();
   }
   draw();
 }, {passive: true});
 
-// клик по оверлею — продолжить
 overlay.addEventListener('click', () => {
   if (over) startGame();
   else if (!running) togglePause();
