@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЛапшаПро — инструкция по приготовлению</title>
+<style>
+/* ============================================================
+   БАЗА / ПЕРЕМЕННЫЕ (тема «Нудл-хаус»: красно-золотая)
+   ============================================================ */
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #140f0e;
+  --bg-glow-1: rgba(239, 68, 68, .14);
+  --bg-glow-2: rgba(245, 158, 11, .11);
+  --surface: #1f1817;
+  --surface-2: #2a2120;
+  --surface-3: #352b29;
+  --border: #453835;
+  --text: #f6efe4;
+  --text-dim: #c9bdb1;
+  --muted: #a99a8c;
+  --accent: #ef4444;
+  --accent-2: #f59e0b;
+  --accent-soft: rgba(239, 68, 68, .12);
+  --accent-line: rgba(239, 68, 68, .45);
+  --good: #4ade80;
+  --good-soft: rgba(74, 222, 128, .12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, .12);
+  --radius-l: 22px;
+  --radius-m: 16px;
+  --radius-s: 11px;
+  --shadow: 0 18px 40px -22px rgba(0, 0, 0, .85);
+  --shadow-sm: 0 6px 18px -12px rgba(0, 0, 0, .8);
+}
+
+html[data-theme="light"] {
+  --bg: #fdf9f4;
+  --bg-glow-1: rgba(239, 68, 68, .16);
+  --bg-glow-2: rgba(245, 158, 11, .15);
+  --surface: #ffffff;
+  --surface-2: #faf3ea;
+  --surface-3: #f2e7d9;
+  --border: #e8d9c4;
+  --text: #221a14;
+  --text-dim: #4a3d30;
+  --muted: #7d6d5a;
+  --accent: #dc2626;
+  --accent-2: #d97706;
+  --accent-soft: rgba(220, 38, 38, .10);
+  --accent-line: rgba(220, 38, 38, .40);
+  --good: #16a34a;
+  --good-soft: rgba(22, 163, 74, .12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, .12);
+  --shadow: 0 18px 40px -26px rgba(120, 60, 30, .5);
+  --shadow-sm: 0 6px 18px -14px rgba(120, 60, 30, .45);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background .35s ease, color .35s ease;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(640px 420px at 8% -8%, var(--bg-glow-1), transparent 62%),
+    radial-gradient(700px 480px at 104% 4%, var(--bg-glow-2), transparent 62%);
+  pointer-events: none;
+  z-index: 0;
+  transition: background .35s ease;
+}
+
+/* ============================================================
+   ШАПКА
+   ============================================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; user-select: none; }
+
+.brand-icon {
+  font-size: 30px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(239, 68, 68, .45));
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+.brand:hover .brand-icon { transform: rotate(-12deg) scale(1.1); }
+
+.brand-name {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+  line-height: 1.1;
+}
+.brand-name span {
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: .3px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: .2s;
+}
+.icon-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.icon-btn:active { transform: scale(.95); }
+
+/* ============================================================
+   КОНТЕЙНЕР / ЭКРАНЫ
+   ============================================================ */
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 32px) 90px;
+}
+
+.screen { display: none; animation: screenIn .45s cubic-bezier(.22, .9, .32, 1); }
+.screen.active { display: block; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   ГЛАВНЫЙ ЭКРАН
+   ============================================================ */
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 34px;
+  align-items: center;
+  margin-bottom: 46px;
+}
+@media (max-width: 780px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; text-align: center; }
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 5.4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -1.6px;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero p {
+  font-size: 16.5px;
+  color: var(--text-dim);
+  max-width: 480px;
+  margin-bottom: 26px;
+}
+@media (max-width: 780px) { .hero p { margin-inline: auto; } }
+
+.hero-art {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  animation: float 6s ease-in-out infinite;
+}
+.hero-art svg { width: 100%; height: auto; display: block; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(-12px) rotate(1deg); }
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.feature {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 20px;
+  transition: .25s;
+}
+.feature:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-sm);
+}
+.feature .f-ico { font-size: 24px; margin-bottom: 10px; display: block; }
+.feature h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.feature p { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+/* ============================================================
+   КНОПКИ
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15.5px;
+  padding: 14px 28px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: .22s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.97); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  box-shadow: 0 10px 26px -12px rgba(239, 68, 68, .85);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -14px rgba(239, 68, 68, .95);
+}
+.btn-primary:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: grayscale(.4);
+}
+
+.btn-ghost {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.btn-sm { padding: 9px 16px; font-size: 13.5px; border-radius: 11px; }
+
+/* ============================================================
+   ЭКРАН НАСТРОЙКИ
+   ============================================================ */
+.screen-title {
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+.screen-lead {
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 30px;
+  max-width: 620px;
+}
+
+.config-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: clamp(16px, 3vw, 24px);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  animation: screenIn .5s backwards;
+}
+.config-block:nth-child(2) { animation-delay: .05s; }
+.config-block:nth-child(3) { animation-delay: .1s; }
+.config-block:nth-child(4) { animation-delay: .15s; }
+.config-block:nth-child(5) { animation-delay: .2s; }
+
+.config-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.config-head h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+}
+.config-head .num {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .option-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+}
+
+.option {
+  position: relative;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 14px 15px;
+  transition: .2s cubic-bezier(.2, .8, .3, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.option:hover {
+  border-color: var(--accent-line);
+  transform: translateY(-2px);
+  background: var(--surface-3);
+}
+.option:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.option.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, .1);
+}
+
+.option .opt-emoji { font-size: 21px; line-height: 1; margin-bottom: 2px; }
+.option .opt-name {
+  font-weight: 700;
+  font-size: 14.2px;
+  letter-spacing: -.15px;
+  padding-right: 22px;
+}
+.option .opt-desc { font-size: 12.2px; color: var(--muted); line-height: 1.42; }
+
+.option .tick {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: transparent;
+  transition: .2s;
+}
+.option.selected .tick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.badge-gf {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  margin-top: 4px;
+  width: fit-content;
+  background: var(--good-soft);
+  color: var(--good);
+  border: 1px solid var(--good);
+  text-transform: uppercase;
+}
+.badge-gf.gluten {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+/* Чипсы */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: .2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chip:hover { border-color: var(--accent-line); transform: translateY(-1px); }
+.chip.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.chip.small { padding: 8px 15px; font-size: 13.2px; }
+
+/* Предупреждение в конфиге */
+.inline-warn {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  border-left-width: 4px;
+  border-radius: var(--radius-m);
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  animation: screenIn .3s;
+}
+.inline-warn .ico { font-size: 18px; line-height: 1.3; flex: 0 0 auto; }
+.inline-warn b { color: var(--text); }
+
+.config-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 26px;
+  flex-wrap: wrap;
+}
+.config-actions .hint { font-size: 13px; color: var(--muted); flex: 1 1 200px; }
+
+/* ============================================================
+   ЭКРАН РЕЦЕПТА
+   ============================================================ */
+.recipe-hero {
+  background: linear-gradient(150deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: clamp(20px, 4vw, 32px);
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.recipe-hero::after {
+  content: '';
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  right: -120px;
+  top: -140px;
+  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+  pointer-events: none;
+}
+.recipe-hero .eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.recipe-hero h2 {
+  font-size: clamp(23px, 4vw, 33px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.meta-row { display: flex; flex-wrap: wrap; gap: 9px; }
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.2px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.meta b { color: var(--text); font-weight: 800; }
+
+/* Предупреждение в рецепте */
+.warning {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  border-left-width: 4px;
+  border-radius: var(--radius-m);
+  padding: 15px 17px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.warning .w-ico { font-size: 19px; line-height: 1.3; flex: 0 0 auto; }
+.warning b { color: var(--text); }
+.warning.danger {
+  background: rgba(239, 68, 68, .1);
+  border-color: var(--accent);
+}
+
+/* Панель */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: clamp(16px, 3vw, 24px);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  margin-bottom: 16px;
+}
+.panel-title .pt-ico { font-size: 19px; }
+
+/* Таблицы */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+table.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  min-width: 380px;
+}
+table.tbl thead th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 14px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.tbl tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+table.tbl tbody tr:last-child td { border-bottom: none; }
+table.tbl tbody tr { transition: background .18s; }
+table.tbl tbody tr:hover { background: var(--surface-2); }
+table.tbl tbody tr.current {
+  background: var(--accent-soft);
+}
+table.tbl tbody tr.current td:first-child {
+  font-weight: 800;
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.amount { font-weight: 800; color: var(--text); white-space: nowrap; }
+.ing-note { color: var(--muted); font-size: 12.5px; }
+
+/* Прогресс */
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  position: sticky;
+  top: 72px;
+  z-index: 20;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
+}
+.progress-bar {
+  flex: 1;
+  height: 9px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width .4s cubic-bezier(.2, .9, .3, 1);
+}
+.progress-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.progress-text.done { color: var(--good); }
+
+/* Шаги */
+.steps { display: flex; flex-direction: column; gap: 14px; }
+
+.step {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: 18px;
+  transition: .25s;
+  animation: screenIn .45s backwards;
+}
+.step:hover { border-color: var(--accent-line); box-shadow: var(--shadow-sm); }
+.step.done { opacity: .55; }
+.step.done .step-body h4 { text-decoration: line-through; text-decoration-color: var(--good); }
+
+@media (max-width: 660px) {
+  .step { grid-template-columns: 1fr; gap: 14px; }
+}
+
+.step-visual { position: relative; }
+.step-art {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  aspect-ratio: 3 / 2;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  overflow: hidden;
+}
+.step-art svg { width: 100%; height: 100%; display: block; }
+
+.step-num {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 6px 16px -6px rgba(239, 68, 68, .9);
+  z-index: 2;
+}
+
+.step-body h4 {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -.25px;
+  margin-bottom: 7px;
+  line-height: 1.3;
+}
+.step-body p { font-size: 14.5px; color: var(--text-dim); line-height: 1.62; }
+
+.step-tip {
+  margin-top: 11px;
+  font-size: 13.3px;
+  line-height: 1.55;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent-line);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  padding: 9px 13px;
+}
+.step-tip b { color: var(--accent); }
+
+.step-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  transition: color .2s;
+}
+.step-check:hover { color: var(--accent); }
+.step-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.step-check .box {
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  border: 2px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: transparent;
+  transition: .2s;
+  flex: 0 0 auto;
+}
+.step-check input:checked + .box {
+  background: var(--good);
+  border-color: var(--good);
+  color: #052e14;
+}
+.step-check input:focus-visible + .box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Таймер */
+.timer {
+  margin-top: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 13px 15px;
+  max-width: 380px;
+}
+.timer.finished {
+  border-color: var(--good);
+  background: var(--good-soft);
+  animation: pulse 1.1s ease-in-out 3;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .45); }
+  50%      { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
+}
+
+.timer-bar {
+  height: 7px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+  margin-bottom: 11px;
+}
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width .2s linear;
+}
+.timer.finished .timer-fill { background: var(--good); }
+
+.timer-row { display: flex; align-items: center; gap: 10px; }
+.timer-time {
+  font-size: 21px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.5px;
+  margin-right: auto;
+  color: var(--text);
+}
+.timer-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: .2s;
+  white-space: nowrap;
+}
+.timer-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.timer-btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+}
+.timer-btn:active { transform: scale(.95); }
+
+/* Советы */
+.tips-list { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+.tips-list li {
+  display: flex;
+  gap: 12px;
+  font-size: 14.2px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.tips-list li::before {
+  content: '✦';
+  color: var(--accent);
+  font-weight: 900;
+  flex: 0 0 auto;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Финал */
+.finish-block {
+  text-align: center;
+  background: linear-gradient(150deg, var(--surface), var(--surface-2));
+  border: 1px dashed var(--accent-line);
+  border-radius: var(--radius-l);
+  padding: 34px 24px;
+  margin-top: 20px;
+}
+.finish-block .big { font-size: 42px; margin-bottom: 10px; display: block; }
+.finish-block h3 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+.finish-block p { color: var(--muted); font-size: 14.5px; margin-bottom: 20px; }
+
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+/* Футер */
+.footer {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  padding: 30px 0 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+}
+
+/* Скроллбар */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 99px;
+  border: 3px solid var(--bg);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
+/* Печать */
+@media print {
+  .topbar, .recipe-actions, .timer-btn, .step-check, .progress-wrap { display: none !important; }
+  body { background: #fff; color: #000; }
+  body::before { display: none; }
+  .step, .panel, .recipe-hero { break-inside: avoid; box-shadow: none; }
+  .step.done { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= ШАПКА ================= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon">🍜</span>
+    <div>
+      <div class="brand-name">Лапша<span>Про</span></div>
+      <div class="brand-sub">инструкция по приготовлению</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="themeBtn" title="Сменить тему" aria-label="Сменить тему">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= ЭКРАН 1: ПРИВЕТСТВИЕ ================= -->
+  <section class="screen active" id="screenWelcome">
+    <div class="hero">
+      <div>
+        <div class="hero-badge">🍜 пошаговый гид</div>
+        <h1>Идеальная лапша <em>за 5 кликов</em></h1>
+        <p>Выберите свою лапшу, способ приготовления и ограничения —
+           получите точную инструкцию с таймерами, таблицами и схемами.</p>
+        <button class="btn btn-primary" id="startBtn">Начать настройку →</button>
+      </div>
+      <div class="hero-art" id="heroArt"></div>
+    </div>
+
+    <div class="features">
+      <div class="feature">
+        <span class="f-ico">🎯</span>
+        <h3>7 видов лапши</h3>
+        <p>От доширака до домашней. У каждого типа — свои правила и время.</p>
+      </div>
+      <div class="feature">
+        <span class="f-ico">⏱</span>
+        <h3>Живые таймеры</h3>
+        <p>Встроенные таймеры со звуком. Не переварите лапшу.</p>
+      </div>
+      <div class="feature">
+        <span class="f-ico">🌾</span>
+        <h3>Без глютена</h3>
+        <p>Отфильтруем и предупредим, если в выборе есть глютен.</p>
+      </div>
+      <div class="feature">
+        <span class="f-ico">🥢</span>
+        <h3>Вок-стайл</h3>
+        <p>Сковорода, соус, овощи — как в азиатском ресторане.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ЭКРАН 2: НАСТРОЙКИ ================= -->
+  <section class="screen" id="screenConfig">
+    <h2 class="screen-title">Настройте свою лапшу</h2>
+    <p class="screen-lead">Четыре шага — и мы соберём персональную инструкцию.</p>
+
+    <div class="config-block">
+      <div class="config-head">
+        <span class="num">1</span>
+        <h3>Какая у вас лапша?</h3>
+      </div>
+      <div class="option-grid" id="typeGrid"></div>
+      <div id="typeWarn"></div>
+    </div>
+
+    <div class="config-block">
+      <div class="config-head">
+        <span class="num">2</span>
+        <h3>Как готовим?</h3>
+      </div>
+      <div class="option-grid" id="methodGrid"></div>
+    </div>
+
+    <div class="config-block">
+      <div class="config-head">
+        <span class="num">3</span>
+        <h3>Сколько порций?</h3>
+      </div>
+      <div class="chips" id="servingsRow"></div>
+    </div>
+
+    <div class="config-block">
+      <div class="config-head">
+        <span class="num">4</span>
+        <h3>Ограничения и предпочтения</h3>
+      </div>
+      <div class="chips" id="constraintsRow"></div>
+    </div>
+
+    <div class="config-actions">
+      <button class="btn btn-ghost" id="backHomeBtn">← На главную</button>
+      <span class="hint" id="configHint">Выберите тип лапши и способ приготовления</span>
+      <button class="btn btn-primary" id="cookBtn" disabled>Приготовить →</button>
+    </div>
+  </section>
+
+  <!-- ================= ЭКРАН 3: РЕЦЕПТ ================= -->
+  <section class="screen" id="screenRecipe">
+    <div id="recipeRoot"></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  ЛапшаПро · сделано с любовью к лапше · ориентируйтесь на вкус, а не только на часы
+</footer>
+
+<script>
+/* ============================================================
+   ИЛЛЮСТРАЦИИ (inline SVG)
+   ============================================================ */
+const ART = {
+  cup: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Стаканчик лапши быстрого приготовления">
+    <ellipse cx="120" cy="150" rx="54" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M80 44h80l-8 96a10 10 0 0 1-10 9h-44a10 10 0 0 1-10-9z" fill="#fef3c7" stroke="#b98d3f" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M80 44h80l-1.4 10H81.4z" fill="#fbbf24" stroke="#b98d3f" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="76" y="74" width="88" height="26" rx="3" fill="#ef4444"/>
+    <text x="120" y="91" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="sans-serif">РАМЕН</text>
+    <g fill="#e0bd7a" opacity=".9">
+      <circle cx="102" cy="124" r="2.2"/><circle cx="120" cy="130" r="2.2"/><circle cx="138" cy="124" r="2.2"/>
+      <circle cx="110" cy="138" r="2.2"/><circle cx="130" cy="138" r="2.2"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M100 30q5-9 0-16"/><path d="M120 26q5-9 0-16"/><path d="M140 30q5-9 0-16"/>
+    </g>
+  </svg>`,
+
+  nest: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Гнездо яичной лапши">
+    <ellipse cx="120" cy="146" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <ellipse cx="120" cy="126" rx="66" ry="16" fill="#f5e3b8" stroke="#b98d3f" stroke-width="3"/>
+    <g fill="none" stroke="#e8b95c" stroke-width="6" stroke-linecap="round">
+      <path d="M66 116q22-22 54-18q30 4 54 18"/>
+      <path d="M72 108q26-22 48-16q28 6 48 16"/>
+      <path d="M78 100q22-18 42-12q24 6 42 12"/>
+      <path d="M84 92q20-14 36-8q20 6 36 8"/>
+    </g>
+    <g fill="none" stroke="#c98a1e" stroke-width="3.5" stroke-linecap="round">
+      <path d="M66 116q22-22 54-18q30 4 54 18"/>
+      <path d="M84 92q20-14 36-8q20 6 36 8"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".7">
+      <path d="M100 46q5-9 0-16"/><path d="M140 46q5-9 0-16"/>
+    </g>
+  </svg>`,
+
+  riceBundle: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Рисовая лапша">
+    <ellipse cx="120" cy="146" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <ellipse cx="120" cy="120" rx="70" ry="18" fill="#f4f7fa" stroke="#a9b3c1" stroke-width="3"/>
+    <g fill="none" stroke="#dbe3ec" stroke-width="5" stroke-linecap="round">
+      <path d="M60 112q30-16 60-16t60 16"/>
+      <path d="M66 104q30-16 54-14t54 14"/>
+      <path d="M72 96q26-12 48-10t48 10"/>
+    </g>
+    <g fill="none" stroke="#b8c3d0" stroke-width="2.5" stroke-linecap="round">
+      <path d="M60 112q30-16 60-16t60 16"/>
+      <path d="M72 96q26-12 48-10t48 10"/>
+    </g>
+    <g fill="#ffffff" stroke="#a9b3c1" stroke-width="2" opacity=".9">
+      <circle cx="90" cy="76" r="5"/><circle cx="120" cy="70" r="5"/><circle cx="150" cy="76" r="5"/>
+    </g>
+  </svg>`,
+
+  soba: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Гречневая лапша соба">
+    <ellipse cx="120" cy="146" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <ellipse cx="120" cy="120" rx="70" ry="18" fill="#efe2cc" stroke="#8a6a3d" stroke-width="3"/>
+    <g fill="none" stroke="#5b4326" stroke-width="5" stroke-linecap="round">
+      <path d="M58 112q32-18 62-18t62 18"/>
+      <path d="M64 104q30-16 56-16t56 16"/>
+      <path d="M70 96q28-14 50-14t50 14"/>
+    </g>
+    <g fill="none" stroke="#3d2d1a" stroke-width="2.5" stroke-linecap="round">
+      <path d="M58 112q32-18 62-18t62 18"/>
+      <path d="M70 96q28-14 50-14t50 14"/>
+    </g>
+    <g fill="none" stroke="#8a6a3d" stroke-width="2.5" stroke-linecap="round" opacity=".7">
+      <path d="M84 92q36-8 72 0"/>
+    </g>
+  </svg>`,
+
+  udon: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Толстая лапша удон">
+    <ellipse cx="120" cy="146" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <ellipse cx="120" cy="122" rx="72" ry="18" fill="#fdf6e6" stroke="#b98d3f" stroke-width="3"/>
+    <g fill="none" stroke="#f6efdc" stroke-width="11" stroke-linecap="round">
+      <path d="M56 116q30-24 64-24t64 24"/>
+      <path d="M62 104q30-20 58-20t58 20"/>
+      <path d="M70 92q28-16 50-16t50 16"/>
+    </g>
+    <g fill="none" stroke="#dccfa8" stroke-width="2.5" stroke-linecap="round">
+      <path d="M56 116q30-24 64-24t64 24"/>
+      <path d="M62 104q30-20 58-20t58 20"/>
+      <path d="M70 92q28-16 50-16t50 16"/>
+    </g>
+  </svg>`,
+
+  glassNoodle: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Стеклянная лапша фунчоза">
+    <ellipse cx="120" cy="146" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <ellipse cx="120" cy="122" rx="72" ry="18" fill="#eaf6fd" stroke="#7ba7c9" stroke-width="3"/>
+    <g fill="none" stroke="#a5d8f0" stroke-width="4.5" stroke-linecap="round" opacity=".85">
+      <path d="M56 112q32-22 64-22t64 22"/>
+      <path d="M62 102q30-18 58-18t58 18"/>
+      <path d="M70 92q28-14 50-14t50 14"/>
+      <path d="M80 82q22-10 40-10t40 10"/>
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".9">
+      <path d="M56 112q32-22 64-22t64 22"/>
+      <path d="M70 92q28-14 50-14t50 14"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".6">
+      <path d="M100 46q5-9 0-16"/><path d="M140 46q5-9 0-16"/>
+    </g>
+  </svg>`,
+
+  homemade: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Домашняя свежая лапша">
+    <ellipse cx="120" cy="146" rx="76" ry="7" fill="rgba(0,0,0,.16)"/>
+    <rect x="30" y="118" width="180" height="16" rx="8" fill="#d2ab6a" stroke="#a87f3d" stroke-width="3"/>
+    <g fill="none" stroke="#f5e3b8" stroke-width="6" stroke-linecap="round">
+      <path d="M60 112q28-12 60-12t60 12"/>
+      <path d="M66 104q28-10 54-10t54 10"/>
+      <path d="M72 96q26-8 48-8t48 8"/>
+    </g>
+    <g fill="none" stroke="#c98a1e" stroke-width="2.5" stroke-linecap="round">
+      <path d="M60 112q28-12 60-12t60 12"/>
+      <path d="M72 96q26-8 48-8t48 8"/>
+    </g>
+    <g transform="rotate(-20 150 60)">
+      <rect x="120" y="56" width="90" height="10" rx="5" fill="#c69a58" stroke="#a87f3d" stroke-width="2.5"/>
+      <rect x="208" y="42" width="18" height="38" rx="8" fill="#8a5a1f" stroke="#5b3a14" stroke-width="2.5"/>
+    </g>
+    <ellipse cx="62" cy="78" rx="18" ry="11" fill="#fbeccd" stroke="#c69a58" stroke-width="2.5"/>
+  </svg>`,
+
+  pot: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Кастрюля с водой">
+    <ellipse cx="120" cy="150" rx="66" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M56 62h128l-10 78a10 10 0 0 1-10 9H76a10 10 0 0 1-10-9z" fill="#b8c0cc" stroke="#7b8798" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M44 74q-15 0-15 11t15 11" fill="none" stroke="#7b8798" stroke-width="6" stroke-linecap="round"/>
+    <path d="M196 74q15 0 15 11t-15 11" fill="none" stroke="#7b8798" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="120" cy="62" rx="64" ry="12" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <ellipse cx="120" cy="62" rx="52" ry="8" fill="#8ecae6"/>
+    <g stroke="#c9d4e0" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M96 44q6-10 0-20"/><path d="M120 40q6-12 0-24"/><path d="M144 44q6-10 0-20"/>
+    </g>
+  </svg>`,
+
+  wok: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вок-сковорода">
+    <ellipse cx="106" cy="142" rx="76" ry="8" fill="rgba(0,0,0,.16)"/>
+    <g transform="rotate(-18 176 96)">
+      <rect x="166" y="90" width="62" height="14" rx="7" fill="#4b5563" stroke="#262b33" stroke-width="2.5"/>
+    </g>
+    <path d="M42 72h132l-10 52a16 16 0 0 1-16 13H68a16 16 0 0 1-16-13z" fill="#3f4652" stroke="#262b33" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="108" cy="72" rx="66" ry="14" fill="#5a626f" stroke="#262b33" stroke-width="3"/>
+    <ellipse cx="108" cy="72" rx="52" ry="9" fill="#f2b45a"/>
+    <g fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round">
+      <path d="M82 70q12-8 24 0t24 0t24 0"/>
+      <path d="M90 80q12-8 24 0t24 0"/>
+    </g>
+    <g fill="#4ade80" opacity=".9">
+      <circle cx="80" cy="74" r="3"/><circle cx="128" cy="76" r="3"/><circle cx="150" cy="72" r="3"/>
+    </g>
+  </svg>`,
+
+  bowlWater: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Чашка с кипятком">
+    <ellipse cx="120" cy="148" rx="62" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M52 78h136l-12 60a14 14 0 0 1-14 12H78a14 14 0 0 1-14-12z" fill="#e6edf5" stroke="#7b8798" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="78" rx="68" ry="14" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <ellipse cx="120" cy="78" rx="56" ry="9" fill="#8ecae6"/>
+    <g fill="none" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round">
+      <path d="M90 76q10-6 20 0t20 0t20 0"/>
+      <path d="M98 86q10-6 20 0t20 0"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M96 58q6-12 0-22"/><path d="M120 54q6-12 0-22"/><path d="M144 58q6-12 0-22"/>
+    </g>
+    <g transform="rotate(20 170 60)">
+      <rect x="150" y="54" width="60" height="5" rx="2.5" fill="#c69a58"/>
+      <rect x="150" y="62" width="60" height="5" rx="2.5" fill="#c69a58"/>
+    </g>
+  </svg>`,
+
+  micro: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Микроволновка">
+    <ellipse cx="120" cy="148" rx="68" ry="7" fill="rgba(0,0,0,.16)"/>
+    <rect x="40" y="40" width="160" height="96" rx="13" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <rect x="52" y="52" width="104" height="72" rx="9" fill="#374151" stroke="#262b33" stroke-width="3"/>
+    <g fill="#fbbf24" stroke="#d97706" stroke-width="2" opacity=".9">
+      <path d="M68 96q10-8 20 0t20 0t20 0"/>
+      <path d="M74 106q10-8 20 0t20 0"/>
+    </g>
+    <rect x="74" y="118" width="60" height="4" rx="2" fill="#8ecae6"/>
+    <rect x="166" y="56" width="24" height="10" rx="5" fill="#9aa5b4"/>
+    <g fill="#8794a6">
+      <circle cx="172" cy="84" r="4"/><circle cx="188" cy="84" r="4"/>
+      <circle cx="172" cy="100" r="4"/><circle cx="188" cy="100" r="4"/>
+      <circle cx="172" cy="116" r="4"/><circle cx="188" cy="116" r="4"/>
+    </g>
+  </svg>`,
+
+  soak: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Замачивание в холодной воде">
+    <ellipse cx="120" cy="148" rx="62" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M52 72h136l-12 66a14 14 0 0 1-14 12H78a14 14 0 0 1-14-12z" fill="#e6edf5" stroke="#7b8798" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="72" rx="68" ry="14" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <ellipse cx="120" cy="72" rx="56" ry="9" fill="#a5d8f0"/>
+    <g fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity=".85">
+      <path d="M90 70q10-6 20 0t20 0t20 0"/>
+      <path d="M98 80q10-6 20 0t20 0"/>
+    </g>
+    <g fill="#7ba7c9">
+      <path d="M72 40q-8 12 0 16q8-4 0-16z"/>
+      <path d="M168 36q-8 12 0 16q8-4 0-16z"/>
+    </g>
+  </svg>`,
+
+  flame: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Огонь">
+    <rect x="52" y="112" width="136" height="12" rx="6" fill="#4b5563"/>
+    <rect x="62" y="124" width="116" height="14" rx="7" fill="#374151"/>
+    <path d="M120 28c16 22 36 30 36 54a36 36 0 0 1-72 0c0-17 10-25 16-35c4 10 10 12 10 12s-2-18 10-31z" fill="#f97316" stroke="#c2410c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M120 66c8 12 17 16 17 28a17 17 0 0 1-34 0c0-8 6-12 8-18c2 5 5 6 5 6s-1-9 4-16z" fill="#fbbf24"/>
+  </svg>`,
+
+  salt: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Солонка">
+    <ellipse cx="120" cy="148" rx="44" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M92 58h56l10 74a10 10 0 0 1-10 11H92a10 10 0 0 1-10-11z" fill="#e8edf3" stroke="#8794a6" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="88" y="44" width="64" height="18" rx="9" fill="#c8d2de" stroke="#8794a6" stroke-width="3"/>
+    <g fill="#8794a6">
+      <circle cx="104" cy="46" r="2.6"/><circle cx="120" cy="44" r="2.6"/><circle cx="136" cy="46" r="2.6"/>
+    </g>
+    <g fill="#a8b6c6">
+      <circle cx="112" cy="88" r="3.2"/><circle cx="130" cy="102" r="3.2"/><circle cx="118" cy="118" r="3.2"/>
+      <circle cx="138" cy="86" r="3.2"/><circle cx="104" cy="108" r="3.2"/>
+    </g>
+  </svg>`,
+
+  clock: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Таймер">
+    <circle cx="120" cy="82" r="52" fill="#fdf3dd" stroke="#b98d3f" stroke-width="4"/>
+    <circle cx="120" cy="82" r="43" fill="none" stroke="#e6c48c" stroke-width="2"/>
+    <g stroke="#b98d3f" stroke-width="3.4" stroke-linecap="round">
+      <path d="M120 44v8"/><path d="M120 112v8"/><path d="M82 82h8"/><path d="M150 82h8"/>
+    </g>
+    <path d="M120 82V56" stroke="#8a5a1f" stroke-width="5" stroke-linecap="round"/>
+    <path d="M120 82l18 15" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="120" cy="82" r="6" fill="#8a5a1f"/>
+    <path d="M150 30l15-11" stroke="#b98d3f" stroke-width="6" stroke-linecap="round"/>
+  </svg>`,
+
+  strainer: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Дуршлаг">
+    <ellipse cx="120" cy="150" rx="66" ry="7" fill="rgba(0,0,0,.14)"/>
+    <rect x="18" y="86" width="122" height="13" rx="6.5" fill="#b8c0cc" stroke="#7b8798" stroke-width="3"/>
+    <ellipse cx="166" cy="92" rx="40" ry="31" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <g fill="#8b97a8">
+      <circle cx="152" cy="80" r="4"/><circle cx="174" cy="80" r="4"/>
+      <circle cx="152" cy="100" r="4"/><circle cx="174" cy="100" r="4"/>
+      <circle cx="163" cy="112" r="4"/><circle cx="187" cy="92" r="4"/><circle cx="140" cy="92" r="4"/>
+    </g>
+    <g fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round">
+      <path d="M148 62q10-6 20 0t20 0"/>
+    </g>
+  </svg>`,
+
+  chopsticks: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Палочки и лапша">
+    <ellipse cx="120" cy="150" rx="60" ry="7" fill="rgba(0,0,0,.14)"/>
+    <path d="M52 100h136l-10 44a12 12 0 0 1-12 10H74a12 12 0 0 1-12-10z" fill="#efe2cc" stroke="#8a6a3d" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="100" rx="68" ry="14" fill="#f5e3b8" stroke="#8a6a3d" stroke-width="3"/>
+    <g fill="none" stroke="#c98a1e" stroke-width="4" stroke-linecap="round">
+      <path d="M84 98q12-8 24 0t24 0t24 0"/>
+      <path d="M92 108q12-8 24 0t24 0"/>
+    </g>
+    <g transform="rotate(28 160 60)">
+      <rect x="130" y="52" width="90" height="5" rx="2.5" fill="#c69a58"/>
+      <rect x="130" y="62" width="90" height="5" rx="2.5" fill="#c69a58"/>
+    </g>
+  </svg>`,
+
+  plate: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Готовая лапша на тарелке">
+    <ellipse cx="120" cy="122" rx="88" ry="25" fill="#e6e9ee" stroke="#a9b3c1" stroke-width="3"/>
+    <ellipse cx="120" cy="117" rx="67" ry="18" fill="#f8fafc" stroke="#c3cbd6" stroke-width="2"/>
+    <g fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round">
+      <path d="M76 110q22-14 44-10t44 10"/>
+      <path d="M84 100q22-12 36-8t36 8"/>
+      <path d="M92 90q22-10 28-6t28 6"/>
+    </g>
+    <g fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round">
+      <path d="M76 110q22-14 44-10t44 10"/>
+      <path d="M92 90q22-10 28-6t28 6"/>
+    </g>
+    <g fill="#4ade80">
+      <circle cx="90" cy="104" r="2.5"/><circle cx="150" cy="104" r="2.5"/><circle cx="120" cy="96" r="2.5"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".7">
+      <path d="M100 68q5-10 0-20"/><path d="M140 68q5-10 0-20"/>
+    </g>
+  </svg>`,
+
+  finishedBowl: `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Готовая лапша">
+    <ellipse cx="120" cy="150" rx="72" ry="7" fill="rgba(0,0,0,.16)"/>
+    <path d="M50 78h140l-12 60a14 14 0 0 1-14 12H76a14 14 0 0 1-14-12z" fill="#e6edf5" stroke="#7b8798" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="78" rx="70" ry="15" fill="#cfd6e0" stroke="#7b8798" stroke-width="3"/>
+    <ellipse cx="120" cy="78" rx="58" ry="10" fill="#f5e3b8"/>
+    <g fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round">
+      <path d="M86 74q12-8 24 0t24 0t24 0"/>
+      <path d="M94 84q12-8 24 0t24 0"/>
+    </g>
+    <g fill="#4ade80">
+      <circle cx="94" cy="80" r="2.5"/><circle cx="146" cy="80" r="2.5"/><circle cx="120" cy="72" r="2.5"/>
+    </g>
+    <g transform="rotate(22 168 60)">
+      <rect x="140" y="54" width="70" height="5" rx="2.5" fill="#c69a58"/>
+      <rect x="140" y="63" width="70" height="5" rx="2.5" fill="#c69a58"/>
+    </g>
+    <g stroke="#c9d4e0" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M100 54q6-12 0-22"/><path d="M140 54q6-12 0-22"/>
+    </g>
+  </svg>`
+};
+
+/* ============================================================
+   ТИПЫ ЛАПШИ
+   ============================================================ */
+const TYPES = {
+  instant: {
+    id: 'instant',
+    name: 'Лапша быстрого приготовления',
+    emoji: '🍜',
+    desc: 'Доширак, роллтон и другие. Достаточно кипятка.',
+    art: 'cup',
+    perServing: 90,
+    gluten: true,
+    times: { pot: 3, pan: 4, bowl: 3, micro: 3, soak: 0 },
+    methods: ['pot', 'pan', 'bowl', 'micro'],
+    tip: 'Не передерживайте: лапша быстрого приготовления размокает за секунды.'
+  },
+  egg: {
+    id: 'egg',
+    name: 'Яичная лапша',
+    emoji: '🥚',
+    desc: 'Упругая, золотистая. Отлично в супе и воке.',
+    art: 'nest',
+    perServing: 100,
+    gluten: true,
+    times: { pot: 4, pan: 5, bowl: 0, micro: 5, soak: 0 },
+    methods: ['pot', 'pan', 'micro'],
+    tip: 'Яичная лапша любит «аль денте» — снимайте на полминуты раньше, чем кажется.'
+  },
+  rice: {
+    id: 'rice',
+    name: 'Рисовая лапша',
+    emoji: '🍚',
+    desc: 'Тонкая, полупрозрачная. Для супов и салатов.',
+    art: 'riceBundle',
+    perServing: 100,
+    gluten: false,
+    times: { pot: 5, pan: 5, bowl: 4, micro: 5, soak: 15 },
+    methods: ['pot', 'pan', 'bowl', 'micro', 'soak'],
+    tip: 'Рисовую лапшу легко переварить: она превращается в клейкую массу.'
+  },
+  soba: {
+    id: 'soba',
+    name: 'Гречневая соба',
+    emoji: '🌾',
+    desc: 'Тёмная, с ореховым вкусом. Хороша и холодной.',
+    art: 'soba',
+    perServing: 100,
+    gluten: true,
+    times: { pot: 5, pan: 6, bowl: 0, micro: 6, soak: 0 },
+    methods: ['pot', 'pan', 'micro'],
+    tip: 'Собу промывайте холодной водой после варки — так она перестанет клейстеризоваться.'
+  },
+  udon: {
+    id: 'udon',
+    name: 'Удон',
+    emoji: '🍥',
+    desc: 'Толстая пшеничная лапша. Сытная и плотная.',
+    art: 'udon',
+    perServing: 200,
+    gluten: true,
+    times: { pot: 6, pan: 7, bowl: 0, micro: 7, soak: 0 },
+    methods: ['pot', 'pan', 'micro'],
+    tip: 'Удон требует больше воды: он впитывает её как губка.'
+  },
+  glass: {
+    id: 'glass',
+    name: 'Стеклянная лапша (фунчоза)',
+    emoji: '✨',
+    desc: 'Прозрачная, из крахмала. Готова за минуты.',
+    art: 'glassNoodle',
+    perServing: 100,
+    gluten: false,
+    times: { pot: 4, pan: 5, bowl: 4, micro: 4, soak: 10 },
+    methods: ['pot', 'pan', 'bowl', 'micro', 'soak'],
+    tip: 'Фунчозу можно вообще не варить — достаточно залить кипятком и дать постоять.'
+  },
+  homemade: {
+    id: 'homemade',
+    name: 'Домашняя лапша',
+    emoji: '👐',
+    desc: 'Свежая, только что раскатанная. Готовится мгновенно.',
+    art: 'homemade',
+    perServing: 150,
+    gluten: true,
+    times: { pot: 3, pan: 4, bowl: 0, micro: 4, soak: 0 },
+    methods: ['pot', 'pan', 'micro'],
+    tip: 'Свежая домашняя лапша варится 2–3 минуты, не больше.'
+  }
+};
+
+/* ============================================================
+   СПОСОБЫ ПРИГОТОВЛЕНИЯ
+   ============================================================ */
+const METHODS = {
+  pot:   { id: 'pot',   name: 'В кастрюле',       emoji: '🍲', desc: 'Классика: кипяток и дуршлаг.',      art: 'pot' },
+  pan:   { id: 'pan',   name: 'На сковороде',     emoji: '🍳', desc: 'Вок-стайл: масло, соус, корочка.',  art: 'wok' },
+  bowl:  { id: 'bowl',  name: 'Залить кипятком',  emoji: '🥣', desc: 'Прямо в чашке — как в Азии.',       art: 'bowlWater' },
+  micro: { id: 'micro', name: 'В микроволновке',  emoji: '⚡', desc: 'Быстро и без плиты.',               art: 'micro' },
+  soak:  { id: 'soak',  name: 'Замочить',         emoji: '💧', desc: 'Холодный способ без плиты.',        art: 'soak' }
+};
+
+/* ============================================================
+   ОГРАНИЧЕНИЯ
+   ============================================================ */
+const CONSTRAINTS = [
+  { id: 'noSalt',     label: 'Без соли',     emoji: '🧂' },
+  { id: 'noOil',      label: 'Без масла',    emoji: '🫗' },
+  { id: 'noSpice',    label: 'Без специй',   emoji: '🌿' },
+  { id: 'glutenFree', label: 'Без глютена',  emoji: '🌾' },
+  { id: 'rush',       label: 'Мало времени', emoji: '⏱' }
+];
+
+const SERVINGS_OPTIONS = [1, 2, 3, 4, 6];
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+const state = {
+  type: null,
+  method: null,
+  servings: 2,
+  constraints: {
+    noSalt: false,
+    noOil: false,
+    noSpice: false,
+    glutenFree: false,
+    rush: false
+  }
+};
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function fmtNum(v) { return String(v).replace('.', ','); }
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+
+/* ============================================================
+   ЭКРАНЫ
+   ============================================================ */
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+/* ============================================================
+   КОНФИГУРАЦИЯ
+   ============================================================ */
+function renderTypeGrid() {
+  const grid = $('#typeGrid');
+  grid.innerHTML = Object.values(TYPES).map(t => {
+    const sel = state.type === t.id;
+    const gfClass = t.gluten ? 'gluten' : '';
+    const gfText = t.gluten ? 'содержит глютен' : 'без глютена';
+    return `
+      <button type="button" class="option ${sel ? 'selected' : ''}"
+              data-type="${t.id}" aria-pressed="${sel}">
+        <span class="tick">✓</span>
+        <span class="opt-emoji">${t.emoji}</span>
+        <span class="opt-name">${t.name}</span>
+        <span class="opt-desc">${t.desc}</span>
+        <span class="badge-gf ${gfClass}">${gfText}</span>
+      </button>
+    `;
+  }).join('');
+
+  $$('[data-type]', grid).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.type = btn.dataset.type;
+      renderTypeGrid();
+      renderMethodGrid();
+      renderTypeWarn();
+      updateConfigState();
+    });
+  });
+}
+
+function renderTypeWarn() {
+  const wrap = $('#typeWarn');
+  if (!wrap) return;
+  if (!state.type) { wrap.innerHTML = ''; return; }
+  const t = TYPES[state.type];
+
+  if (state.constraints.glutenFree && t.gluten) {
+    wrap.innerHTML = `
+      <div class="inline-warn">
+        <span class="ico">⚠️</span>
+        <div><b>Ограничение «без глютена» не сочетается с этим типом.</b>
+        «${t.name}» содержит глютен. Безопасные варианты — рисовая лапша или фунчоза.</div>
+      </div>
+    `;
+  } else {
+    wrap.innerHTML = '';
+  }
+}
+
+function renderMethodGrid() {
+  const grid = $('#methodGrid');
+  const t = state.type ? TYPES[state.type] : null;
+  const validIds = t ? t.methods : Object.keys(METHODS);
+
+  if (state.method && !validIds.includes(state.method)) {
+    state.method = null;
+  }
+
+  grid.innerHTML = validIds.map(mId => {
+    const m = METHODS[mId];
+    const sel = state.method === mId;
+    return `
+      <button type="button" class="option ${sel ? 'selected' : ''}"
+              data-method="${mId}" aria-pressed="${sel}">
+        <span class="tick">✓</span>
+        <span class="opt-emoji">${m.emoji}</span>
+        <span class="opt-name">${m.name}</span>
+        <span class="opt-desc">${m.desc}</span>
+      </button>
+    `;
+  }).join('');
+
+  $$('[data-method]', grid).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.method = btn.dataset.method;
+      renderMethodGrid();
+      updateConfigState();
+    });
+  });
+}
+
+function renderServings() {
+  const row = $('#servingsRow');
+  row.innerHTML = SERVINGS_OPTIONS.map(n => {
+    const sel = state.servings === n;
+    const label = plural(n, 'порция', 'порции', 'порций');
+    return `
+      <button type="button" class="chip ${sel ? 'selected' : ''}"
+              data-servings="${n}" aria-pressed="${sel}">
+        ${n} ${label}
+      </button>
+    `;
+  }).join('');
+
+  $$('[data-servings]', row).forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.servings = +btn.dataset.servings;
+      renderServings();
+      updateConfigState();
+    });
+  });
+}
+
+function renderConstraints() {
+  const row = $('#constraintsRow');
+  row.innerHTML = CONSTRAINTS.map(c => {
+    const sel = state.constraints[c.id];
+    return `
+      <button type="button" class="chip small ${sel ? 'selected' : ''}"
+              data-constraint="${c.id}" aria-pressed="${sel}">
+        <span>${c.emoji}</span> ${c.label}
+      </button>
+    `;
+  }).join('');
+
+  $$('[data-constraint]', row).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.constraint;
+      state.constraints[id] = !state.constraints[id];
+      renderConstraints();
+      renderTypeWarn();
+      updateConfigState();
+    });
+  });
+}
+
+function updateConfigState() {
+  const ready = Boolean(state.type && state.method);
+  const btn = $('#cookBtn');
+  const hint = $('#configHint');
+  btn.disabled = !ready;
+  if (ready) {
+    hint.textContent = `Готово: ${TYPES[state.type].name.toLowerCase()} · ${METHODS[state.method].name.toLowerCase()}`;
+  } else if (!state.type && !state.method) {
+    hint.textContent = 'Выберите тип лапши и способ приготовления';
+  } else if (!state.type) {
+    hint.textContent = 'Осталось выбрать тип лапши';
+  } else {
+    hint.textContent = 'Осталось выбрать способ приготовления';
+  }
+}
+
+function initConfig() {
+  renderTypeGrid();
+  renderMethodGrid();
+  renderServings();
+  renderConstraints();
+  renderTypeWarn();
+  updateConfigState();
+}
+
+/* ============================================================
+   ПОСТРОЕНИЕ РЕЦЕПТА
+   ============================================================ */
+function calcWater(method, weight) {
+  switch (method) {
+    case 'pot':   return Math.max(1, Math.round(weight * 0.01 * 2) / 2);
+    case 'pan':   return Math.max(0.8, Math.round(weight * 0.008 * 2) / 2);
+    case 'bowl':  return Math.max(0.3, Math.round(weight * 0.004 * 2) / 2);
+    case 'micro': return Math.max(0.3, Math.round(weight * 0.004 * 2) / 2);
+    case 'soak':  return Math.max(0.5, Math.round(weight * 0.005 * 2) / 2);
+    default:      return 1;
+  }
+}
+
+function estimateTotalMinutes(method, cookMin, rush) {
+  const base = { pot: 6, pan: 9, bowl: 4, micro: 4, soak: 3 }[method] || 6;
+  return Math.max(3, Math.round(base + cookMin - (rush ? 2 : 0)));
+}
+
+function buildRecipe() {
+  const t = TYPES[state.type];
+  const m = METHODS[state.method];
+  const s = state.servings;
+  const c = state.constraints;
+
+  const weight = t.perServing * s;
+  const water = calcWater(m.id, weight);
+  const salt = Math.max(0.5, Math.round(water * 0.75 * 4) / 4);
+  const cookMin = t.times[m.id];
+  const totalMin = estimateTotalMinutes(m.id, cookMin, c.rush);
+
+  /* ---------- ИНГРЕДИЕНТЫ ---------- */
+  const ingredients = [];
+  ingredients.push({ name: 'Лапша', amount: `${weight} г`, note: t.name.toLowerCase() });
+
+  if (m.id === 'pot') {
+    ingredients.push({ name: 'Вода', amount: `${fmtNum(water)} л`, note: 'для варки' });
+    if (!c.noSalt) ingredients.push({ name: 'Соль', amount: `${fmtNum(salt)} ч. л.`, note: 'в воду' });
+    if (!c.noSpice) ingredients.push({ name: 'Лавровый лист', amount: '1–2 шт', note: 'по желанию' });
+    if (!c.noOil) ingredients.push({ name: 'Сливочное масло', amount: `${5 * s} г`, note: 'в готовое блюдо' });
+  }
+
+  if (m.id === 'pan') {
+    ingredients.push({ name: 'Вода', amount: `${fmtNum(water)} л`, note: 'для отваривания' });
+    if (!c.noSalt) ingredients.push({ name: 'Соль', amount: '1 ч. л.', note: 'в воду' });
+    if (!c.noOil) ingredients.push({ name: 'Растительное масло', amount: '2 ст. л.', note: 'для жарки' });
+    if (!c.noSpice) {
+      ingredients.push({ name: 'Соевый соус', amount: '2 ст. л.', note: 'для заправки' });
+      ingredients.push({ name: 'Чеснок', amount: '2 зубчика', note: 'по желанию' });
+    }
+    ingredients.push({ name: 'Овощи', amount: '100 г', note: 'перец, морковь, лук' });
+  }
+
+  if (m.id === 'bowl') {
+    ingredients.push({
+      name: 'Кипяток',
+      amount: `${Math.round(water * 1000)} мл`,
+      note: 'только что вскипевший'
+    });
+    if (!c.noSalt) ingredients.push({ name: 'Соль', amount: 'щепотка', note: 'по вкусу' });
+    if (!c.noSpice) ingredients.push({ name: 'Специи', amount: 'по вкусу', note: 'из набора' });
+  }
+
+  if (m.id === 'micro') {
+    ingredients.push({
+      name: 'Горячая вода',
+      amount: `${Math.round(water * 1000)} мл`,
+      note: 'из чайника'
+    });
+    if (!c.noSalt) ingredients.push({ name: 'Соль', amount: 'щепотка', note: 'по вкусу' });
+  }
+
+  if (m.id === 'soak') {
+    ingredients.push({
+      name: 'Вода',
+      amount: `${fmtNum(water)} л`,
+      note: 'комнатной температуры'
+    });
+    if (!c.noSalt) ingredients.push({ name: 'Соль', amount: 'щепотка', note: 'по желанию' });
+  }
+
+  ingredients.push({ name: 'Зелень', amount: 'по вкусу', note: 'зелёный лук, кинза' });
+
+  /* ---------- ПРЕДУПРЕЖДЕНИЯ ---------- */
+  const warnings = [];
+  if (c.glutenFree && t.gluten) {
+    warnings.push({
+      text: `Выбран тип «${t.name}», который содержит глютен. Для безглютеновой диеты используйте рисовую лапшу или фунчозу.`,
+      danger: true
+    });
+  }
+  if (m.id === 'soak' && t.id === 'instant') {
+    warnings.push('Лапша быстрого приготовления не требует замачивания — достаточно кипятка.');
+  }
+  if (m.id === 'bowl' && (t.id === 'soba' || t.id === 'udon' || t.id === 'egg' || t.id === 'homemade')) {
+    warnings.push('Этот тип лапши нельзя просто залить кипятком — требуется варка. Выберите другой способ.');
+  }
+  if (m.id === 'pan' && t.id === 'glass') {
+    warnings.push('Фунчоза при жарке становится очень липкой — обжаривайте её минимальное время на сильном огне.');
+  }
+  if (m.id === 'micro' && t.id === 'udon') {
+    warnings.push('Удон в микроволновке может прогреться неравномерно — перемешайте в середине.');
+  }
+  if (m.id === 'micro' && t.id === 'homemade') {
+    warnings.push('Свежая домашняя лапша в микроволновке готовится очень быстро — не передержите.');
+  }
+  if (c.rush) {
+    warnings.push('Режим «мало времени»: вскипятите воду в чайнике — это сэкономит 3–5 минут.');
+  }
+
+  /* ---------- ШАГИ ---------- */
+  const steps = [];
+
+  /* --- В КАСТРЮЛЕ --- */
+  if (m.id === 'pot') {
+    steps.push({
+      art: 'pot',
+      title: 'Налейте воду в кастрюлю',
+      text: `Налейте ${fmtNum(water)} л воды и поставьте на сильный огонь под крышкой.`,
+      tip: 'Чем больше воды, тем свободнее лапше — она не слипнется.'
+    });
+
+    steps.push({
+      art: 'flame',
+      title: 'Доведите до бурного кипения',
+      text: 'Дождитесь крупных пузырей. Не опускайте лапшу в тёплую воду — она станет клейкой.'
+    });
+
+    if (!c.noSalt) {
+      steps.push({
+        art: 'salt',
+        title: 'Посолите воду',
+        text: `Добавьте ${fmtNum(salt)} ч. л. соли и размешайте до растворения.`,
+        tip: 'Солите по вкусу — вода должна быть чуть солонее, чем вы хотите лапшу.'
+      });
+    }
+
+    steps.push({
+      art: 'pot',
+      title: 'Опустите лапшу',
+      text: 'Аккуратно опустите лапшу в кипящую воду и сразу размешайте, чтобы она не слиплась.',
+      tip: t.tip
+    });
+
+    steps.push({
+      art: 'clock',
+      title: `Варите ${cookMin} ${plural(cookMin, 'минуту', 'минуты', 'минут')}`,
+      text: 'Время варки зависит от типа лапши. Пробуйте на «аль денте» за минуту до конца.',
+      timer: cookMin * 60
+    });
+
+    if (t.id === 'rice' || t.id === 'soba' || t.id === 'glass') {
+      steps.push({
+        art: 'strainer',
+        title: 'Откиньте и промойте',
+        text: 'Откиньте на дуршлаг и промойте холодной водой, чтобы остановить приготовление и убрать лишний крахмал.'
+      });
+    } else {
+      steps.push({
+        art: 'strainer',
+        title: 'Откиньте на дуршлаг',
+        text: 'Откиньте лапшу на дуршлаг и дайте воде стечь. Не промывайте — лапша должна остаться горячей.'
+      });
+    }
+
+    steps.push({
+      art: 'plate',
+      title: 'Подавайте к столу',
+      text: c.noOil
+        ? 'Переложите в тарелку и сразу подавайте с зеленью.'
+        : 'Переложите в тарелку, добавьте сливочное масло, посыпьте зеленью и подавайте.'
+    });
+  }
+
+  /* --- НА СКОВОРОДЕ (ВОК) --- */
+  if (m.id === 'pan') {
+    const boilMin = Math.max(1, Math.round(cookMin * 0.6));
+
+    steps.push({
+      art: 'pot',
+      title: 'Отварите лапшу до полуготовности',
+      text: `Отварите лапшу в подсоленной воде ${boilMin} мин — она дойдёт на сковороде.`,
+      timer: boilMin * 60,
+      tip: 'Слегка недоваренная лапша лучше держит форму при обжарке.'
+    });
+
+    steps.push({
+      art: 'strainer',
+      title: 'Откиньте на дуршлаг',
+      text: 'Слейте воду и дайте лапше обсохнуть пару минут — иначе она будет «плеваться» на сковороде.'
+    });
+
+    steps.push({
+      art: 'wok',
+      title: c.noOil ? 'Разогрейте сковороду' : 'Разогрейте масло',
+      text: c.noOil
+        ? 'Хорошо разогрейте сковороду с антипригарным покрытием на сильном огне.'
+        : 'Налейте 2 ст. л. растительного масла и разогрейте до лёгкого дымка.'
+    });
+
+    steps.push({
+      art: 'wok',
+      title: 'Обжарьте овощи',
+      text: c.noSpice
+        ? 'Быстро обжарьте овощи 1–2 минуты, постоянно помешивая.'
+        : 'Добавьте измельчённый чеснок и овощи, обжарьте 1–2 минуты, помешивая.',
+      timer: 90
+    });
+
+    steps.push({
+      art: 'chopsticks',
+      title: 'Добавьте лапшу и соус',
+      text: c.noSpice
+        ? 'Выложите лапшу к овощам и аккуратно перемешайте.'
+        : 'Выложите лапшу, влейте соевый соус и аккуратно перемешайте.'
+    });
+
+    steps.push({
+      art: 'clock',
+      title: 'Обжаривайте 2 минуты',
+      text: 'Готовьте на сильном огне, постоянно помешивая, пока лапша не покроется соусом.',
+      timer: 120
+    });
+
+    steps.push({
+      art: 'plate',
+      title: 'Подавайте к столу',
+      text: 'Снимите с огня и сразу подавайте — вок-лапша вкуснее всего горячей.'
+    });
+  }
+
+  /* --- ЗАЛИТЬ КИПЯТКОМ --- */
+  if (m.id === 'bowl') {
+    steps.push({
+      art: 'bowlWater',
+      title: 'Возьмите глубокую чашку',
+      text: 'Нужна чашка объёмом не меньше 400 мл — лапше нужно место.'
+    });
+
+    steps.push({
+      art: 'cup',
+      title: 'Положите лапшу',
+      text: 'Выложите сухую лапшу в чашку. Если есть приправа из набора — добавьте её сейчас.'
+    });
+
+    steps.push({
+      art: 'flame',
+      title: 'Вскипятите воду',
+      text: 'Доведите воду до бурного кипения. Кипяток должен быть действительно крутым.'
+    });
+
+    steps.push({
+      art: 'water',
+      title: 'Залейте кипятком',
+      text: `Залейте ${Math.round(water * 1000)} мл кипятка так, чтобы вода полностью покрыла лапшу.`
+    });
+
+    if (!c.noSalt) {
+      steps.push({
+        art: 'salt',
+        title: 'Посолите',
+        text: 'Добавьте щепотку соли и аккуратно размешайте.'
+      });
+    }
+
+    steps.push({
+      art: 'clock',
+      title: `Накройте и подождите ${cookMin} мин`,
+      text: 'Накройте крышкой или тарелкой — под крышкой лапша распарится равномерно.',
+      timer: cookMin * 60,
+      tip: t.tip
+    });
+
+    steps.push({
+      art: 'chopsticks',
+      title: 'Размешайте и подавайте',
+      text: 'Аккуратно распушите лапшу палочками или вилкой и сразу подавайте.'
+    });
+  }
+
+  /* --- В МИКРОВОЛНОВКЕ --- */
+  if (m.id === 'micro') {
+    steps.push({
+      art: 'micro',
+      title: 'Возьмите посуду для микроволновки',
+      text: 'Глубокая миска или чашка без металлической каймы. Накройте крышкой — лапша приготовится равномернее.',
+      tip: 'Если крышки нет — подойдёт обычная тарелка сверху.'
+    });
+
+    steps.push({
+      art: 'water',
+      title: 'Залейте горячей водой',
+      text: `Налейте ${Math.round(water * 1000)} мл горячей воды из чайника — так блюдо приготовится быстрее.`
+    });
+
+    steps.push({
+      art: 'cup',
+      title: 'Положите лапшу',
+      text: 'Аккуратно опустите лапшу в воду. Она должна быть полностью покрыта.'
+    });
+
+    if (!c.noSalt) {
+      steps.push({
+        art: 'salt',
+        title: 'Посолите',
+        text: 'Добавьте щепотку соли и размешайте.'
+      });
+    }
+
+    steps.push({
+      art: 'clock',
+      title: `Готовьте ${cookMin} мин на мощности 800 Вт`,
+      text: 'На середине времени остановите и аккуратно перемешайте — так прогрев будет равномерным.',
+      timer: cookMin * 60,
+      tip: t.tip
+    });
+
+    steps.push({
+      art: 'plate',
+      title: 'Дайте постоять минуту',
+      text: 'Достаньте, оставьте на минуту — лапша «дойдёт». Затем подавайте.',
+      timer: 60
+    });
+  }
+
+  /* --- ЗАМОЧИТЬ --- */
+  if (m.id === 'soak') {
+    steps.push({
+      art: 'soak',
+      title: 'Возьмите широкую миску',
+      text: 'Нужна миска, в которой лапша поместится свободно, не комкаясь.'
+    });
+
+    steps.push({
+      art: 'water',
+      title: 'Залейте водой',
+      text: `Налейте ${fmtNum(water)} л воды комнатной температуры так, чтобы она покрыла лапшу.`,
+      tip: 'Для фунчозы и рисовой лапши замачивание в холодной воде — самый бережный способ.'
+    });
+
+    steps.push({
+      art: 'cup',
+      title: 'Опустите лапшу',
+      text: 'Положите лапшу в воду и оставьте без крышки — она впитает нужное количество влаги.'
+    });
+
+    steps.push({
+      art: 'clock',
+      title: `Замачивайте ${cookMin} мин`,
+      text: 'Проверьте готовность: лапша должна стать мягкой, но упругой. Если жёсткая — оставьте ещё на 2–3 минуты.',
+      timer: cookMin * 60,
+      tip: t.tip
+    });
+
+    steps.push({
+      art: 'strainer',
+      title: 'Слейте воду и промойте',
+      text: 'Откиньте на дуршлаг, промойте холодной водой и дайте стечь.'
+    });
+
+    steps.push({
+      art: 'plate',
+      title: 'Подавайте к столу',
+      text: 'Переложите в тарелку, добавьте зелень и заправку по вкусу. Лапша готова к подаче.'
+    });
+  }
+
+  /* ---------- СОВЕТЫ ---------- */
+  const tips = [t.tip];
+  if (m.id === 'pot') {
+    tips.push('Проверка готовности: попробуйте одну нить — она должна быть мягкой, но не разваренной.');
+    tips.push('Если лапша слиплась, промойте её тёплой водой и сбрызните маслом.');
+    if (!c.noSalt) tips.push('Соль лучше добавлять в воду до лапши — так она распределится равномерно.');
+  }
+  if (m.id === 'pan') {
+    tips.push('Сковорода должна быть раскалённой — тогда лапша не будет тушиться, а именно обжариваться.');
+    tips.push('Не мешайте слишком часто: дайте лапше «схватиться» на поверхности.');
+  }
+  if (m.id === 'bowl') {
+    tips.push('Для аромата добавьте кусочек сливочного масла или каплю кунжутного — прямо в чашку.');
+    tips.push('Не открывайте крышку раньше времени: пар — главный помощник.');
+  }
+  if (m.id === 'micro') {
+    tips.push('Мощность микроволновок разная: первая партия — ориентир, следующая будет предсказуемой.');
+    tips.push('Не готовьте в посуде с металлической каймой или фольгой.');
+  }
+  if (m.id === 'soak') {
+    tips.push('Не передержите: размокшая лапша теряет упругость и превращается в кашу.');
+    tips.push('После замачивания лапшу можно быстро обжарить на сковороде — получится хрустящая корочка.');
+  }
+  if (c.noSalt) tips.push('Без соли вкус вытянут соевый соус, зелень и специи — не пренебрегайте ими.');
+  if (c.noOil) tips.push('Без масла лапшу лучше не оставлять в дуршлаге надолго — сразу перекладывайте в тарелку.');
+  if (c.glutenFree) tips.push('Безглютеновые варианты: рисовая лапша и фунчоза. Проверяйте упаковку на маркировку «без глютена».');
+
+  /* ---------- ТАБЛИЦА ВРЕМЕНИ ---------- */
+  const timeTable = {
+    head: ['Вид лапши', 'Кастрюля', 'Сковорода', 'Кипяток', 'Микроволновка', 'Замачивание'],
+    rows: Object.values(TYPES).map(tt => ({
+      label: tt.name,
+      values: [
+        tt.times.pot ? tt.times.pot + ' мин' : '—',
+        tt.times.pan ? tt.times.pan + ' мин' : '—',
+        tt.times.bowl ? tt.times.bowl + ' мин' : '—',
+        tt.times.micro ? tt.times.micro + ' мин' : '—',
+        tt.times.soak ? tt.times.soak + ' мин' : '—'
+      ],
+      current: tt.id === t.id
+    }))
+  };
+
+  return {
+    type: t,
+    method: m,
+    servings: s,
+    constraints: c,
+    weight,
+    water,
+    cookMin,
+    totalMin,
+    ingredients,
+    steps,
+    tips,
+    warnings,
+    timeTable,
+    title: `${t.name} — ${m.name.toLowerCase()}`,
+    subtitle: `${s} ${plural(s, 'порция', 'порции', 'порций')} · ${weight} г лапши`
+  };
+}
+
+/* ============================================================
+   РЕНДЕР РЕЦЕПТА
+   ============================================================ */
+function renderRecipe() {
+  const r = buildRecipe();
+  const root = $('#recipeRoot');
+
+  const ingRows = r.ingredients.map(i => `
+    <tr>
+      <td>${i.name}</td>
+      <td class="amount">${i.amount}</td>
+      <td class="ing-note">${i.note || ''}</td>
+    </tr>
+  `).join('');
+
+  const timeRows = r.timeTable.rows.map(row => `
+    <tr class="${row.current ? 'current' : ''}">
+      <td>${row.label}</td>
+      ${row.values.map(v => `<td>${v}</td>`).join('')}
+    </tr>
+  `).join('');
+
+  const warningsHTML = r.warnings.map(w => {
+    const cls = typeof w === 'string' ? 'warning' : ('warning' + (w.danger ? ' danger' : ''));
+    const text = typeof w === 'string' ? w : w.text;
+    return `
+      <div class="${cls}">
+        <span class="w-ico">${typeof w !== 'string' && w.danger ? '⛔' : '⚠️'}</span>
+        <div><b>Обратите внимание.</b> ${text}</div>
+      </div>
+    `;
+  }).join('');
+
+  const stepsHTML = r.steps.map((st, i) => {
+    const timerHTML = st.timer ? `
+      <div class="timer" data-total="${st.timer}">
+        <div class="timer-bar"><div class="timer-fill"></div></div>
+        <div class="timer-row">
+          <span class="timer-time">${fmtTime(st.timer)}</span>
+          <button type="button" class="timer-btn primary" data-act="toggle">▶ Старт</button>
+          <button type="button" class="timer-btn" data-act="reset">↺</button>
+        </div>
+      </div>
+    ` : '';
+
+    const tipHTML = st.tip ? `<div class="step-tip"><b>Совет.</b> ${st.tip}</div>` : '';
+
+    return `
+      <article class="step" data-step="${i}">
+        <div class="step-visual">
+          <div class="step-num">${i + 1}</div>
+          <div class="step-art">${ART[st.art] || ART.pot}</div>
+        </div>
+        <div class="step-body">
+          <h4>${st.title}</h4>
+          <p>${st.text}</p>
+          ${timerHTML}
+          ${tipHTML}
+          <label class="step-check">
+            <input type="checkbox" data-check="${i}">
+            <span class="box">✓</span>
+            <span>Шаг выполнен</span>
+          </label>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  const tipsHTML = r.tips.map(tp => `<li>${tp}</li>`).join('');
+
+  const constraintsBadges = [
+    r.constraints.noSalt ? '<span class="meta">🧂 без соли</span>' : '',
+    r.constraints.noOil ? '<span class="meta">🫗 без масла</span>' : '',
+    r.constraints.noSpice ? '<span class="meta">🌿 без специй</span>' : '',
+    r.constraints.glutenFree ? '<span class="meta">🌾 без глютена</span>' : '',
+    r.constraints.rush ? '<span class="meta">⏱ режим спешки</span>' : ''
+  ].join('');
+
+  root.innerHTML = `
+    <div class="recipe-hero">
+      <div class="eyebrow">Ваша инструкция</div>
+      <h2>${r.title}</h2>
+      <div class="meta-row">
+        <span class="meta">⏱ <b>${r.totalMin} мин</b> всего</span>
+        <span class="meta">🍽 <b>${r.servings}</b> ${plural(r.servings, 'порция', 'порции', 'порций')}</span>
+        <span class="meta">⚖️ <b>${r.weight} г</b> лапши</span>
+        <span class="meta">${r.method.emoji} <b>${r.method.name}</b></span>
+        ${constraintsBadges}
+      </div>
+    </div>
+
+    ${warningsHTML}
+
+    <div class="panel">
+      <div class="panel-title"><span class="pt-ico">🧾</span> Ингредиенты на ${r.servings} ${plural(r.servings, 'порцию', 'порции', 'порций')}</div>
+      <div class="table-scroll">
+        <table class="tbl">
+          <thead>
+            <tr><th>Ингредиент</th><th>Количество</th><th>Примечание</th></tr>
+          </thead>
+          <tbody>${ingRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 / ${r.steps.length}</span>
+    </div>
+
+    <div class="steps" id="stepsContainer">${stepsHTML}</div>
+
+    <div class="panel" style="margin-top:18px">
+      <div class="panel-title"><span class="pt-ico">📊</span> Таблица времени приготовления</div>
+      <div class="table-scroll">
+        <table class="tbl">
+          <thead>
+            <tr>${r.timeTable.head.map(h => `<th>${h}</th>`).join('')}</tr>
+          </thead>
+          <tbody>${timeRows}</tbody>
+        </table>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.55">
+        Время указано с момента повторного закипания / начала активного приготовления.
+        Прочерк означает, что способ не подходит для этого типа лапши. Подсвечена строка с вашим типом.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="pt-ico">💡</span> Полезные советы</div>
+      <ul class="tips-list">${tipsHTML}</ul>
+    </div>
+
+    <div class="finish-block">
+      <span class="big">🍜</span>
+      <h3>Приятного аппетита!</h3>
+      <p>Зелень, соевый соус и немного кунжута — и всё получится идеально.</p>
+      <div class="recipe-actions">
+        <button class="btn btn-ghost btn-sm" id="backToConfigBtn">← Изменить настройки</button>
+        <button class="btn btn-ghost btn-sm" id="restartBtn">↺ Начать заново</button>
+        <button class="btn btn-primary btn-sm" id="printBtn">🖨 Печать</button>
+      </div>
+    </div>
+  `;
+
+  initRecipeInteractions();
+  showScreen('screenRecipe');
+}
+
+/* ============================================================
+   ТАЙМЕРЫ И ЧЕКБОКСЫ
+   ============================================================ */
+const timers = new Map();
+
+function initRecipeInteractions() {
+  $$('[data-check]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const stepEl = cb.closest('.step');
+      stepEl.classList.toggle('done', cb.checked);
+      updateProgress();
+    });
+  });
+
+  $$('.timer').forEach(el => {
+    const total = +el.dataset.total;
+    timers.set(el, { total, left: total, running: false, last: 0, finished: false });
+    updateTimerUI(el);
+  });
+
+  $$('.timer-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const el = btn.closest('.timer');
+      const st = timers.get(el);
+      if (!st) return;
+      const act = btn.dataset.act;
+
+      if (act === 'toggle') {
+        if (st.finished) {
+          st.left = st.total;
+          st.finished = false;
+          st.running = true;
+          st.last = performance.now();
+          el.classList.remove('finished');
+        } else {
+          st.running = !st.running;
+          if (st.running) {
+            st.last = performance.now();
+            ensureAudio();
+          }
+        }
+        updateTimerUI(el);
+      }
+
+      if (act === 'reset') {
+        st.running = false;
+        st.finished = false;
+        st.left = st.total;
+        el.classList.remove('finished');
+        updateTimerUI(el);
+      }
+    });
+  });
+
+  const backToConfig = $('#backToConfigBtn');
+  if (backToConfig) {
+    backToConfig.addEventListener('click', () => {
+      initConfig();
+      showScreen('screenConfig');
+    });
+  }
+
+  const restart = $('#restartBtn');
+  if (restart) {
+    restart.addEventListener('click', () => {
+      state.type = null;
+      state.method = null;
+      state.servings = 2;
+      state.constraints = { noSalt: false, noOil: false, noSpice: false, glutenFree: false, rush: false };
+      initConfig();
+      showScreen('screenConfig');
+    });
+  }
+
+  const printBtn = $('#printBtn');
+  if (printBtn) printBtn.addEventListener('click', () => window.print());
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const checks = $$('[data-check]');
+  const total = checks.length;
+  const done = checks.filter(c => c.checked).length;
+  const pct = total ? (done / total) * 100 : 0;
+
+  const fill = $('#progressFill');
+  const text = $('#progressText');
+  if (fill) fill.style.width = pct + '%';
+  if (text) {
+    text.textContent = `${done} / ${total}`;
+    text.classList.toggle('done', done === total && total > 0);
+    if (done === total && total > 0) text.textContent = `Готово! ${done} / ${total}`;
+  }
+}
+
+function updateTimerUI(el) {
+  const st = timers.get(el);
+  if (!st) return;
+  const fill = $('.timer-fill', el);
+  const timeEl = $('.timer-time', el);
+  const toggleBtn = $('[data-act="toggle"]', el);
+
+  const pct = st.total ? (st.left / st.total) * 100 : 0;
+  if (fill) fill.style.width = pct + '%';
+  if (timeEl) timeEl.textContent = fmtTime(Math.ceil(st.left));
+
+  if (toggleBtn) {
+    if (st.finished) {
+      toggleBtn.textContent = '↻ Ещё раз';
+      toggleBtn.classList.remove('primary');
+    } else if (st.running) {
+      toggleBtn.textContent = '⏸ Пауза';
+      toggleBtn.classList.add('primary');
+    } else {
+      toggleBtn.textContent = st.left < st.total ? '▶ Продолжить' : '▶ Старт';
+      toggleBtn.classList.add('primary');
+    }
+  }
+}
+
+setInterval(() => {
+  const now = performance.now();
+  timers.forEach((st, el) => {
+    if (!st.running) return;
+    const dt = (now - st.last) / 1000;
+    st.last = now;
+    st.left -= dt;
+
+    if (st.left <= 0) {
+      st.left = 0;
+      st.running = false;
+      st.finished = true;
+      el.classList.add('finished');
+      beep();
+    }
+    updateTimerUI(el);
+  });
+}, 200);
+
+/* ============================================================
+   ЗВУК
+   ============================================================ */
+let audioCtx = null;
+
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { /* тихо */ }
+}
+
+function beep() {
+  ensureAudio();
+  if (!audioCtx) return;
+
+  [0, 0.28, 0.56].forEach(delay => {
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime + delay);
+
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.22);
+
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + 0.25);
+    } catch (e) { /* тихо */ }
+  });
+
+  if (navigator.vibrate) {
+    try { navigator.vibrate([120, 80, 120, 80, 160]); } catch (e) {}
+  }
+}
+
+/* ============================================================
+   ТЕМА
+   ============================================================ */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = $('#themeBtn');
+  if (btn) btn.textContent = theme === 'dark' ? '🌙' : '☀️';
+  try { localStorage.setItem('noodle-theme', theme); } catch (e) {}
+}
+
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('noodle-theme'); } catch (e) {}
+  const prefersLight = window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: light)').matches;
+  applyTheme(saved || (prefersLight ? 'light' : 'dark'));
+}
+
+/* ============================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ============================================================ */
+function init() {
+  initTheme();
+
+  const heroArt = $('#heroArt');
+  if (heroArt) heroArt.innerHTML = ART.finishedBowl;
+
+  $('#startBtn').addEventListener('click', () => {
+    initConfig();
+    showScreen('screenConfig');
+  });
+
+  $('#backHomeBtn').addEventListener('click', () => showScreen('screenWelcome'));
+
+  $('#cookBtn').addEventListener('click', () => {
+    if (!state.type || !state.method) return;
+    renderRecipe();
+  });
+
+  $('#themeBtn').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if ($('#screenRecipe').classList.contains('active')) {
+        initConfig();
+        showScreen('screenConfig');
+      } else if ($('#screenConfig').classList.contains('active')) {
+        showScreen('screenWelcome');
+      }
+    }
+  });
+
+  initConfig();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
