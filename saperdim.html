@@ -1,416 +1,435 @@
 function placeMines(safeR, safeC) {
-    let placed = 0;
-    while (placed < totalMines) {
-      const r = Math.floor(Math.random() * rows);
-      const c = Math.floor(Math.random() * cols);
-      if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+  let placed = 0;
+  let attempts = 0;
+  const maxAttempts = rows * cols * 20; // защита от бесконечного цикла
+
+  while (placed < totalMines && attempts < maxAttempts) {
+    attempts++;
+    const r = Math.floor(Math.random() * rows);
+    const c = Math.floor(Math.random() * cols);
+    if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+    if (grid[r][c].mine) continue;
+    grid[r][c].mine = true;
+    placed++;
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
       if (grid[r][c].mine) continue;
-      grid[r][c].mine = true;
-      placed++;
-    }
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (grid[r][c].mine) continue;
-        let count = 0;
-        forEachNeighbor(r, c, (nr, nc) => { if (grid[nr][nc].mine) count++; });
-        grid[r][c].adjacent = count;
-      }
+      let count = 0;
+      forEachNeighbor(r, c, (nr, nc) => { if (grid[nr][nc].mine) count++; });
+      grid[r][c].adjacent = count;
     }
   }
+}
 
-  function forEachNeighbor(r, c, cb) {
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) cb(nr, nc);
-      }
+function forEachNeighbor(r, c, cb) {
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) cb(nr, nc);
     }
   }
+}
 
-  function renderBoard() {
-    boardEl.innerHTML = '';
-    const cellSize = Math.min(32, Math.floor((window.innerWidth - 60) / cols));
-    boardEl.style.setProperty('--cell-size', Math.max(20, cellSize) + 'px');
-    boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--cell-size))`;
+function renderBoard() {
+  boardEl.innerHTML = '';
+  const cellSize = Math.min(32, Math.floor((window.innerWidth - 60) / cols));
+  boardEl.style.setProperty('--cell-size', Math.max(20, cellSize) + 'px');
+  boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--cell-size))`;
 
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell hidden';
-        cell.dataset.r = r;
-        cell.dataset.c = c;
-        cell.addEventListener('click', onCellClick);
-        cell.addEventListener('contextmenu', onRightClick);
-        boardEl.appendChild(cell);
-      }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell hidden';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.addEventListener('click', onCellClick);
+      cell.addEventListener('contextmenu', onRightClick);
+      boardEl.appendChild(cell);
     }
   }
+}
 
-  function getCellEl(r, c) {
-    return boardEl.children[r * cols + c];
+function getCellEl(r, c) {
+  return boardEl.children[r * cols + c];
+}
+
+function updateStats() {
+  mineCountEl.textContent = totalMines;
+  flagCountEl.textContent = flagCount;
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
   }
+}
 
-  function updateStats() {
-    mineCountEl.textContent = totalMines;
-    flagCountEl.textContent = flagCount;
+function startTimer() {
+  if (timerInterval) return;
+  timerInterval = setInterval(() => {
+    seconds++;
+    timerEl.textContent = seconds;
+  }, 1000);
+}
+
+function spawnParticles(r, c, isExplosion = false) {
+  const el = getCellEl(r, c);
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const colors = isExplosion
+    ? ['#ff4444', '#ff8800', '#ffdd00', '#ff2200', '#ffffff', '#ffaa00']
+    : ['#7a9cc6', '#4a6b94', '#ffd700', '#ffffff', '#b0b0b0'];
+  const count = isExplosion ? 14 : 8;
+  const distMax = isExplosion ? 60 : 35;
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = centerX + 'px';
+    p.style.top = centerY + 'px';
+    const size = isExplosion
+      ? (4 + Math.random() * 6)
+      : (3 + Math.random() * 4);
+    p.style.width = p.style.height = size + 'px';
+    if (isExplosion) p.style.borderRadius = '50%';
+    document.body.appendChild(p);
+
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 20 + Math.random() * distMax;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+
+    p.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0)`, opacity: 0 }
+    ], {
+      duration: (isExplosion ? 500 : 400) + Math.random() * 200,
+      easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)'
+    }).onfinish = () => p.remove();
   }
+}
 
-  function startTimer() {
-    if (timerInterval) return;
-    timerInterval = setInterval(() => {
-      seconds++;
-      timerEl.textContent = seconds;
-    }, 1000);
-  }
+function onCellClick(e) {
+  if (gameOver || animating) return;
+  const r = +e.currentTarget.dataset.r;
+  const c = +e.currentTarget.dataset.c;
+  const cell = grid[r][c];
+  if (cell.revealed) return;
 
-  function spawnParticles(r, c, isExplosion = false) {
-    const el = getCellEl(r, c);
-    const rect = el.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const colors = isExplosion
-      ? ['#ff4444', '#ff8800', '#ffdd00', '#ff2200', '#ffffff', '#ffaa00']
-      : ['#7a9cc6', '#4a6b94', '#ffd700', '#ffffff', '#b0b0b0'];
-    const count = isExplosion ? 14 : 8;
-    const distMax = isExplosion ? 60 : 35;
+  vibrate(VIB.click);
+  activeCell = { r, c };
+  const rect = e.currentTarget.getBoundingClientRect();
+  showActionMenu(rect, cell.flagged);
+}
 
-    for (let i = 0; i < count; i++) {
-      const p = document.createElement('div');
-      p.className = 'particle';
-      p.style.background = colors[Math.floor(Math.random() * colors.length)];
-      p.style.left = centerX + 'px';
-      p.style.top = centerY + 'px';
-      const size = isExplosion
-        ? (4 + Math.random() * 6)
-        : (3 + Math.random() * 4);
-      p.style.width = p.style.height = size + 'px';
-      if (isExplosion) p.style.borderRadius = '50%';
-      document.body.appendChild(p);
+function showActionMenu(rect, isFlagged) {
+  digBtn.style.display = isFlagged ? 'none' : 'flex';
+  flagBtn.querySelector('.label').textContent = isFlagged ? 'СНЯТЬ' : 'ФЛАГ';
 
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 20 + Math.random() * distMax;
-      const dx = Math.cos(angle) * dist;
-      const dy = Math.sin(angle) * dist;
+  actionMenu.classList.add('show');
 
-      p.animate([
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0)`, opacity: 0 }
-      ], {
-        duration: (isExplosion ? 500 : 400) + Math.random() * 200,
-        easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)'
-      }).onfinish = () => p.remove();
-    }
-  }
+  const menuW = actionMenu.offsetWidth;
+  const menuH = actionMenu.offsetHeight;
 
-  function onCellClick(e) {
-    if (gameOver || animating) return;
-    const r = +e.currentTarget.dataset.r;
-    const c = +e.currentTarget.dataset.c;
-    const cell = grid[r][c];
-    if (cell.revealed) return;
+  let left = rect.left + rect.width / 2 - menuW / 2;
+  let top = rect.bottom + 8;
 
-    vibrate(VIB.click);
-    activeCell = { r, c };
-    const rect = e.currentTarget.getBoundingClientRect();
-    showActionMenu(rect, cell.flagged);
-  }
+  if (left < 8) left = 8;
+  if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
+  if (top + menuH > window.innerHeight - 8) top = rect.top - menuH - 8;
+  if (top < 8) top = 8;
 
-  function showActionMenu(rect, isFlagged) {
-    digBtn.style.display = isFlagged ? 'none' : 'flex';
-flagBtn.querySelector('.label').textContent = isFlagged ? 'СНЯТЬ' : 'ФЛАГ';
+  actionMenu.style.left = left + 'px';
+  actionMenu.style.top = top + 'px';
+}
 
-    actionMenu.classList.add('show');
+function hideActionMenu() {
+  actionMenu.classList.remove('show');
+  activeCell = null;
+}
 
-    const menuW = actionMenu.offsetWidth;
-    const menuH = actionMenu.offsetHeight;
+digBtn.addEventListener('click', () => {
+  if (!activeCell) return;
+  const { r, c } = activeCell;
+  hideActionMenu();
+  vibrate(VIB.reveal);
+  doDig(r, c);
+});
 
-    let left = rect.left + rect.width / 2 - menuW / 2;
-    let top = rect.bottom + 8;
+flagBtn.addEventListener('click', () => {
+  if (!activeCell) return;
+  const { r, c } = activeCell;
+  hideActionMenu();
+  vibrate(VIB.flag);
+  toggleFlag(r, c);
+});
 
-    if (left < 8) left = 8;
-    if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
-    if (top + menuH > window.innerHeight - 8) top = rect.top - menuH - 8;
-    if (top < 8) top = 8;
+cancelBtn.addEventListener('click', () => {
+  vibrate(VIB.click);
+  hideActionMenu();
+});
 
-    actionMenu.style.left = left + 'px';
-    actionMenu.style.top = top + 'px';
-  }
-
-  function hideActionMenu() {
-    actionMenu.classList.remove('show');
-    activeCell = null;
-  }
-
-  digBtn.addEventListener('click', () => {
-    if (!activeCell) return;
-    const { r, c } = activeCell;
+document.addEventListener('click', (e) => {
+  if (actionMenu.classList.contains('show') &&
+      !actionMenu.contains(e.target) &&
+      !e.target.classList.contains('cell')) {
     hideActionMenu();
-    vibrate(VIB.reveal);
-    doDig(r, c);
-  });
+  }
+});
 
-  flagBtn.addEventListener('click', () => {
-    if (!activeCell) return;
-    const { r, c } = activeCell;
-    hideActionMenu();
-    vibrate(VIB.flag);
-    toggleFlag(r, c);
-  });
+function doDig(r, c) {
+  if (gameOver || animating) return;
+  const cell = grid[r][c];
+  if (cell.flagged || cell.revealed) return;
 
-  cancelBtn.addEventListener('click', () => {
-    vibrate(VIB.click);
-    hideActionMenu();
-  });
+  if (!started) {
+    started = true;
+    placeMines(r, c);
+    startTimer();
+  }
 
-  document.addEventListener('click', (e) => {
-    if (actionMenu.classList.contains('show') &&
-        !actionMenu.contains(e.target) &&
-        !e.target.classList.contains('cell')) {
-      hideActionMenu();
-    }
-  });
+  if (cell.mine) {
+    loseGame(r, c);
+    return;
+  }
+  revealCell(r, c);
+  // checkWin() уже вызывается внутри revealCell()
+}
 
-  function doDig(r, c) {
-    if (gameOver || animating) return;
-    const cell = grid[r][c];
-    if (cell.flagged || cell.revealed) return;
+function toggleFlag(r, c) {
+  if (gameOver) return;
+  const cell = grid[r][c];
+  if (cell.revealed) return;
+  if (!cell.flagged && flagCount >= totalMines) return;
 
-    if (!started) {
-      started = true;
-      placeMines(r, c);
-      startTimer();
-    }
+  cell.flagged = !cell.flagged;
+  flagCount += cell.flagged ? 1 : -1;
+  updateStats();
+  updateCellView(r, c);
+}
 
+function onRightClick(e) {
+  e.preventDefault();
+  if (gameOver || animating) return;
+  hideActionMenu();
+  const r = +e.currentTarget.dataset.r;
+  const c = +e.currentTarget.dataset.c;
+  const cell = grid[r][c];
+  if (cell.revealed) return;
+
+  vibrate(VIB.flag);
+  toggleFlag(r, c);
+}
+
+function revealCell(r, c) {
+  if (gameOver) return;
+  const cell = grid[r][c];
+  if (cell.revealed || cell.flagged) return;
+
+  const el = getCellEl(r, c);
+
+  if (!el.classList.contains('destroying')) {
+    el.classList.add('destroying');
+    spawnParticles(r, c, false);
+    const cleanup = () => {
+      el.classList.remove('destroying');
+      updateCellView(r, c);
+    };
+    el.addEventListener('animationend', cleanup, { once: true });
+    // фолбэк на случай, если animationend не выстрелит
+    setTimeout(cleanup, 800);
+  }
+
+  cell.revealed = true;
+  revealedCount++;
+
+  // ВАЖНО: проверяем победу здесь — иначе каскадные открытия
+  // не будут учтены (прямой клик вызывает checkWin только для себя)
+  checkWin();
+
+  if (cell.adjacent === 0 && !cell.mine) {
+    forEachNeighbor(r, c, (nr, nc) => {
+      const ncell = grid[nr][nc];
+      if (!ncell.revealed && !ncell.flagged) {
+        setTimeout(() => revealCell(nr, nc), 40);
+      }
+    });
+  }
+}
+
+function updateCellView(r, c) {
+  const cell = grid[r][c];
+  const el = getCellEl(r, c);
+  el.classList.remove('n1','n2','n3','n4','n5','n6','n7','n8');
+
+  if (cell.revealed) {
+    el.classList.remove('hidden', 'flagged', 'destroying');
+    el.classList.add('revealed');
     if (cell.mine) {
-      loseGame(r, c);
-      return;
-    }
-    revealCell(r, c);
-    checkWin();
-  }
-
-  function toggleFlag(r, c) {
-    if (gameOver) return;
-    const cell = grid[r][c];
-    if (cell.revealed) return;
-    if (!cell.flagged && flagCount >= totalMines) return;
-
-    cell.flagged = !cell.flagged;
-    flagCount += cell.flagged ? 1 : -1;
-    updateStats();
-    updateCellView(r, c);
-  }
-
-  function onRightClick(e) {
-    e.preventDefault();
-    if (gameOver || animating) return;
-    const r = +e.currentTarget.dataset.r;
-    const c = +e.currentTarget.dataset.c;
-    const cell = grid[r][c];
-    if (cell.revealed) return;
-
-    vibrate(VIB.flag);
-    toggleFlag(r, c);
-  }
-
-  function revealCell(r, c) {
-    const cell = grid[r][c];
-    if (cell.revealed || cell.flagged) return;
-
-    const el = getCellEl(r, c);
-
-    if (!el.classList.contains('destroying')) {
-      el.classList.add('destroying');
-      spawnParticles(r, c, false);
-      el.addEventListener('animationend', () => {
-        el.classList.remove('destroying');
-        updateCellView(r, c);
-      }, { once: true });
-    }
-
-    cell.revealed = true;
-    revealedCount++;
-
-    if (cell.adjacent === 0 && !cell.mine) {
-      forEachNeighbor(r, c, (nr, nc) => {
-        const ncell = grid[nr][nc];
-        if (!ncell.revealed && !ncell.flagged) {
-          setTimeout(() => revealCell(nr, nc), 40);
-        }
-      });
-    }
-  }
-
-  function updateCellView(r, c) {
-    const cell = grid[r][c];
-    const el = getCellEl(r, c);
-    el.classList.remove('n1','n2','n3','n4','n5','n6','n7','n8');
-
-    if (cell.revealed) {
-      el.classList.remove('hidden', 'flagged', 'destroying');
-      el.classList.add('revealed');
-      if (cell.mine) {
-        el.classList.add('mine');
-        el.textContent = '💣';
-      } else if (cell.adjacent > 0) {
-        el.textContent = cell.adjacent;
-        el.classList.add('n' + cell.adjacent);
-      } else {
-        el.textContent = '';
-      }
-    } else if (cell.flagged) {
-      el.classList.remove('hidden', 'revealed', 'destroying');
-      el.classList.add('flagged');
-      el.textContent = '🚩';
+      el.classList.add('mine');
+      el.textContent = '💣';
+    } else if (cell.adjacent > 0) {
+      el.textContent = cell.adjacent;
+      el.classList.add('n' + cell.adjacent);
     } else {
-      el.classList.remove('revealed', 'flagged', 'destroying');
-      el.classList.add('hidden');
       el.textContent = '';
     }
+  } else if (cell.flagged) {
+    el.classList.remove('hidden', 'revealed', 'destroying');
+    el.classList.add('flagged');
+    el.textContent = '🚩';
+  } else {
+    el.classList.remove('revealed', 'flagged', 'destroying');
+    el.classList.add('hidden');
+    el.textContent = '';
+  }
+}
+
+function loseGame(mineR, mineC) {
+  gameOver = true;
+  stopTimer();
+  hideActionMenu();
+  animating = true;
+
+  const mines = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c].mine) mines.push({ r, c });
+    }
   }
 
-  function loseGame(mineR, mineC) {
-    gameOver = true;
-    clearInterval(timerInterval);
-    hideActionMenu();
-animating = true;
+  mines.sort((a, b) => {
+    const isA = a.r === mineR && a.c === mineC;
+    const isB = b.r === mineR && b.c === mineC;
+    if (isA) return -1;
+    if (isB) return 1;
+    const da = Math.hypot(a.r - mineR, a.c - mineC);
+    const db = Math.hypot(b.r - mineR, b.c - mineC);
+    return da - db;
+  });
 
-const mines = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (grid[r][c].mine) mines.push({ r, c });
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!grid[r][c].mine && grid[r][c].flagged) {
+        const el = getCellEl(r, c);
+        el.classList.remove('flagged');
+        el.classList.add('wrong-flag');
+        el.textContent = '❌';
       }
     }
+  }
 
-    mines.sort((a, b) => {
-      const isA = a.r === mineR && a.c === mineC;
-      const isB = b.r === mineR && b.c === mineC;
-      if (isA) return -1;
-      if (isB) return 1;
-      const da = Math.hypot(a.r - mineR, a.c - mineC);
-      const db = Math.hypot(b.r - mineR, b.c - mineC);
-      return da - db;
-    });
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (!grid[r][c].mine && grid[r][c].flagged) {
-          const el = getCellEl(r, c);
-          el.classList.remove('flagged');
-          el.classList.add('wrong-flag');
-          el.textContent = '❌';
-        }
-      }
-    }
-
-    mines.forEach((m, idx) => {
-      setTimeout(() => {
-        const el = getCellEl(m.r, m.c);
-        el.classList.remove('hidden', 'flagged', 'destroying');
-        el.classList.add('revealed', 'mine', 'exploding');
-        el.textContent = '💣';
-        spawnParticles(m.r, m.c, true);
-
-        if (idx === 0) vibrate([250, 80, 250]);
-        else vibrate([60, 40, 60]);
-
-        setTimeout(() => el.classList.remove('exploding'), 650);
-      }, idx * 70);
-    });
-
-    const totalTime = mines.length * 70 + 900;
-
+  mines.forEach((m, idx) => {
     setTimeout(() => {
-      animating = false;
-      showResult(false);
-    }, totalTime);
-  }
+      const el = getCellEl(m.r, m.c);
+      el.classList.remove('hidden', 'flagged', 'destroying');
+      el.classList.add('revealed', 'mine', 'exploding');
+      el.textContent = '💣';
+      spawnParticles(m.r, m.c, true);
 
-  function checkWin() {
-    if (revealedCount === rows * cols - totalMines) {
-      gameOver = true;
-      clearInterval(timerInterval);
-      hideActionMenu();
-      vibrate(VIB.win);
+      if (idx === 0) vibrate([250, 80, 250]);
+      else vibrate([60, 40, 60]);
 
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (grid[r][c].mine && !grid[r][c].flagged) {
-            grid[r][c].flagged = true;
-            flagCount++;
-            updateCellView(r, c);
-          }
+      setTimeout(() => el.classList.remove('exploding'), 650);
+    }, idx * 70);
+  });
+
+  const totalTime = mines.length * 70 + 900;
+
+  setTimeout(() => {
+    animating = false;
+    showResult(false);
+  }, totalTime);
+}
+
+function checkWin() {
+  if (gameOver) return; // защита от повторного срабатывания
+  if (revealedCount === rows * cols - totalMines) {
+    gameOver = true;
+    stopTimer();
+    hideActionMenu();
+    vibrate(VIB.win);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c].mine && !grid[r][c].flagged) {
+          grid[r][c].flagged = true;
+          flagCount++;
+          updateCellView(r, c);
         }
       }
-      updateStats();
-      setTimeout(() => showResult(true), 400);
     }
+    updateStats();
+    setTimeout(() => showResult(true), 400);
   }
+}
 
-  function showResult(isWin) {
-    const icon = document.getElementById('resultIcon');
-    const title = document.getElementById('resultTitle');
-    const info = document.getElementById('resultInfo');
+function showResult(isWin) {
+  const icon = document.getElementById('resultIcon');
+  const title = document.getElementById('resultTitle');
+  const info = document.getElementById('resultInfo');
 
-    if (isWin) {
-      icon.textContent = '🏆';
-      title.textContent = 'Победа!';
-      title.className = 'result-title win';
-      info.textContent = `Вы обезвредили все мины за ${seconds} сек. 🎯`;
-    } else {
-      icon.textContent = '💥';
-      title.textContent = 'Поражение';
-      title.className = 'result-title lose';
-      info.textContent = `Вы подорвались на мине. Время: ${seconds} сек.`;
-    }
-    overlayEl.classList.add('show');
+  if (isWin) {
+    icon.textContent = '🏆';
+    title.textContent = 'Победа!';
+    title.className = 'result-title win';
+    info.textContent = `Вы обезвредили все мины за ${seconds} сек. 🎯`;
+  } else {
+    icon.textContent = '💥';
+    title.textContent = 'Поражение';
+    title.className = 'result-title lose';
+    info.textContent = `Вы подорвались на мине. Время: ${seconds} сек.`;
   }
+  overlayEl.classList.add('show');
+}
 
-  function showMenu() {
-    gameEl.style.display = 'none';
-    menuEl.style.display = 'flex';
-    overlayEl.classList.remove('show');
-    hideActionMenu();
-    clearInterval(timerInterval);
-  }
+function showMenu() {
+  gameEl.style.display = 'none';
+  menuEl.style.display = 'flex';
+  overlayEl.classList.remove('show');
+  hideActionMenu();
+  stopTimer();
+}
 
-  function showGame() {
-    menuEl.style.display = 'none';
-    gameEl.style.display = 'flex';
-    initGame();
-  }
+function showGame() {
+  menuEl.style.display = 'none';
+  gameEl.style.display = 'flex';
+  initGame();
+}
 
-  document.getElementById('startBtn').addEventListener('click', () => {
-    vibrate(VIB.click);
-    showGame();
-  });
-  document.getElementById('menuBtn').addEventListener('click', () => {
-    vibrate(VIB.click);
-    showMenu();
-  });
-  document.getElementById('playAgain').addEventListener('click', () => {
-    vibrate(VIB.click);
-    overlayEl.classList.remove('show');
-    initGame();
-  });
-  document.getElementById('toMenu').addEventListener('click', () => {
-    vibrate(VIB.click);
-    showMenu();
-  });
-
-  window.addEventListener('resize', () => {
-    if (gameEl.style.display === 'flex' && !gameOver) {
-      const cellSize = Math.min(32, Math.floor((window.innerWidth - 60) / cols));
-      boardEl.style.setProperty('--cell-size', Math.max(20, cellSize) + 'px');
-    }
-    hideActionMenu();
-  });
-
-  window.addEventListener('scroll', hideActionMenu, true);
-
+document.getElementById('startBtn').addEventListener('click', () => {
+  vibrate(VIB.click);
+  showGame();
+});
+document.getElementById('menuBtn').addEventListener('click', () => {
+  vibrate(VIB.click);
   showMenu();
-</script>
+});
+document.getElementById('playAgain').addEventListener('click', () => {
+  vibrate(VIB.click);
+  overlayEl.classList.remove('show');
+  initGame();
+});
+document.getElementById('toMenu').addEventListener('click', () => {
+  vibrate(VIB.click);
+  showMenu();
+});
 
-</body>
-</html>
+window.addEventListener('resize', () => {
+  if (gameEl.style.display === 'flex' && !gameOver) {
+    const cellSize = Math.min(32, Math.floor((window.innerWidth - 60) / cols));
+    boardEl.style.setProperty('--cell-size', Math.max(20, cellSize) + 'px');
+  }
+  hideActionMenu();
+});
+
+window.addEventListener('scroll', hideActionMenu, true);
+
+showMenu();
