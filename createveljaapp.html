@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velyano Web App — Инструкция</title>
+    <style>
+        :root {
+            --blue: #0b6efd;
+            --blue-dark: #0a58ca;
+            --blue-light: #e7f0ff;
+            --orange: #ff7a00;
+            --orange-light: #fff1e0;
+            --red: #e63946;
+            --red-light: #ffe8ea;
+            --white: #ffffff;
+            --text: #1f2328;
+            --muted: #5c6670;
+            --border: #d8dee4;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: var(--white);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 16px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Шапка */
+        .header {
+            background: linear-gradient(135deg, var(--blue) 0%, var(--orange) 100%);
+            border-radius: 18px;
+            padding: 24px 20px;
+            color: var(--white);
+            margin-bottom: 22px;
+            box-shadow: 0 8px 20px rgba(11,110,253,0.2);
+        }
+        .header h1 { font-size: 1.4rem; line-height: 1.25; margin-bottom: 6px; }
+        .header p { font-size: 0.95rem; opacity: 0.95; }
+
+        /* Выбор устройства */
+        .device-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .device-btn {
+            padding: 20px 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border: 3px solid var(--border);
+            border-radius: 16px;
+            background: var(--white);
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            transition: 0.18s ease;
+        }
+        .device-btn .icon { font-size: 2.2rem; }
+        .device-btn .hint { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+        .device-btn:hover { border-color: var(--orange); background: var(--orange-light); transform: translateY(-2px); }
+        .device-btn.active {
+            border-color: var(--blue);
+            background: var(--blue-light);
+            box-shadow: 0 0 0 4px rgba(11,110,253,0.15);
+        }
+
+        /* Прогресс */
+        .progress-wrap { margin-bottom: 18px; display: none; }
+        .progress-wrap.show { display: block; }
+        .progress-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+        .progress-bar {
+            height: 10px;
+            background: var(--blue-light);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--blue), var(--red));
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        /* Контейнер шагов */
+        .steps-container { display: none; }
+        .steps-container.active { display: block; }
+
+        /* Карточка шага */
+        .step-card {
+            background: var(--white);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .step-card.done { border-color: var(--blue); }
+        .step-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            cursor: pointer;
+            user-select: none;
+            background: var(--white);
+            transition: background 0.15s;
+        }
+        .step-head:hover { background: #fbfcfe; }
+        .step-number {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--blue);
+            color: var(--white);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+        .step-card.done .step-number { background: var(--orange); }
+        .step-title { flex: 1; font-size: 1.02rem; font-weight: 600; }
+        .chev {
+            font-size: 1.2rem;
+            color: var(--muted);
+            transition: transform 0.25s;
+            flex-shrink: 0;
+        }
+        .step-card.open .chev { transform: rotate(180deg); }
+        .step-body {
+            display: none;
+            padding: 0 16px 18px 16px;
+            border-top: 1px dashed var(--border);
+            padding-top: 14px;
+        }
+        .step-card.open .step-body { display: block; }
+        .step-body p { margin-bottom: 10px; }
+        .step-body ul, .step-body ol { margin: 0 0 10px 20px; }
+        .step-body li { margin-bottom: 6px; }
+
+        /* Схемы */
+        .screenshot {
+            background: #f6f8fa;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 12px 0;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.86rem;
+            color: #24292f;
+            overflow-x: auto;
+        }
+        .screenshot::before {
+            content: "📱 СХЕМА ИНТЕРФЕЙСА";
+            display: block;
+            font-family: system-ui, sans-serif;
+            font-size: 0.68rem;
+            color: var(--blue);
+            letter-spacing: 0.6px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .btn-mock {
+            display: inline-block;
+            background: var(--blue);
+            color: var(--white);
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-family: system-ui, sans-serif;
+            font-size: 0.82rem;
+        }
+        .btn-mock.green { background: #2da44e; }
+        .btn-mock.secondary { background: var(--white); color: var(--text); border: 1px solid var(--border); }
+        .check { color: #2da44e; font-weight: 700; }
+        .arrow { color: var(--muted); margin: 0 6px; }
+
+        /* Плашки */
+        .note, .danger, .success {
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin: 12px 0;
+            font-size: 0.92rem;
+        }
+        .note { background: var(--orange-light); border-left: 5px solid var(--orange); }
+        .danger { background: var(--red-light); border-left: 5px solid var(--red); }
+        .success { background: var(--blue-light); border-left: 5px solid var(--blue); }
+
+        code {
+            background: #eef1f4;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.9em;
+        }
+
+        /* Кнопки управления */
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 4px 0 22px;
+        }
+        .btn {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-blue { background: var(--blue); color: var(--white); }
+        .btn-blue:hover { background: var(--blue-dark); }
+        .btn-orange { background: var(--orange); color: var(--white); }
+        .btn-orange:hover { filter: brightness(0.93); }
+        .btn-ghost { background: var(--white); color: var(--text); border: 2px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+        /* Финальный блок */
+        .final-card {
+            background: linear-gradient(135deg, var(--orange) 0%, var(--red) 100%);
+            border-radius: 16px;
+            padding: 24px 20px;
+            color: var(--white);
+            text-align: center;
+            margin-top: 24px;
+        }
+        .final-card h3 { font-size: 1.2rem; margin-bottom: 8px; }
+        .final-card p { font-size: 0.95rem; margin-bottom: 16px; opacity: 0.95; }
+        .final-card a.tg {
+            display: inline-block;
+            background: var(--white);
+            color: var(--red);
+            padding: 12px 26px;
+            border-radius: 10px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: 0.15s;
+        }
+        .final-card a.tg:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
+
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            .header h1 { font-size: 1.25rem; }
+            .device-selector { grid-template-columns: 1fr; }
+            .step-title { font-size: 0.96rem; }
+            .screenshot { font-size: 0.78rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🚀 Создание Velyano Web App</h1>
+        <p>Пошаговая инструкция для GitHub. Выбери своё устройство ниже.</p>
+    </div>
+
+    <!-- ВЫБОР УСТРОЙСТВА -->
+    <div class="device-selector" id="deviceSelector">
+        <button class="device-btn" data-device="desktop">
+            <span class="icon">💻</span>
+            <span>Компьютер</span>
+            <span class="hint">Браузер</span>
+        </button>
+        <button class="device-btn" data-device="mobile">
+            <span class="icon">📱</span>
+            <span>Телефон</span>
+            <span class="hint">Приложение GitHub</span>
+        </button>
+    </div>
+
+    <!-- ПРОГРЕСС + НАВИГАЦИЯ -->
+    <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label" id="progressLabel">Пройдено 0 из 5 шагов</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="actions" id="actions" style="display:none;">
+        <button class="btn btn-ghost" onclick="resetDevice()">← Сменить устройство</button>
+        <button class="btn btn-orange" onclick="expandAll()">Развернуть все шаги</button>
+    </div>
+
+    <!-- ================= КОМПЬЮТЕР ================= -->
+    <div class="steps-container" id="steps-desktop">
+        <div class="step-card" data-step="1">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">1</span>
+                <span class="step-title">Регистрация и вход в GitHub</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Перейди на <strong>github.com</strong>.</p>
+                <div class="screenshot">
+                    [ Верхняя панель GitHub ]<br>
+                    <span class="btn-mock secondary">Sign in</span> <span class="arrow">←</span> если аккаунта нет — жми <strong>Sign up</strong>.
+                </div>
+                <p>Введи <strong>email</strong>, <strong>пароль</strong> и <strong>username</strong>. Подтверди почту.</p>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="2">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">2</span>
+                <span class="step-title">Создание репозитория (Public!)</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Нажми на <strong>«+»</strong> в правом верхнем углу → <strong>«New repository»</strong>.</p>
+                <div class="screenshot">
+                    [ + ] <span class="arrow">▼</span><br>
+                    &nbsp;&nbsp;New repository
+                </div>
+                <ul>
+                    <li><strong>Repository name</strong>: <code>velyano-app</code></li>
+                    <li><strong>Public</strong> — <span style="color:var(--red); font-weight:700;">обязательно</span> (Private не выбирать!)</li>
+                    <li>Поставь галочку <strong>Add a README file</strong></li>
+                </ul>
+                <div class="screenshot">
+                    <span class="check">◉</span> Public &nbsp;&nbsp; ○ Private<br>
+                    <span class="check">☑</span> Add a README file<br>
+                    <span class="btn-mock green">Create repository</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="3">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">3</span>
+                <span class="step-title">Создание файла index.html</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>В репозитории нажми <strong>«Add file»</strong> → <strong>«Create new file»</strong>.</p>
+                <div class="screenshot">
+                    <span class="btn-mock secondary">Add file ▼</span> <span class="arrow">→</span> <strong>Create new file</strong>
+                </div>
+                <p>Назови файл: <code>index.html</code> (важно с точкой!).</p>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="4">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">4</span>
+                <span class="step-title">Вставка кода Velyano</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Вставь свой код в редактор и нажми <strong>«Commit new file»</strong>.</p>
+                <div class="screenshot">
+                    <span class="btn-mock green">Commit new file</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="5">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">5</span>
+                <span class="step-title">Получение ссылки и отправка</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Открой файл <code>index.html</code>. Скопируй ссылку из адресной строки браузера.</p>
+                <p>Ссылка будет выглядеть так:<br> <code>https://github.com/ТВОЙ_ЛОГИН/velyano-app/blob/main/index.html</code></p>
+                <div class="success">✅ Скопируй её и отправь в комментарии под постом в Telegram.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ТЕЛЕФОН ================= -->
+    <div class="steps-container" id="steps-mobile">
+        <div class="step-card" data-step="1">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">1</span>
+                <span class="step-title">Вход в приложение GitHub</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Открой приложение <strong>GitHub</strong> на телефоне. Войди в аккаунт или зарегистрируйся.</p>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="2">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">2</span>
+                <span class="step-title">Создание репозитория (Public + README)</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>На главном экране нажми <strong>«+»</strong> в правом верхнем углу и выбери <strong>«New repository»</strong>.</p>
+                <ul>
+                    <li><strong>Repository name</strong>: <code>velyano-app</code></li>
+                    <li><strong>Public</strong> — <span style="color:var(--red); font-weight:700;">обязательно</span></li>
+                    <li>Включи переключатель <strong>Add a README file</strong></li>
+                </ul>
+                <div class="screenshot">
+                    <span class="check">●</span> Public &nbsp;&nbsp; ○ Private<br>
+                    <span class="check">☑</span> Add a README file<br>
+                    <span class="btn-mock green">Create repository</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="3">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">3</span>
+                <span class="step-title">Создание файла index.html</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Прокрути страницу вниз и нажми кнопку <strong>«Code»</strong> (она находится под списком веток).</p>
+                <div class="screenshot">
+                    <span class="arrow">▼</span> Внизу экрана:<br>
+                    <span class="btn-mock secondary">Code</span>
+                </div>
+                <p>Затем нажми на <strong>три точки (⋮)</strong> в правом верхнем углу.</p>
+                <div class="screenshot">
+                    [ Поиск ] [ Поделиться ] <span style="font-size:1.2rem;">⋮</span>
+                </div>
+                <p>В выпадающем меню выбери <strong>«Create file»</strong>.</p>
+                <div class="screenshot">
+                    ⋮ <span class="arrow">→</span> <strong>Create file</strong>
+                </div>
+                <p>Введи имя: <code>index.html</code> (важно с точкой!).</p>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="4">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">4</span>
+                <span class="step-title">Вставка кода и сохранение</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Вставь свой код в поле редактора.</p>
+                <p>Прокрути вниз и нажми <strong>«Commit new file»</strong>.</p>
+            </div>
+        </div>
+
+        <div class="step-card" data-step="5">
+            <div class="step-head" onclick="toggleStep(this)">
+                <span class="step-number">5</span>
+                <span class="step-title">Отправка ссылки</span>
+                <span class="chev">▾</span>
+            </div>
+            <div class="step-body">
+                <p>Открой файл <code>index.html</code>.</p>
+                <p>Нажми на <strong>три точки (⋮)</strong> в правом верхнем углу экрана.</p>
+                <p>В появившемся меню выбери <strong>«Поделиться» (Share)</strong>.</p>
+                <div class="screenshot">
+                    ⋮ <span class="arrow">→</span> <strong>Поделиться</strong>
+                </div>
+                <p>В меню телефона нажми <strong>«Копировать ссылку»</strong>.</p>
+                <div class="screenshot">
+                    🔗 Копировать ссылку
+                </div>
+                <div class="success">✅ Отправь скопированную ссылку в комментарии под постом в Telegram.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ФИНАЛ -->
+    <div class="final-card" id="finalCard" style="display:none;">
+        <h3>Всё готово! 🎉</h3>
+        <p>Скопируй ссылку на свой файл и отправь её в комментарии под постом в Telegram.</p>
+        <a href="https://t.me/velyano" class="tg" target="_blank">Перейти в @velyano</a>
+    </div>
+
+    <script>
+        const deviceBtns = document.querySelectorAll('.device-btn');
+        const stepsDesktop = document.getElementById('steps-desktop');
+        const stepsMobile = document.getElementById('steps-mobile');
+        const selector = document.getElementById('deviceSelector');
+        const progressWrap = document.getElementById('progressWrap');
+        const progressFill = document.getElementById('progressFill');
+        const progressLabel = document.getElementById('progressLabel');
+        const actions = document.getElementById('actions');
+        const finalCard = document.getElementById('finalCard');
+
+        let currentSteps = [];
+
+        deviceBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                deviceBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                const device = btn.dataset.device;
+                selector.style.display = 'none';
+                stepsDesktop.classList.remove('active');
+                stepsMobile.classList.remove('active');
+
+                if (device === 'desktop') {
+                    stepsDesktop.classList.add('active');
+                    currentSteps = stepsDesktop.querySelectorAll('.step-card');
+                } else {
+                    stepsMobile.classList.add('active');
+                    currentSteps = stepsMobile.querySelectorAll('.step-card');
+                }
+                // открываем первый шаг
+                currentSteps.forEach(c => c.classList.remove('open', 'done'));
+                currentSteps[0].classList.add('open');
+
+                progressWrap.classList.add('show');
+                actions.style.display = 'flex';
+                finalCard.style.display = 'block';
+                updateProgress();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        function toggleStep(head) {
+            const card = head.closest('.step-card');
+            card.classList.toggle('open');
+            if (card.classList.contains('open')) {
+                card.classList.add('done');
+            }
+            updateProgress();
+        }
+
+        function updateProgress() {
+            if (!currentSteps.length) return;
+            const total = currentSteps.length;
+            let done = 0;
+            currentSteps.forEach(c => { if (c.classList.contains('done')) done++; });
+            const pct = Math.round((done / total) * 100);
+            progressFill.style.width = pct + '%';
+            progressLabel.textContent = `Пройдено ${done} из ${total} шагов`;
+        }
+
+        function expandAll() {
+            currentSteps.forEach(c => { c.classList.add('open', 'done'); });
+            updateProgress();
+        }
+
+        function resetDevice() {
+            selector.style.display = 'grid';
+            stepsDesktop.classList.remove('active');
+            stepsMobile.classList.remove('active');
+            deviceBtns.forEach(b => b.classList.remove('active'));
+            progressWrap.classList.remove('show');
+            actions.style.display = 'none';
+            finalCard.style.display = 'none';
+            currentSteps = [];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
