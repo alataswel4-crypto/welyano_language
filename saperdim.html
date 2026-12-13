@@ -24,7 +24,7 @@
 <body>
   <h1>💣 Сапёр</h1>
   <div class="panel">
-    <span>💣 <span id="mineCount">10</span></span>
+    <span>💣 <span id="mineCount">12</span></span>
     <button id="restart">Заново</button>
     <span>⏱ <span id="time">0</span> с</span>
   </div>
@@ -39,7 +39,6 @@ const boardEl   = document.getElementById('board');
 const statusEl  = document.getElementById('status');
 const mineCountEl = document.getElementById('mineCount');
 const timeEl    = document.getElementById('time');
-const flagCountEl = document.getElementById('flags') || { textContent:'' };
 
 function newGame() {
   grid = [];
@@ -92,7 +91,6 @@ function renderBoard() {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const cell = document.createElement('div');
     cell.className = 'cell';
-    cell.dataset.r = r; cell.dataset.c = c;
     cell.addEventListener('click', () => onCellClick(r, c));
     cell.addEventListener('contextmenu', e => { e.preventDefault(); toggleFlag(r, c); });
     boardEl.appendChild(cell);
@@ -148,8 +146,9 @@ function gameOver(win) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     if (grid[r][c].mine) { getCellEl(r, c).classList.add('mine'); getCellEl(r, c).textContent = '💣'; }
   }
-  statusEl.textContent = win ? '🎉 Победа!' : '💥 Бум! Попробуй ещё';
-  if (win) statusEl.textContent += ` — время: ${time} с`;
+  statusEl.textContent = win
+    ? `🎉 Победа! Время: ${time} с`
+    : '💥 Бум! Попробуй ещё';
 }
 
 function checkWin() {
