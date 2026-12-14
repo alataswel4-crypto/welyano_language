@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Почему морская свинка так называется</title>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; background: #faf6ef; color: #333;
+         max-width: 640px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+  h1 { font-size: 1.4em; color: #b3591f; text-align: center; }
+  .answer { background: #fff; border-radius: 12px; padding: 16px 20px; margin: 14px 0;
+            box-shadow: 0 2px 6px rgba(0,0,0,.07); border-left: 5px solid #e8964f; }
+  .answer strong { color: #b3591f; }
+  .short { font-size: 1.05em; margin: 0; }
+  button { font-family: inherit; font-size: 1em; cursor: pointer; border: none; border-radius: 10px; }
+  .ver { display: block; width: 100%; text-align: left; background: #fff3e2; color: #7a4317;
+         padding: 13px 16px; margin: 10px 0; font-weight: bold; }
+  .ver:hover { background: #ffe7c2; }
+  .more-btn { background: transparent; color: #b3591f; text-decoration: underline;
+              padding: 4px 8px; font-size: .9em; margin-top: 8px; }
+  .detail { display: none; background: #fdf0df; border-radius: 8px; padding: 12px 16px;
+            margin-top: 10px; font-size: .95em; }
+  .detail.open { display: block; }
+  .tag { font-size: .8em; color: #999; font-style: italic; }
+</style>
+</head>
+<body>
+
+<h1>🐷 Почему морская свинка так называется?</h1>
+
+<div class="answer">
+  <p class="short">Коротко: она <strong>не морская</strong> и <strong>не свинка</strong>. «Свинкой» её назвали за сходство с поросёнком и похрюкивающие звуки, а «морской» — потому что в Европу её привозили <strong>морем</strong> из Южной Америки (сначала звали «заморской свинкой»). Научное название — <i>Cavia porcellus</i>, что по-латыни значит «маленькая свинья».</p>
+</div>
+
+<h3>Почему «свинка»?</h3>
+
+<button class="ver" onclick="tog('v1')">🔊 Версия звука</button>
+<div class="detail" id="v1">
+  <p>Свинки издают похрюкивающие повизгивания, очень похожие на поросячьи. Скорее всего, именно это слышали первыми владельцами — и закрепили название. Эту версию называют одной из самых вероятных.</p>
+  <p class="tag">Кстати, звуки свинок и правда разнообразны: писк, мурлыканье, «бульканье», «зубной стук».</p>
+</div>
+
+<button class="ver" onclick="tog('v2')">🐷 Версия внешнего вида</button>
+<div class="detail" id="v2">
+  <p>Плотное коренастое тельце, короткая шея, крупная голова — зверёк отдалённо напоминает крошечного поросёнка. Это сходство, вместе со звуками, поддерживало название «свинка» в разных странах.</p>
+</div>
+
+<button class="ver" onclick="tog('v3')">🍽 Версия из кулинарии</button>
+<div class="detail" id="v3">
+  <p>В XVI веке зверьков привозили в Европу не как питомцев, а как диковинную еду к праздничному столу. Некоторые историки считают, что оттуда и пошло название «свинка» — ведь их подавали так же, как поросят.</p>
+  <p class="tag">Это версия, а не доказанный факт: единственно верного ответа, почему «свинка», среди исследователей нет.</p>
+</div>
+
+<h3>Почему «морская»?</h3>
+
+<button class="ver" onclick="tog('v4')">🚢 Версия доставки морем</button>
+<div class="detail" id="v4">
+  <p>Родина свинок — Южная Америка (анды, территория современных Перу, Боливии, Эквадора). В Европу их везли кораблями, поэтому изначально их называли «заморскими свинками» — то есть «свинками из-за моря». Со временем «за-» отпало, и осталось «морская».</p>
+  <p class="tag">Проверка: по-немецки свинка до сих пор Meerschweinchen — «морская свинка». Слово сохранило «море» в полном виде.</p>
+</div>
+
+<p class="tag" style="text-align:center">Источник названия по-латыни: Cavia porcellus — «маленькая свинья». Линней записал его в 1758 году, уже когда народное название «свинка» давно закрепилось.</p>
+
+<script>
+function tog(id) {
+  var d = document.getElementById(id);
+  d.classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
