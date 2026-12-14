@@ -1,513 +1,500 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Вэльяно NÜ — Вэлья-аппы: полный гайд</title>
-<style>
-  :root {
-    --bg: #0f1220;
-    --panel: #181c2e;
-    --panel2: #202542;
-    --accent: #7c5cff;
-    --accent2: #00d4b8;
-    --text: #eef0ff;
-    --muted: #a8adcf;
-    --danger: #ff5c7a;
-    --ok: #3ddc84;
-    --warn: #ffc857;
-    --radius: 16px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", Roboto, Arial, sans-serif;
-    background: linear-gradient(160deg, #0f1220 0%, #1a1040 60%, #0f1220 100%);
-    color: var(--text);
-    line-height: 1.65;
-    min-height: 100vh;
-  }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 18px 80px; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вэлья-апп · Мини-приложение</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
 
-  /* ── Шапка ── */
-  header.hero {
-    text-align: center;
-    padding: 48px 16px 36px;
-    background: radial-gradient(circle at 50% 0%, rgba(124,92,255,.35), transparent 70%);
-    border-radius: var(--radius);
-  }
-  .logo {
-    display: inline-block;
-    font-size: 40px; font-weight: 800;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    -webkit-background-clip: text; background-clip: text;
-    color: transparent;
-    letter-spacing: 1px;
-  }
-  .tagline { color: var(--muted); margin-top: 8px; font-size: 17px; }
-  .hero-badge {
-    display: inline-block; margin-top: 16px;
-    background: rgba(124,92,255,.15);
-    border: 1px solid rgba(124,92,255,.4);
-    color: #c9baff;
-    padding: 6px 14px; border-radius: 999px;
-    font-size: 13px;
-  }
+        body {
+            background: linear-gradient(145deg, #f6f9fc 0%, #e9f2f9 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
 
-  /* ── Навигация ── */
-  nav.toc {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    justify-content: center;
-    margin: 24px 0 40px;
-  }
-  nav.toc a {
-    text-decoration: none; color: var(--text);
-    background: var(--panel);
-    border: 1px solid #2c3254;
-    padding: 8px 16px; border-radius: 999px;
-    font-size: 14px;
-    transition: .2s;
-  }
-  nav.toc a:hover { background: var(--accent); border-color: var(--accent); }
+        .app-container {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 40px;
+            box-shadow: 0 20px 40px -10px rgba(0, 20, 50, 0.25), 0 8px 20px rgba(0, 0, 0, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+            padding: 32px 28px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transition: all 0.2s ease;
+        }
 
-  /* ── Секции ── */
-  section { margin-bottom: 56px; }
-  h2 {
-    font-size: 26px; margin-bottom: 18px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  h2 .ico {
-    width: 44px; height: 44px; flex: none;
-    display: grid; place-items: center;
-    font-size: 22px;
-    background: linear-gradient(135deg, var(--accent), #5a3fd8);
-    border-radius: 12px;
-    box-shadow: 0 4px 14px rgba(124,92,255,.35);
-  }
-  h3 { margin: 22px 0 10px; font-size: 19px; color: var(--accent2); }
+        /* Заголовок */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
 
-  .card {
-    background: var(--panel);
-    border: 1px solid #2c3254;
-    border-radius: var(--radius);
-    padding: 22px 24px;
-    margin-bottom: 16px;
-  }
-  .card p { margin-bottom: 10px; color: #d8dcf7; }
-  .card p:last-child { margin-bottom: 0; }
-  .muted { color: var(--muted); font-size: 14px; }
-  strong { color: #fff; }
-  .hl { color: var(--accent2); font-weight: 600; }
+        .title-block h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #1B2A4A 0%, #2C3E6B 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
 
-  /* ── «Картинки»: схема из блоков ── */
-  .diagram {
-    display: flex; flex-direction: column; gap: 12px;
-    margin: 18px 0;
-  }
-  .diagram .row {
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  }
-  .box {
-    flex: 1; min-width: 150px;
-    background: var(--panel2);
-    border: 1px solid #3a4170;
-    border-radius: 12px;
-    padding: 14px;
-    text-align: center;
-    font-size: 14px;
-  }
-  .box .em { font-size: 26px; display: block; margin-bottom: 6px; }
-  .box b { display: block; margin-bottom: 4px; }
-  .arrow {
-    color: var(--accent); font-size: 22px; font-weight: 700;
-    text-align: center; padding: 0 4px;
-  }
+        .title-block .subtitle {
+            font-size: 1rem;
+            color: #4A5C7A;
+            margin-top: 4px;
+            font-weight: 400;
+            border-left: 3px solid #3E7BFA;
+            padding-left: 14px;
+        }
 
-  /* ── Таблицы ── */
-  .tablewrap { overflow-x: auto; border-radius: 12px; }
-  table {
-    width: 100%; border-collapse: collapse;
-    background: var(--panel);
-    border-radius: 12px; overflow: hidden;
-    font-size: 15px;
-  }
-  th {
-    background: linear-gradient(90deg, var(--accent), #5a3fd8);
-    color: #fff; text-align: left;
-    padding: 12px 14px; font-size: 14px;
-    text-transform: uppercase; letter-spacing: .5px;
-  }
-  td { padding: 12px 14px; border-top: 1px solid #2c3254; vertical-align: top; }
-  tr:nth-child(even) td { background: rgba(255,255,255,.025); }
-  .yes { color: var(--ok); font-weight: 700; }
-  .no  { color: var(--danger); font-weight: 700; }
+        .badge {
+            background: #3E7BFA;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+            padding: 6px 14px;
+            border-radius: 100px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 4px 10px rgba(62, 123, 250, 0.3);
+        }
 
-  /* ── Шаги ── */
-  .steps { counter-reset: step; }
-  .step {
-    display: flex; gap: 16px; align-items: flex-start;
-    background: var(--panel);
-    border: 1px solid #2c3254;
-    border-radius: var(--radius);
-    padding: 18px 20px; margin-bottom: 12px;
-  }
-  .step .num {
-    counter-increment: step;
-    width: 40px; height: 40px; flex: none;
-    display: grid; place-items: center;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent2), #00a893);
-    color: #062019; font-weight: 800; font-size: 18px;
-  }
-  .step .num::before { content: counter(step); }
-  .step b { display: block; margin-bottom: 4px; font-size: 16px; }
-  .step p { font-size: 14.5px; color: #d8dcf7; }
+        /* Карточки-разделы */
+        .section {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 24px;
+            padding: 20px 22px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            transition: transform 0.1s ease;
+        }
 
-  code {
-    background: #0b0d1a;
-    border: 1px solid #2c3254;
-    border-radius: 6px;
-    padding: 2px 7px;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 13.5px;
-    color: #ffd28a;
-  }
+        .section:hover {
+            background: rgba(255, 255, 255, 0.75);
+            border-color: rgba(62, 123, 250, 0.25);
+        }
 
-  /* ── Блоки-заметки ── */
-  .note {
-    border-left: 4px solid var(--accent2);
-    background: rgba(0,212,184,.08);
-    border-radius: 0 12px 12px 0;
-    padding: 12px 16px; margin: 14px 0;
-    font-size: 14.5px;
-  }
-  .note.warn { border-color: var(--warn); background: rgba(255,200,87,.08); }
-  .note.danger { border-color: var(--danger); background: rgba(255,92,122,.08); }
-  .note b { color: #fff; }
+        .section h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1B2A4A;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
-  /* ── Большая кнопка ── */
-  .cta {
-    text-align: center;
-    margin: 40px 0;
-    padding: 36px 20px;
-    background: linear-gradient(135deg, rgba(124,92,255,.18), rgba(0,212,184,.12));
-    border: 1px solid rgba(124,92,255,.45);
-    border-radius: 20px;
-  }
-  .cta h3 { color: var(--text); font-size: 22px; }
-  .cta p { color: var(--muted); margin: 8px 0 20px; }
-  .bigbtn {
-    display: inline-block;
-    background: linear-gradient(90deg, var(--accent), #5a3fd8);
-    color: #fff; text-decoration: none;
-    font-size: 17px; font-weight: 700;
-    padding: 16px 34px; border: none; border-radius: 999px;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(124,92,255,.4);
-    transition: .2s;
-    font-family: inherit;
-  }
-  .bigbtn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(124,92,255,.55); }
-  .bigbtn:active { transform: translateY(0); }
+        .section h2 .icon {
+            font-size: 1.6rem;
+        }
 
-  /* ── Контакты ── */
-  .contacts { display: flex; gap: 14px; flex-wrap: wrap; }
-  .contact {
-    flex: 1; min-width: 240px;
-    background: var(--panel);
-    border: 1px solid #2c3254;
-    border-radius: var(--radius);
-    padding: 18px;
-  }
-  .contact .em { font-size: 26px; }
-  .contact b { display: block; margin: 6px 0 4px; }
-  .contact a { color: var(--accent2); word-break: break-all; }
+        .text-block {
+            color: #2A3B5C;
+            line-height: 1.6;
+            font-size: 0.98rem;
+        }
 
-  footer {
-    text-align: center; color: var(--muted);
-    font-size: 13px; padding-top: 30px;
-    border-top: 1px solid #2c3254;
-  }
+        .text-block strong {
+            color: #1B2A4A;
+            font-weight: 600;
+        }
 
-  /* ── Модальное окно гайда ── */
-  .modal-backdrop {
-    display: none;
-    position: fixed; inset: 0;
-    background: rgba(5,7,18,.85);
-    z-index: 100;
-    padding: 4vh 4vw;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: var(--panel);
-    border: 1px solid #3a4170;
-    border-radius: 16px;
-    width: 100%; max-width: 1000px;
-    margin: auto;
-    display: flex; flex-direction: column;
-    max-height: 92vh;
-    overflow: hidden;
-  }
-  .modal-head {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 18px;
-    background: linear-gradient(90deg, var(--accent), #5a3fd8);
-    color: #fff; font-weight: 700;
-  }
-  .modal-head button {
-    background: rgba(255,255,255,.2); color: #fff;
-    border: none; border-radius: 8px;
-    padding: 6px 14px; cursor: pointer; font-size: 14px;
-    font-family: inherit;
-  }
-  .modal-head button:hover { background: rgba(255,255,255,.35); }
-  .modal-body { flex: 1; background: #fff; }
-  .modal-body iframe { width: 100%; height: 100%; border: none; min-height: 70vh; }
-  .modal-fallback {
-    padding: 30px; text-align: center; color: #333;
-    font-family: "Segoe UI", sans-serif;
-  }
-  .modal-fallback a {
-    display: inline-block; margin-top: 12px;
-    background: var(--accent); color: #fff;
-    padding: 12px 24px; border-radius: 999px;
-    text-decoration: none; font-weight: 700;
-  }
-</style>
+        .text-block code {
+            background: #E9EEF6;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.88rem;
+            color: #1B2A4A;
+        }
+
+        /* Два столбца для правил */
+        .rules-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-top: 8px;
+        }
+
+        .rule-column {
+            background: white;
+            border-radius: 20px;
+            padding: 16px 18px;
+            border: 1px solid rgba(0, 0, 0, 0.03);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .rule-column h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rule-column.forbidden h3 {
+            color: #B83B3B;
+        }
+
+        .rule-column.allowed h3 {
+            color: #2A7A4B;
+        }
+
+        .rule-list {
+            list-style: none;
+        }
+
+        .rule-list li {
+            font-size: 0.9rem;
+            color: #2A3B5C;
+            padding: 6px 0 6px 26px;
+            position: relative;
+            line-height: 1.45;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.02);
+        }
+
+        .rule-list li:last-child {
+            border-bottom: none;
+        }
+
+        .rule-list li::before {
+            content: "•";
+            position: absolute;
+            left: 8px;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .forbidden .rule-list li::before {
+            color: #D14545;
+        }
+
+        .allowed .rule-list li::before {
+            color: #2A7A4B;
+        }
+
+        /* Кнопка */
+        .btn-create {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: linear-gradient(135deg, #1B2A4A 0%, #2C3E6B 100%);
+            color: white;
+            border: none;
+            border-radius: 100px;
+            padding: 16px 32px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 12px 24px -8px rgba(27, 42, 74, 0.4), 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-top: 8px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-create::after {
+            content: "→";
+            font-size: 1.3rem;
+            transition: transform 0.2s ease;
+        }
+
+        .btn-create:hover {
+            background: linear-gradient(135deg, #24355C 0%, #3A4F7F 100%);
+            box-shadow: 0 16px 30px -8px rgba(27, 42, 74, 0.55);
+            transform: scale(1.01);
+        }
+
+        .btn-create:hover::after {
+            transform: translateX(6px);
+        }
+
+        .btn-create:active {
+            transform: scale(0.99);
+        }
+
+        /* Модальное окно */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-window {
+            background: white;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            border-radius: 32px;
+            box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-window {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px;
+            background: #F5F8FE;
+            border-bottom: 1px solid #E0E8F2;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1B2A4A;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            line-height: 1;
+            color: #6A7C9A;
+            cursor: pointer;
+            padding: 0 8px;
+            transition: color 0.15s;
+        }
+
+        .modal-close:hover {
+            color: #1B2A4A;
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow: hidden;
+            padding: 0;
+            background: #FFFFFF;
+        }
+
+        .modal-body iframe {
+            width: 100%;
+            height: 100%;
+            min-height: 500px;
+            border: none;
+            display: block;
+            background: white;
+        }
+
+        /* Адаптив */
+        @media (max-width: 700px) {
+            .app-container {
+                padding: 20px 16px;
+                border-radius: 28px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .title-block h1 {
+                font-size: 1.7rem;
+            }
+
+            .rules-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-create {
+                padding: 14px 20px;
+                font-size: 1rem;
+            }
+
+            .modal-window {
+                max-height: 95vh;
+                border-radius: 24px;
+            }
+
+            .modal-body iframe {
+                min-height: 400px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .section {
+                padding: 16px;
+            }
+
+            .rule-column {
+                padding: 14px;
+            }
+
+            .rule-list li {
+                font-size: 0.85rem;
+                padding-left: 22px;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="wrap">
-
-  <!-- ШАПКА -->
-  <header class="hero">
-    <div class="logo">Вэльяно NÜ</div>
-    <div class="tagline">Приложение будущего: новый поисковик 🚀</div>
-    <div class="hero-badge">✨ Вэлья-аппы — информация, которая выглядит как приложение</div>
-  </header>
-
-  <!-- Навигация -->
-  <nav class="toc">
-    <a href="#what">💡 Что такое вэлья-апп</a>
-    <a href="#how-works">⚙️ Как это работает</a>
-    <a href="#create">🛠️ Как создать свой</a>
-    <a href="#publish">📤 Как выложить</a>
-    <a href="#rules-no">🚫 Правила: нельзя</a>
-    <a href="#rules-yes">✅ Правила: можно</a>
-    <a href="#contacts">📬 Контакты</a>
-  </nav>
-
-  <!-- ЧТО ТАКОЕ ВЭЛЬЯ-АПП -->
-  <section id="what">
-    <h2><span class="ico">💡</span>Что такое вэлья-апп</h2>
-    <div class="card">
-      <p>Представьте: вы вводите запрос в поиск — и вместо скучного списка из тысячи ссылок сразу получаете <strong>наглядную инструкцию</strong> с картинками, интерактивными кнопками, таблицами и настройками, где всё понятно с первой секунды.</p>
-      <p>Длинные и сложные тексты здесь превращаются в удобные <strong>мини-приложения</strong>. Эти штуки называются <span class="hl">вэлья-аппы</span>.</p>
-      <p><strong>По-простому:</strong> это источник информации, который высвечивается при определённых запросах. Это всё, что вам надо знать для пользования приложением. 🙂</p>
-    </div>
-  </section>
-
-  <!-- КАК ЭТО РАБОТАЕТ -->
-  <section id="how-works">
-    <h2><span class="ico">⚙️</span>Как это работает</h2>
-    <div class="card">
-      <p>Вэлья-апп — это мини-приложение с информацией или игрой, написанное в <code>HTML</code> и выложенное на Гитхаб в <strong>открытом репозитории</strong>. В файле приложения на Гитхабе лежат все ссылки вэлья-аппов и их названия.</p>
-      <p>Когда вы пишете в поиск любой запрос, приложение <strong>сопоставляет ваш запрос с именем файла</strong> и открывает самый ближайший файл. Конечно, оно не будет открывать то, что не совпадает совсем.</p>
-
-      <div class="diagram">
-        <div class="row">
-          <div class="box"><span class="em">⌨️</span><b>Вы вводите запрос</b>Например: «сапёр»</div>
-          <div class="arrow">➜</div>
-          <div class="box"><span class="em">🔍</span><b>Поиск сопоставляет</b>Запрос сравнивается с именами файлов</div>
-          <div class="arrow">➜</div>
-          <div class="box"><span class="em">📄</span><b>Находится файл</b>Ближайшее совпадение из списка</div>
-          <div class="arrow">➜</div>
-          <div class="box"><span class="em">🎉</span><b>Открывается вэлья-апп</b>Сразу готов к использованию</div>
+    <div class="app-container">
+        <!-- Шапка -->
+        <div class="header">
+            <div class="title-block">
+                <h1>Вэлья-апп</h1>
+                <div class="subtitle">Мини-приложение · Поисковик будущего</div>
+            </div>
+            <div class="badge">NÜ</div>
         </div>
-      </div>
 
-      <div class="note">
-        <b>Важно:</b> если запрос совсем не совпадает ни с одним файлом — вэлья-апп не откроется. Всё честно. 😉
-      </div>
-    </div>
-  </section>
-
-  <!-- КАК СОЗДАТЬ -->
-  <section id="create">
-    <h2><span class="ico">🛠️</span>Как создать свой вэлья-апп</h2>
-    <div class="card">
-      <p>Мы разобрались, что это такое. Но как сделать так, чтобы ваша ссылка на ваш вэлья-апп лежала в едином файле приложения? Всё проще, чем кажется — вот четыре шага:</p>
-    </div>
-
-    <div class="steps">
-      <div class="step">
-        <div class="num"></div>
-        <div>
-          <b>Напишите код на HTML</b>
-          <p>Любым удобным способом. Можно использовать все функции HTML — анимации, кнопки, таблицы, игры, что угодно.</p>
+        <!-- Что такое вэлья-апп -->
+        <div class="section">
+            <h2><span class="icon">🧩</span> Что такое вэлья-апп</h2>
+            <div class="text-block">
+                <p><strong>Вэлья-апп</strong> — это мини-приложение с информацией или игрой, написанное на HTML и выложенное в открытом репозитории на GitHub. Когда вы вводите запрос в поиск, приложение сопоставляет его с именем файла и открывает самый подходящий файл.</p>
+                <p style="margin-top: 10px;">Вместо скучного списка ссылок вы сразу получаете наглядную инструкцию с картинками, интерактивными кнопками, таблицами и настройками. Длинные и сложные тексты превращаются в удобные мини-приложения.</p>
+            </div>
         </div>
-      </div>
-      <div class="step">
-        <div class="num"></div>
-        <div>
-          <b>Выложите файл на Гитхаб</b>
-          <p>В <strong>открытом (публичном) репозитории</strong>, отдельным файлом. Имя файла любое — главное, чтобы оно оканчивалось на <code>.html</code>.</p>
+
+        <!-- Как создать свой вэлья-апп -->
+        <div class="section">
+            <h2><span class="icon">🛠️</span> Как создать свой вэлья-апп</h2>
+            <div class="text-block">
+                <p>Напишите код на HTML и выложите его в открытом репозитории на GitHub в виде файла (имя файла любое, главное, чтобы оканчивалось на <code>.html</code>). Затем скопируйте ссылку <strong>на файл</strong> (не на репозиторий) и отправьте на почту <code>veljanwakontur@gmail.com</code> или в комментариях под постом в ТГК.</p>
+                <p style="margin-top: 10px;">Модераторы проверят ваш файл на вирусы и соответствие правилам. Если всё хорошо — он появится в едином файле приложения.</p>
+            </div>
         </div>
-      </div>
-      <div class="step">
-        <div class="num"></div>
-        <div>
-          <b>Скопируйте ссылку на файл</b>
-          <p><strong>Важно:</strong> ссылка нужна именно на файл, а <u>не на репозиторий</u>! Это самая частая ошибка — проверьте перед отправкой.</p>
+
+        <!-- Правила -->
+        <div class="section">
+            <h2><span class="icon">📋</span> Правила создания вэлья-аппа</h2>
+            <div class="rules-grid">
+                <div class="rule-column forbidden">
+                    <h3>⛔ Запрещено</h3>
+                    <ul class="rule-list">
+                        <li>Любые данные с 18+ и порнографией</li>
+                        <li>Любой мат (можно замазывать: б****)</li>
+                        <li>Информация, нарушающая законы РФ (насилие, пропаганда незаконных вещей, оскорбления и т.д.)</li>
+                        <li>Фашистская символика (исключение: строго историческая информация, но модератор вправе отказать)</li>
+                        <li>Ложная информация</li>
+                        <li>Вредоносные ссылки</li>
+                        <li>Непубличные файлы (могут быть исключения)</li>
+                    </ul>
+                </div>
+                <div class="rule-column allowed">
+                    <h3>✅ Разрешено</h3>
+                    <ul class="rule-list">
+                        <li>Создавать вэлья-апп из нескольких публичных файлов, связанных друг с другом</li>
+                        <li>Использовать любые публичные ссылки и файлы, которые не являются вредоносными и работают</li>
+                        <li>Использовать все функции HTML-кода</li>
+                        <li>Создавать информацию о себе и профиль в виде вэлья-аппа</li>
+                    </ul>
+                </div>
+            </div>
         </div>
-      </div>
-      <div class="step">
-        <div class="num"></div>
-        <div>
-          <b>Отправьте на проверку</b>
-          <p>Скиньте ссылку на почту <code>veljanwakontur@gmail.com</code> или в комментарии под постом в нашем Телеграм-канале. Модераторы рассмотрят файл.</p>
+
+        <!-- Кнопка запуска инструкции -->
+        <button class="btn-create" id="openInstructionBtn">
+            🚀 Как создать вэлья-апп
+        </button>
+    </div>
+
+    <!-- Модальное окно с инструкцией -->
+    <div class="modal-overlay" id="instructionModal">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3>Создание Velyano Web App</h3>
+                <button class="modal-close" id="closeModalBtn" aria-label="Закрыть">✕</button>
+            </div>
+            <div class="modal-body">
+                <iframe 
+                    id="instructionFrame"
+                    src="https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/createveljaapp.html"
+                    title="Инструкция по созданию вэлья-апп"
+                    loading="lazy"
+                ></iframe>
+            </div>
         </div>
-      </div>
     </div>
 
-    <div class="note warn">
-      <b>Если приложение не одобрено</b> — модератор обязан перечислить все недостатки и объяснить, что не так. Исправляете и присылаете снова! 🔁
-    </div>
-  </section>
+    <script>
+        (function() {
+            const openBtn = document.getElementById('openInstructionBtn');
+            const modal = document.getElementById('instructionModal');
+            const closeBtn = document.getElementById('closeModalBtn');
+            const iframe = document.getElementById('instructionFrame');
 
-  <!-- КАК ВЫЛОЖИТЬ (кнопка) -->
-  <section id="publish">
-    <h2><span class="ico">📤</span>Подробная инструкция по выкладке</h2>
-    <div class="cta">
-      <h3>Хотите подробный пошаговый гайд?</h3>
-      <p>Мы собрали его в отдельный вэлья-апп — открывается прямо здесь, одной кнопкой.</p>
-      <button class="bigbtn" onclick="openGuide()">📖 Как выложить свой вэлья-апп</button>
-      <p class="muted" style="margin-top:14px;">Гайд откроется в окне поверх страницы</p>
-    </div>
-  </section>
+            function openModal() {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                // При необходимости можно перезагрузить iframe, если контент не загрузился
+                // iframe.src = iframe.src; 
+            }
 
-  <!-- ПРАВИЛА: ЗАПРЕЩЕНО -->
-  <section id="rules-no">
-    <h2><span class="ico">🚫</span>Правила: что запрещено</h2>
-    <div class="card">
-      <p>Здесь только запреты. Разрешения — в следующем разделе.</p>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <tr><th style="width:60px;">№</th><th style="width:280px;">Запрет</th><th>Пояснение</th></tr>
-        <tr><td>1</td><td><span class="no">⛔ 18+ и порнография</span></td><td>Запрещено использовать любые данные с 18+ и порнографией.</td></tr>
-        <tr><td>2</td><td><span class="no">⛔ Мат</span></td><td>Запрещён любой мат. Но его можно замазывать — например: <code>б****</code>.</td></tr>
-        <tr><td>3</td><td><span class="no">⛔ Нарушение законов РФ</span></td><td>Запрещена информация, нарушающая законы РФ: насилие, пропаганда незаконных вещей, оскорбления и т. д.</td></tr>
-        <tr><td>4</td><td><span class="no">⛔ Фашистская символика</span></td><td>Запрещено. Исключение — строго историческая информация, но и в этом случае модератор вправе отказать.</td></tr>
-        <tr><td>5</td><td><span class="no">⛔ Ложная информация</span></td><td>Запрещено выкладывать заведомо ложные сведения.</td></tr>
-        <tr><td>6</td><td><span class="no">⛔ Вредоносные ссылки</span></td><td>Запрещено выкладывать ссылки, которые могут навредить пользователям.</td></tr>
-        <tr><td>7</td><td><span class="no">⛔ Непубличные файлы</span></td><td>Запрещено использовать непубличные файлы (могут быть исключения).</td></tr>
-      </table>
-    </div>
-  </section>
+            function closeModal() {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
 
-  <!-- ПРАВИЛА: РАЗРЕШЕНО -->
-  <section id="rules-yes">
-    <h2><span class="ico">✅</span>Правила: что можно</h2>
-    <div class="tablewrap">
-      <table>
-        <tr><th style="width:60px;">№</th><th style="width:280px;">Разрешение</th><th>Пояснение</th></tr>
-        <tr><td>1</td><td><span class="yes">✔️ Несколько файлов</span></td><td>Вэлья-апп можно создавать из нескольких публичных файлов, связанных друг с другом.</td></tr>
-        <tr><td>2</td><td><span class="yes">✔️ Любые публичные ссылки</span></td><td>Можно использовать любые публичные ссылки и файлы, которые не являются вредоносными и работают.</td></tr>
-        <tr><td>3</td><td><span class="yes">✔️ Все функции HTML</span></td><td>Можно использовать все функции HTML-кода — простор для творчества!</td></tr>
-        <tr><td>4</td><td><span class="yes">✔️ Профиль о себе</span></td><td>Можно создавать информацию о себе и создавать профиль в виде вэлья-аппа.</td></tr>
-      </table>
-    </div>
+            openBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
 
-    <div class="note">
-      <b>Про проверку:</b> мы стараемся принимать все файлы людей, но могут быть случаи, когда мы не примем файл, который не нарушает текущие правила, — по определённым причинам (мы обязательно будем говорить их). Файл проверяют несколько модераторов и проходят строгую проверку на вирусы. 🛡️
-    </div>
-  </section>
+            // Закрытие по клику на оверлей
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
 
-  <!-- КОНТАКТЫ -->
-  <section id="contacts">
-    <h2><span class="ico">📬</span>Куда отправлять вэлья-аппы</h2>
-    <div class="contacts">
-      <div class="contact">
-        <span class="em">📧</span>
-        <b>Почта</b>
-        <a href="mailto:veljanwakontur@gmail.com">veljanwakontur@gmail.com</a>
-        <p class="muted" style="margin-top:6px;">Скопируйте ссылку на ваш <code>.html</code>-файл и напишите нам.</p>
-      </div>
-      <div class="contact">
-        <span class="em">💬</span>
-        <b>Телеграм-канал</b>
-        <p>Оставьте ссылку в комментариях под постом в нашем ТГК — модераторы увидят.</p>
-      </div>
-    </div>
-  </section>
+            // Закрытие по Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal.classList.contains('active')) {
+                    closeModal();
+                }
+            });
 
-  <footer>
-    Вэльяно NÜ © 2026 · Вэлья-аппы — приложение будущего · Гайд сверстан в одном HTML-файле 💜
-  </footer>
-</div>
-
-<!-- МОДАЛЬНОЕ ОКНО С ГАЙДОМ -->
-<div class="modal-backdrop" id="guideModal">
-  <div class="modal">
-    <div class="modal-head">
-      <span>📖 Как выложить свой вэлья-апп</span>
-      <button onclick="closeGuide()">✕ Закрыть</button>
-    </div>
-    <div class="modal-body" id="modalBody">
-      <div class="modal-fallback">
-        Загружаем гайд…
-        <br>
-        <a href="https://github.com/alataswel4-crypto/welyano_language/blob/main/createveljaapp.html" target="_blank" rel="noopener">Открыть гайд на Гитхабе →</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  // Ссылка на гайд по выкладке вэлья-аппов
-  const GUIDE_RAW = "https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/createveljaapp.html";
-  const GUIDE_PAGE = "https://github.com/alataswel4-crypto/welyano_language/blob/main/createveljaapp.html";
-
-  function openGuide() {
-    const body = document.getElementById("modalBody");
-    // Пытаемся запустить код гайда прямо на странице
-    body.innerHTML =
-      '<iframe src="' + GUIDE_RAW + '" title="Гайд по выкладке вэлья-аппа"></iframe>';
-    // Если Гитхаб не разрешает встраивание — через 3 секунды даём запасной вариант
-    setTimeout(function () {
-      const iframe = body.querySelector("iframe");
-      try {
-        if (iframe && !iframe.contentDocument) {
-          showFallback();
-        }
-      } catch (e) { /* iframe работает — ничего не делаем */ }
-    }, 3000);
-    document.getElementById("guideModal").classList.add("open");
-    document.body.style.overflow = "hidden";
-  }
-
-  function showFallback() {
-    document.getElementById("modalBody").innerHTML =
-      '<div class="modal-fallback">' +
-      "Гайд не удалось встроить прямо на страницу (так иногда делает Гитхаб). " +
-      "Откройте его в новой вкладке — код тот же, что нужен:" +
-      '<br><a href="' + GUIDE_PAGE + '" target="_blank" rel="noopener">Открыть гайд на Гитхабе →</a>' +
-      "</div>";
-  }
-
-  function closeGuide() {
-    document.getElementById("guideModal").classList.remove("open");
-    document.getElementById("modalBody").innerHTML = "";
-    document.body.style.overflow = "";
-  }
-
-  // Закрытие по клику на затемнённый фон и по Esc
-  document.getElementById("guideModal").addEventListener("click", function (e) {
-    if (e.target === this) closeGuide();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeGuide();
-  });
-</script>
-
+            // Если iframe не загрузился (например, из-за CORS), можно показать запасной вариант
+            // Но raw.githubusercontent.com обычно отдаёт с CORS, так что должно работать.
+        })();
+    </script>
 </body>
 </html>
