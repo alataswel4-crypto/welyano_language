@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Езда по трассе — Сенсор</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body {
+      margin: 0; background: #141414; color: #fff; font-family: sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; overflow: hidden;
+    }
+    .hud {
+      width: 360px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 16px; font-weight: bold;
+    }
+    .fuel-bar {
+      width: 110px; height: 14px; background: #333; border-radius: 7px; overflow: hidden; border: 1px solid #666;
+    }
+    .fuel-fill {
+      height: 100%; width: 100%; background: #40c057; transition: width 0.1s linear;
+    }
+    canvas {
+      background: #2b2b2b; border: 3px solid #555; border-radius: 10px;
+      max-width: 95vw; max-height: 72vh;
+    }
+    .controls {
+      width: 360px; max-width: 95vw; display: flex; gap: 12px; margin-top: 10px;
+    }
+    .btn {
+      flex: 1; padding: 16px 0; background: #2c2e33; border: 2px solid #4c4f57;
+      border-radius: 12px; color: #fff; font-size: 24px; text-align: center;
+    }
+    .btn:active { background: #495057; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div>Очков Хэмэ: <span id="score">0</span></div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      ⛽ <div class="fuel-bar"><div class="fuel-fill" id="fuelFill"></div></div>
+    </div>
+    <div>Рекорд в Хэмэ: <span id="best">0</span></div>
+  </div>
+
+  <canvas id="game" width="360" height="540"></canvas>
+
+  <div class="controls">
+    <div class="btn" id="leftBtn">◀</div>
+    <div class="btn" id="rightBtn">▶</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const fuelFill = document.getElementById("fuelFill");
+
+    let best = Number(localStorage.getItem("driveTouchBest") || 0);
+    bestEl.textContent = best;
+
+    let moveLeft = false, moveRight = false;
+    let obstacles = [], items = [];
+    let score = 0, fuel = 100, speed = 4, gameOver = false, gameOverReason = "", stripeY = 0;
+    const player = { x: 160, y: 445, w: 38, h: 66 };
+    const lanes = [35, 118, 202, 285];
+
+    // Сенсорное управление по экрану (левая/правая половина) и по кнопкам
+    function handleTouch(e) {
+      e.preventDefault();
+      if (gameOver) { resetGame(); return; }
+      moveLeft = false;
+      moveRight = false;
+      const rect = canvas.getBoundingClientRect();
+      const midX = window.innerWidth / 2;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].clientX < midX) moveLeft = true;
+        else moveRight = true;
+      }
+    }
+
+    window.addEventListener("touchstart", handleTouch, { passive: false });
+    window.addEventListener("touchmove", handleTouch, { passive: false });
+    window.addEventListener("touchend", handleTouch, { passive: false });
+
+    // Поддержка мыши для проверки на ПК
+    const leftBtn = document.getElementById("leftBtn");
+    const rightBtn = document.getElementById("rightBtn");
+    leftBtn.onmousedown = () => moveLeft = true;
+    leftBtn.onmouseup = leftBtn.onmouseleave = () => moveLeft = false;
+    rightBtn.onmousedown = () => moveRight = true;
+    rightBtn.onmouseup = rightBtn.onmouseleave = () => moveRight = false;
+    canvas.addEventListener("click", () => { if (gameOver) resetGame(); });
+
+    function spawnEntity() {
+      const lane = lanes[Math.floor(Math.random() * lanes.length)];
+const roll = Math.random();
+      if (roll < 0.65) {
+        obstacles.push({ x: lane, y: -70, w: 38, h: 66 });
+      } else if (roll < 0.85) {
+        items.push({ type: "coin", x: lane + 19, y: -30, r: 13 });
+      } else {
+        items.push({ type: "fuel", x: lane + 5, y: -40, w: 28, h: 34 });
+      }
+    }
+
+    function endGame(reason) {
+      gameOver = true;
+      gameOverReason = reason;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("driveTouchBest", best);
+        bestEl.textContent = best;
+      }
+    }
+
+    function resetGame() {
+      obstacles = [];
+      items = [];
+      score = 0;
+      fuel = 100;
+      speed = 4;
+      gameOver = false;
+      moveLeft = false;
+      moveRight = false;
+      player.x = 160;
+      scoreEl.textContent = 0;
+    }
+
+    let frame = 0;
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Разметка дороги
+      stripeY = (stripeY + (gameOver ? 0 : speed * 1.4)) % 75;
+      ctx.fillStyle = "#ffd43b";
+      for (let y = -75 + stripeY; y < canvas.height; y += 75) {
+        ctx.fillRect(176, y, 8, 38);
+      }
+
+      if (!gameOver) {
+        if (moveLeft && player.x > 12) player.x -= 5.2;
+        if (moveRight && player.x < canvas.width - player.w - 12) player.x += 5.2;
+
+        frame++;
+        if (frame % 48 === 0) spawnEntity();
+        speed = 4 + Math.min(7, score * 0.06);
+
+        // Расход топлива
+        fuel -= 0.09;
+        if (fuel <= 0) {
+          fuel = 0;
+          endGame("Закончилось топливо!");
+        }
+        fuelFill.style.width = fuel + "%";
+        fuelFill.style.background = fuel < 25 ? "#fa5252" : "#40c057";
+
+        // Встречные машины
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          ob.y += speed;
+
+          if (player.x < ob.x + ob.w && player.x + player.w > ob.x &&
+              player.y < ob.y + ob.h && player.y + player.h > ob.y) {
+            endGame("Авария!");
+          }
+
+          if (ob.y > canvas.height) {
+            obstacles.splice(i, 1);
+            score++;
+            scoreEl.textContent = score;
+          }
+        }
+
+        // Монетки и канистры
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += speed;
+
+          const box = it.type === "coin"
+            ? { x: it.x - it.r, y: it.y - it.r, w: it.r * 2, h: it.r * 2 }
+            : { x: it.x, y: it.y, w: it.w, h: it.h };
+
+          if (player.x < box.x + box.w && player.x + player.w > box.x &&
+              player.y < box.y + box.h && player.y + player.h > box.y) {
+            if (it.type === "coin") {
+              score += 5;
+              scoreEl.textContent = score;
+            } else {
+              fuel = Math.min(100, fuel + 35);
+            }
+            items.splice(i, 1);
+            continue;
+          }
+
+          if (it.y > canvas.height + 40) items.splice(i, 1);
+        }
+      }
+
+      // Отрисовка бонусов
+      items.forEach(it => {
+        if (it.type === "coin") {
+          ctx.fillStyle = "#fcc419";
+          ctx.beginPath();
+          ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#51cf66";
+          ctx.fillRect(it.x, it.y, it.w, it.h);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⛽", it.x + it.w / 2, it.y + 22);
+        }
+      });
+
+      // Машина игрока
+      ctx.fillStyle = "#38d9a9";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // Препятствия
+      ctx.fillStyle = "#ff6b6b";
+      obstacles.forEach(ob => ctx.fillRect(ob.x, ob.y, ob.w, ob.h));
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.fillStyle = "#fff";
+        ctx.font = "bold 24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(gameOverReason, canvas.width / 2, canvas.height / 2 - 15);
+        ctx.font = "18px sans-serif";
+        ctx.fillText("Нажми на экран для рестарта", canvas.width / 2, canvas.height / 2 + 20);
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
