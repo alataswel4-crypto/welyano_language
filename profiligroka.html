@@ -6,46 +6,61 @@
 <title>Профиль — Veljano NÜ</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+
   body {
     font-family: 'Segoe UI', system-ui, sans-serif;
     background: linear-gradient(160deg, #1565c0 0%, #00897b 100%);
-    min-height: 100vh; color: #fff; padding: 20px 16px 40px;
+    min-height: 100vh;
+    color: #fff;
+    padding: 20px 16px 40px;
   }
+
   .header { text-align: center; margin-bottom: 20px; }
-  .header h1 { font-size: 1.6rem; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
   .header .sub { font-size: .95rem; opacity: .85; margin-top: 4px; }
+
   .card {
     background: rgba(255,255,255,.95); color: #1a1a1a; border-radius: 16px;
     padding: 16px; max-width: 520px; margin: 0 auto 14px;
     box-shadow: 0 6px 22px rgba(0,0,0,.25);
   }
+
+  .current-lang { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .current-lang .label { font-size: .85rem; color: #666; font-weight: 700; }
   .current-lang .value { font-size: 1.25rem; font-weight: 800; color: #1565c0; }
+
   .btn {
     display: block; width: 100%; padding: 14px 20px; border: none;
     border-radius: 14px; background: linear-gradient(135deg, #1565c0, #00897b);
     color: #fff; font-size: 1.02rem; font-weight: 700; cursor: pointer;
     text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.2);
+    transition: transform .15s, filter .15s;
+    -webkit-tap-highlight-color: transparent;
   }
+  .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px); }
+
   .lang-list { display: flex; flex-direction: column; gap: 10px; }
   .lang-btn {
     padding: 13px 18px; border: 2px solid #e0e0e0; border-radius: 14px;
     background: #f7f7f7; color: #1a1a1a; font-size: 1rem; font-weight: 700;
-    cursor: pointer; text-align: left;
+    cursor: pointer; text-align: left; transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
   }
+  .lang-btn:hover { background: #efefef; }
   .lang-btn.selected {
-    border-color: #00897b; background: linear-gradient(135deg, #1565c0, #00897b); color: #fff;
+    border-color: #00897b;
+    background: linear-gradient(135deg, #1565c0, #00897b);
+    color: #fff;
   }
-  .lang-btn .hint { display: block; font-size: .82rem; opacity: .8; margin-top: 2px; }
-  .status { text-align: center; font-size: .95rem; padding: 10px; color: #fff; word-break: break-all; }
-  .dbg {
-    margin: 14px auto 0; max-width: 520px; background: rgba(0,0,0,.4);
-    color: #ffd54f; font-size: .78rem; padding: 10px; border-radius: 10px;
-    word-break: break-all; text-align: left; display: none;
-  }
+  .lang-btn .hint { display: block; font-size: .82rem; font-weight: 500; opacity: .8; margin-top: 2px; }
+
+  .status { text-align: center; font-size: .95rem; opacity: .9; padding: 10px; word-break: break-all; }
+  .error { color: #ff8a80; }
 </style>
 </head>
 <body>
+
   <div class="header">
     <h1>👤 Профиль</h1>
     <div class="sub">Veljano NÜ</div>
@@ -66,25 +81,15 @@
   </div>
 
   <div class="status" id="status"></div>
-  <div class="dbg" id="dbg"></div>
 
 <script>
-/* ---------- ОТЛАДКА: показываем ЛЮБУЮ ошибку на экране ---------- */
-(function () {
-  const dbg = document.getElementById('dbg');
-  function showDbg(msg) {
-    dbg.style.display = 'block';
-    dbg.textContent = '⚠️ ' + msg;
-  }
-  window.onerror = function (msg, src, line) {
-    showDbg('Ошибка скрипта: ' + msg + ' (строка ' + line + ')');
-  };
-})();
-
 (function () {
   'use strict';
 
+  /* сырая ссылка на файл с языками */
   const LANG_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/plyklenton.html';
+
+  /* ключи локального хранилища */
   const KEY_LANG = 'veljano_profile_lang';
   const KEY_DICT = 'veljano_profile_lang_dict';
 
@@ -94,9 +99,7 @@
   const statusEl  = document.getElementById('status');
   const currentEl = document.getElementById('currentLang');
 
-  function savedLang() {
-    try { return localStorage.getItem(KEY_LANG) || ''; } catch (e) { return ''; }
-  }
+  /* ---------- словарь ---------- */
   function getMap() {
     let dict = [];
     try { dict = JSON.parse(localStorage.getItem(KEY_DICT) || '[]'); } catch (e) {}
@@ -106,7 +109,9 @@
   }
   function t(s) { return getMap()[s] || s; }
 
-  /* перевод надписей приложения напрямую из профиля */
+  /* ---------- ПЕРЕВОД ПРИЛОЖЕНИЯ ----------
+     Профиль открыт внутри приложения и имеет доступ к его документу:
+     заменяем текстовые узлы, совпадающие со строками словаря. */
   function walkAndTranslate(node, map) {
     if (!node) return;
     if (node.nodeType === 3) {
@@ -120,6 +125,7 @@
       for (let c = node.firstChild; c; c = c.nextSibling) walkAndTranslate(c, map);
     }
   }
+
   function applyToApp() {
     const map = getMap();
     try {
@@ -130,49 +136,80 @@
       if (go) go.textContent = t('Найти');
       walkAndTranslate(doc.getElementById('emptyScreen'), map);
       const frame = doc.getElementById('bigScreen');
-      if (frame && frame.contentDocument) walkAndTranslate(frame.contentDocument.body, map);
+      if (frame && frame.contentDocument) {
+        walkAndTranslate(frame.contentDocument.body, map);
+      }
     } catch (e) {}
   }
 
+  /* ---------- чтение сохранённого языка ---------- */
+  function savedLang() {
+    try { return localStorage.getItem(KEY_LANG) || ''; } catch (e) { return ''; }
+  }
   function showCurrent() {
-    currentEl.textContent = savedLang() ? savedLang() : '— не выбран —';
+    const l = savedLang();
+    currentEl.textContent = l ? l : '— не выбран —';
   }
 
-  /* парсер: поддерживает и «Хэмэ: [» на одной строке, и заголовок со скобкой на следующей */
+  /* ---------- парсер файла языков ----------
+     Понимает ОБА варианта заголовка:
+       Хэмэ: [          — скобка на той же строке
+       Английский:      — скобка на следующей строке
+     Внутри блока: строки вида  русская фраза = перевод  */
   function parseLanguages(text) {
     if (/^\s*stop\b/i.test(text)) return null;
     const lines = text.split(/\r?\n/);
     const langs = [];
     let current = null;
+
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line) continue;
-      if (!current) {
-        if (line.endsWith(':')) {
-          const name = line.slice(0, -1).trim();
-          current = { name: name, words: [] };
-          /* скобка может стоять на той же строке: «Хэмэ: [» */
-          if (line.slice(0, -1).trim().length === 0 || true) { /* ничего */ }
-          const afterColon = line.slice(line.indexOf(':') + 1).trim();
-          if (afterColon && afterColon !== '[') {
-            /* мусор после двоеточия — игнорируем, ждём скобку */
-          }
-        }
-      } else {
-        if (line === '[') continue;
+
+      if (current) {
         if (line === ']') {
-          if (current && current.name) langs.push(current);
+          langs.push(current);
           current = null;
           continue;
         }
+        if (line === '[') continue;
         const eq = line.indexOf('=');
         if (eq > 0) {
           const word = line.slice(0, eq).trim();
           const tr = line.slice(eq + 1).trim();
-          if (word && tr && current) current.words.push({ word: word, tr: tr });
+          if (word && tr) current.words.push({ word: word, tr: tr });
         }
+        continue;
+      }
+
+      /* вариант 1: «Имя: [» или «Имя: [ строка = перевод» */
+      const mSame = line.match(/^(.+?)\s*:\s*\[(.*)$/);
+      if (mSame) {
+        current = { name: mSame[1].trim(), words: [] };
+        const rest = (mSame[2] || '').trim();
+        if (rest === ']') {
+          langs.push(current);
+          current = null;
+        } else if (rest) {
+          const eq = rest.indexOf('=');
+          if (eq > 0) {
+            const word = rest.slice(0, eq).trim();
+            const tr = rest.slice(eq + 1).trim();
+            if (word && tr) current.words.push({ word: word, tr: tr });
+          }
+        }
+        continue;
+      }
+
+      /* вариант 2: «Имя:» — скобка на следующей строке */
+      const mName = line.match(/^(.+?)\s*:\s*$/);
+      if (mName && !line.includes('=')) {
+        current = { name: mName[1].trim(), words: [] };
       }
     }
+
+    /* файл кончился без закрывающей скобки — язык всё равно добавляем */
+    if (current && current.name) langs.push(current);
     return langs;
   }
 
@@ -180,6 +217,7 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
+  /* ---------- показ списка языков ---------- */
   function showLanguages(langs) {
     const selected = savedLang();
     langList.innerHTML = '';
@@ -187,74 +225,80 @@
       const b = document.createElement('button');
       b.className = 'lang-btn' + (lang.name === selected ? ' selected' : '');
       const preview = lang.words.length
-        ? escapeHtml(lang.words[0].word) + ' = ' + escapeHtml(lang.words[0].tr) : '';
+        ? escapeHtml(lang.words[0].word) + ' = ' + escapeHtml(lang.words[0].tr)
+        : '';
       b.innerHTML = escapeHtml(lang.name) +
         (lang.words.length
-          ? '<span class="hint">слов: ' + lang.words.length + (preview ? ' · ' + preview : '') + '</span>'
+          ? '<span class="hint">слов: ' + lang.words.length + (preview ? ' · например: ' + preview : '') + '</span>'
           : '');
       b.addEventListener('click', function () { selectLanguage(lang); });
       langList.appendChild(b);
     });
   }
 
+  /* ---------- выбор языка ---------- */
   function selectLanguage(lang) {
     try {
       localStorage.setItem(KEY_LANG, lang.name);
       localStorage.setItem(KEY_DICT, JSON.stringify(lang.words));
     } catch (e) {}
+
+    /* сразу переводим приложение и профиль */
     applyToApp();
     showCurrent();
+
+    /* подсветим выбранный */
+    langList.querySelectorAll('.lang-btn').forEach(function (b) {
+      b.classList.toggle('selected', b.textContent.indexOf(lang.name) === 0);
+    });
     statusEl.textContent = 'Сохранено: ' + lang.name;
     setTimeout(function () { statusEl.textContent = ''; }, 2000);
   }
 
-  /* ---------- ГЛАВНАЯ КНОПКА: вешаем раньше всего, с откликом ---------- */
+  /* ---------- загрузка списка по кнопке ---------- */
   function loadLanguages() {
-    /* карточка открывается сразу — ты видишь, что нажатие сработало */
     if (langCard.style.display !== 'none') {
       langCard.style.display = 'none';
       return;
     }
     langCard.style.display = 'block';
-    langList.innerHTML = '<div class="status" style="color:#666;">Загружаю языки…</div>';
-    statusEl.textContent = 'Пробую скачать: ' + LANG_URL;
+    langList.innerHTML = '<div class="status">Загружаю языки…</div>';
+    statusEl.textContent = '';
 
     fetch(LANG_URL + '?t=' + Date.now())
       .then(function (res) {
-        statusEl.textContent = 'Ответ: HTTP ' + res.status;
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.text();
       })
       .then(function (text) {
         const langs = parseLanguages(text);
         if (langs === null) {
-          langList.innerHTML = '<div class="status" style="color:#666;">Технический перерыв.</div>';
+          langList.innerHTML = '<div class="status">Технический перерыв. Загляните чуть позже.</div>';
           return;
         }
         if (!langs.length) {
-          langList.innerHTML = '<div class="status" style="color:#666;">Языков в файле не найдено.</div>';
+          langList.innerHTML = '<div class="status">В файле не нашлось ни одного языка.</div>';
           return;
         }
-        statusEl.textContent = 'Найдено языков: ' + langs.length;
         showLanguages(langs);
       })
       .catch(function (e) {
-        langList.innerHTML = '<div class="status" style="color:#b71c1c;">Ошибка загрузки: ' +
-          escapeHtml(e.message) + '</div>';
+        langList.innerHTML = '<div class="status error">Не удалось загрузить языки: ' + escapeHtml(e.message) + '</div>';
       });
   }
 
-  /* и click, и touch — на случай капризного WebView */
+  /* click + touchend: на случай капризного WebView в APK */
   langBtn.addEventListener('click', loadLanguages);
   langBtn.addEventListener('touchend', function (ev) {
     ev.preventDefault();
     loadLanguages();
   });
 
+  /* при открытии профиля сразу применяем сохранённый язык */
   showCurrent();
+  applyToApp();
 })();
 </script>
 
 </body>
 </html>
-
