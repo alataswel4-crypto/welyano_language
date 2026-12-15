@@ -177,7 +177,6 @@
     listEl.innerHTML = "";
 
     try {
-      // Добавляем метку времени (?t=...), чтобы обойти кэширование старой версии списка
       const response = await fetch(INDEX_RAW_URL + "?t=" + Date.now());
       if (!response.ok) {
         throw new Error("Ошибка HTTP: " + response.status);
@@ -208,9 +207,14 @@
         return;
       }
 
+      // Сортировка команд в алфавитном порядке (без учёта регистра)
+      commands.sort(function(a, b) {
+        return a.name.localeCompare(b.name, ["ru", "en"], { sensitivity: "base" });
+      });
+
       statusEl.style.display = "none";
 
-      // Создаём кнопку для каждой найденной команды
+      // Создаём кнопку для каждой отсортированной команды
       commands.forEach(function(cmd) {
         const btn = document.createElement("button");
         btn.className = "cmd-btn";
@@ -235,7 +239,6 @@
     titleEl.textContent = name;
     modal.classList.add("active");
 
-    // Показываем экран загрузки внутри окна
     frame.srcdoc = "<body style='background:#0f172a;color:#94a3b8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>Запуск: " + escapeHtml(name) + "...</body>";
 
     const rawUrl = toRawUrl(url);
@@ -247,7 +250,6 @@
       }
 
       const code = await res.text();
-      // Вставляем скачанный HTML-код напрямую в iframe, чтобы он исполнился как веб-страница
       frame.srcdoc = code;
 
     } catch (err) {
@@ -260,7 +262,7 @@
     const modal = document.getElementById("runnerModal");
     const frame = document.getElementById("runnerFrame");
     modal.classList.remove("active");
-    frame.srcdoc = ""; // Останавливаем скрипты и звук запущенной игры/приложения
+    frame.srcdoc = "";
   }
 
   // Защита от случайных спецсимволов в названиях
