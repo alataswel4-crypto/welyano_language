@@ -6,93 +6,42 @@
 <title>Профиль — Veljano NÜ</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
   body {
     font-family: 'Segoe UI', system-ui, sans-serif;
     background: linear-gradient(160deg, #1565c0 0%, #00897b 100%);
-    background-attachment: fixed;
     min-height: 100vh;
     color: #fff;
     padding: 20px 16px 40px;
   }
-
-  .header {
-    text-align: center;
-    margin-bottom: 20px;
-  }
-  .header h1 {
-    font-size: 1.6rem;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-shadow: 0 2px 10px rgba(0,0,0,.35);
-  }
-  .header .sub {
-    font-size: .95rem;
-    opacity: .85;
-    margin-top: 4px;
-  }
-
+  .header { text-align: center; margin-bottom: 20px; }
+  .header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .header .sub { font-size: .95rem; opacity: .85; margin-top: 4px; }
   .card {
-    background: rgba(255,255,255,.95);
-    color: #1a1a1a;
-    border-radius: 16px;
-    padding: 16px;
-    max-width: 520px;
-    margin: 0 auto 14px;
+    background: rgba(255,255,255,.95); color: #1a1a1a;
+    border-radius: 16px; padding: 16px;
+    max-width: 520px; margin: 0 auto 14px;
     box-shadow: 0 6px 22px rgba(0,0,0,.25);
   }
-
-  .current-lang {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .current-lang .label {
-    font-size: .85rem;
-    color: #666;
-    font-weight: 700;
-  }
-  .current-lang .value {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #1565c0;
-  }
-
+  .current-lang { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .current-lang .label { font-size: .85rem; color: #666; font-weight: 700; }
+  .current-lang .value { font-size: 1.25rem; font-weight: 800; color: #1565c0; }
   .btn {
-    display: block;
-    width: 100%;
-    padding: 14px 20px;
-    border: none;
-    border-radius: 14px;
+    display: block; width: 100%; padding: 14px 20px;
+    border: none; border-radius: 14px;
     background: linear-gradient(135deg, #1565c0, #00897b);
-    color: #fff;
-    font-size: 1.02rem;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: left;
+    color: #fff; font-size: 1.02rem; font-weight: 700;
+    cursor: pointer; text-align: left;
     box-shadow: 0 4px 14px rgba(0,0,0,.2);
     transition: transform .15s, filter .15s;
   }
   .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
-
-  .lang-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .lang-list { display: flex; flex-direction: column; gap: 10px; }
   .lang-btn {
-    padding: 13px 18px;
-    border: 2px solid #e0e0e0;
-    border-radius: 14px;
-    background: #f7f7f7;
-    color: #1a1a1a;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: left;
-    transition: all .15s;
+    padding: 13px 18px; border: 2px solid #e0e0e0;
+    border-radius: 14px; background: #f7f7f7; color: #1a1a1a;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    text-align: left; transition: all .15s;
   }
   .lang-btn:hover { background: #efefef; }
   .lang-btn.selected {
@@ -101,80 +50,53 @@
     color: #fff;
   }
   .lang-btn .hint {
-    display: block;
-    font-size: .82rem;
-    font-weight: 500;
-    opacity: .8;
-    margin-top: 2px;
+    display: block; font-size: .82rem; font-weight: 500;
+    opacity: .8; margin-top: 2px;
   }
-
-  .status {
-    text-align: center;
-    font-size: .95rem;
-    opacity: .9;
-    padding: 10px;
-  }
-  .error {
-    color: #ff8a80;
-  }
+  .status { text-align: center; font-size: .95rem; opacity: .9; padding: 10px; }
+  .error { color: #ff8a80; }
 </style>
 </head>
 <body>
-
   <div class="header">
     <h1 id="profTitle">👤 Профиль</h1>
     <div class="sub">Veljano NÜ</div>
   </div>
-
   <div class="card current-lang">
     <div>
       <div class="label" id="curLabel">Текущий язык</div>
       <div class="value" id="currentLang">— не выбран —</div>
     </div>
   </div>
-
   <div style="max-width:520px;margin:0 auto;">
     <button class="btn" id="langBtn">🌐 Языки</button>
   </div>
-
   <div class="card" id="langCard" style="display:none;">
     <div class="label" id="pickLabel" style="font-size:.85rem;color:#666;font-weight:700;margin-bottom:10px;">Выберите язык:</div>
     <div class="lang-list" id="langList"></div>
   </div>
-
   <div class="status" id="status"></div>
-
 <script>
 (function () {
   'use strict';
-
-  /* сырая ссылка на файл с языками */
-  const LANG_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/plykl%C3%A4nton.html';
-
-  /* ключи локального хранилища: сохраняются на телефоне */
+  const LANG_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/plyklänton.html';
   const KEY_LANG = 'veljano_profile_lang';
   const KEY_DICT = 'veljano_profile_lang_dict';
-
-  const langBtn   = document.getElementById('langBtn');
-  const langCard  = document.getElementById('langCard');
-  const langList  = document.getElementById('langList');
-  const statusEl  = document.getElementById('status');
+  const langBtn = document.getElementById('langBtn');
+  const langCard = document.getElementById('langCard');
+  const langList = document.getElementById('langList');
+  const statusEl = document.getElementById('status');
   const currentEl = document.getElementById('currentLang');
 
-  /* ---------- словарь ---------- */
   function getMap() {
-    let dict = [];
-    try { dict = JSON.parse(localStorage.getItem(KEY_DICT) || '[]'); } catch (e) {}
+    let dict = ;
+    try { dict = JSON.parse(localStorage.getItem(KEY_DICT) || ''); } catch (e) {}
     const map = {};
     dict.forEach(function (p) { map[p.word] = p.tr; });
     return map;
   }
   function t(s) { return getMap()[s] || s; }
 
-  /* ---------- ПЕРЕВОД ПРИЛОЖЕНИЯ ----------
-     Профиль открыт внутри приложения и имеет доступ к его документу,
-     поэтому переводим надписи напрямую: ищем текстовые узлы,
-     совпадающие со строками из словаря, и заменяем их. */
   function walkAndTranslate(node, map) {
     if (node.nodeType === 3) {
       const s = node.nodeValue.trim();
@@ -192,17 +114,11 @@
     const map = getMap();
     try {
       const doc = window.parent.document;
-
-      /* строка поиска и кнопка */
       const input = doc.getElementById('searchInput');
       const go = doc.getElementById('btnSearch');
       if (input) input.placeholder = t('Введите название вэлья-аппа');
       if (go) go.textContent = t('Найти');
-
-      /* каталог команд */
       walkAndTranslate(doc.getElementById('emptyScreen'), map);
-
-      /* открытая страница результатов (она в iframe) */
       const frame = doc.getElementById('bigScreen');
       if (frame && frame.contentDocument) {
         walkAndTranslate(frame.contentDocument.body, map);
@@ -210,7 +126,6 @@
     } catch (e) {}
   }
 
-  /* ---------- перевод самого профиля ---------- */
   function applyProfileLang() {
     document.getElementById('profTitle').textContent = '👤 ' + t('Профиль');
     document.getElementById('curLabel').textContent = t('Текущий язык');
@@ -219,35 +134,33 @@
     currentEl.textContent = savedLang() ? savedLang() : t('— не выбран —');
   }
 
-  /* ---------- чтение сохранённого языка ---------- */
   function savedLang() {
     try { return localStorage.getItem(KEY_LANG) || ''; } catch (e) { return ''; }
   }
-
   function showCurrent() {
     const l = savedLang();
     currentEl.textContent = l ? l : t('— не выбран —');
   }
 
-  /* ---------- парсер файла языков ----------
-     Формат:
-     Название языка:
-     [
-     русский = слово
-     ...
-     ]                                              */
+  // НОВЫЙ ПАРСЕР ПОД ТВОЙ ФОРМАТ:
+  // Язык:
+  // [
+  // строка = перевод
+  // ]
   function parseLanguages(text) {
     if (/^\s*stop\b/i.test(text)) return null;
     const lines = text.split(/\r?\n/);
-    const langs = [];
+    const langs = ;
     let current = null;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!current) {
+        // Ищем заголовок языка: "Английский:"
         if (line.length > 1 && line.endsWith(':')) {
-          current = { name: line.slice(0, -1).trim(), words: [] };
+          current = { name: line.slice(0, -1).trim(), words:  };
         }
       } else {
+        // Внутри блока языка
         if (line === '[') continue;
         if (line === ']') {
           if (current.name) langs.push(current);
@@ -269,7 +182,6 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
-  /* ---------- показ списка языков ---------- */
   function showLanguages(langs) {
     const selected = savedLang();
     langList.innerHTML = '';
@@ -277,7 +189,7 @@
       const b = document.createElement('button');
       b.className = 'lang-btn' + (lang.name === selected ? ' selected' : '');
       const preview = lang.words.length
-        ? escapeHtml(lang.words[0].word) + ' = ' + escapeHtml(lang.words[0].tr)
+        ? escapeHtml(lang.words.word) + ' = ' + escapeHtml(lang.words.tr)
         : '';
       b.innerHTML = escapeHtml(lang.name) +
         (lang.words.length
@@ -290,20 +202,14 @@
     });
   }
 
-  /* ---------- выбор языка ---------- */
   function selectLanguage(lang) {
     try {
       localStorage.setItem(KEY_LANG, lang.name);
       localStorage.setItem(KEY_DICT, JSON.stringify(lang.words));
     } catch (e) {}
-
-    /* сразу переводим приложение */
     applyToApp();
-    /* и сам профиль */
     applyProfileLang();
     showCurrent();
-
-    /* подсветим выбранный */
     langList.querySelectorAll('.lang-btn').forEach(function (b) {
       b.classList.toggle('selected', b.textContent.indexOf(lang.name) === 0);
     });
@@ -311,17 +217,14 @@
     setTimeout(function () { statusEl.textContent = ''; }, 2000);
   }
 
-  /* ---------- загрузка списка по кнопке ---------- */
   langBtn.addEventListener('click', function () {
     if (langCard.style.display !== 'none') {
       langCard.style.display = 'none';
       return;
     }
-
     langCard.style.display = 'block';
     langList.innerHTML = '<div class="status">' + t('Загружаю языки…') + '</div>';
     statusEl.textContent = '';
-
     fetch(LANG_URL + '?t=' + Date.now())
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -344,12 +247,10 @@
       });
   });
 
-  /* при открытии профиля сразу применяем сохранённый язык */
   showCurrent();
   applyProfileLang();
   applyToApp();
 })();
 </script>
-
 </body>
 </html>
