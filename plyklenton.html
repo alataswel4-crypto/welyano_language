@@ -1,259 +1,154 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Профиль — Veljano NÜ</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: linear-gradient(160deg, #1565c0 0%, #00897b 100%);
-    min-height: 100vh; color: #fff; padding: 20px 16px 40px;
-  }
-  .header { text-align: center; margin-bottom: 20px; }
-  .header h1 { font-size: 1.6rem; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
-  .header .sub { font-size: .95rem; opacity: .85; margin-top: 4px; }
-  .card {
-    background: rgba(255,255,255,.95); color: #1a1a1a; border-radius: 16px;
-    padding: 16px; max-width: 520px; margin: 0 auto 14px;
-    box-shadow: 0 6px 22px rgba(0,0,0,.25);
-  }
-  .current-lang .label { font-size: .85rem; color: #666; font-weight: 700; }
-  .current-lang .value { font-size: 1.25rem; font-weight: 800; color: #1565c0; }
-  .btn {
-    display: block; width: 100%; padding: 14px 20px; border: none;
-    border-radius: 14px; background: linear-gradient(135deg, #1565c0, #00897b);
-    color: #fff; font-size: 1.02rem; font-weight: 700; cursor: pointer;
-    text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.2);
-  }
-  .lang-list { display: flex; flex-direction: column; gap: 10px; }
-  .lang-btn {
-    padding: 13px 18px; border: 2px solid #e0e0e0; border-radius: 14px;
-    background: #f7f7f7; color: #1a1a1a; font-size: 1rem; font-weight: 700;
-    cursor: pointer; text-align: left;
-  }
-  .lang-btn.selected {
-    border-color: #00897b; background: linear-gradient(135deg, #1565c0, #00897b); color: #fff;
-  }
-  .lang-btn .hint { display: block; font-size: .82rem; opacity: .8; margin-top: 2px; }
-  .status { text-align: center; font-size: .95rem; padding: 10px; color: #fff; word-break: break-all; }
-  .dbg {
-    margin: 14px auto 0; max-width: 520px; background: rgba(0,0,0,.4);
-    color: #ffd54f; font-size: .78rem; padding: 10px; border-radius: 10px;
-    word-break: break-all; text-align: left; display: none;
-  }
-</style>
-</head>
-<body>
-  <div class="header">
-    <h1>👤 Профиль</h1>
-    <div class="sub">Veljano NÜ</div>
-  </div>
+Хэмэ:
+[
+Главный экран и поиск = Головня єкран їі пошук
+Введите название вэлья-аппа = В'єдітє Вєаз вэлья-апп бєлє
+Найти = Пошук
+Открываю… = зэѣхо…
+Вэлья-аппы = Вэлья-аппы
+поиск «...» = пошук «...»
+Нажмите на команду, чтобы открыть = Нажмитє наїѣ команду, щобы откріть
+Команды не найдены = Команды ніѣ пошувачі
+Попробуйте изменить запрос = Попробуйтє ізменит запросєѣ
+Окно политики конфиденциальности = Віндо політікі накавівчє
+Добро пожаловать в «Вэльяно» = Дбілі пажаловаѣ вії «Вэльяно»
+Прочитайте условия политики конфиденциальности тут: = Прочєтаїтє юсловия політікі накавівчє тют:
+Соглашаюсь = Соглєшар
+Продолжить = Прадолжыѣ
+Экраны ошибок и уведомлений = Єкраны ошыбок їі увєдамлєнії
+Технический перерыв = Тєх п'єрєрыв
+Приложение обновляется. Загляните чуть позже. = аб абнавляєтца. Заглєнітє чуѣ пожэ.
+Понятно = Поняѣно
+Повторить = Повтаріт
+Ничего не найдено по запросу «...» = Нічэво ніѣ пошукач по запросю «...»
+Не удалось загрузить файл: = Ніѣ юдалось загрузіѣ фаіл:
+Ошибка / Ошибка: = Ошыбка / Ошыбка:
+Ошибка 404 = Ошыбка 404
+Возможно, файл был удалён автором. = Вазможна, фаіл был удалєноѣ автором.
+Закончился лимит = Загончілся лімит
+Закончился лимит: 60 запросов в час. Попробуйте позже. = Загончілся лімит: 60 запросов вії чаз. Попробуїтє пожэ.
+Нет подключения к сети = Ніоѣ підключения кі сєті
+Нет подключения к сети, попробуйте ещё раз. = Ніоѣ підключения кі сєті, попробуїтє єщё раз.
+Сайт заблокировал открытие = Саіт заблокіїровал открытіє
+Сайт заблокировал использование в приложении Вэльяно. Мы очень извиняемся за неудобство. = Саіт заблокіїровал открытіє в абє Вэльяно. Мы очєн їізвынаємся за нєудобство.
+GitHub API вернул ошибку = зэ GitHub API бєлє вірнуѣ ошыбку
+Служебные слова из кода (англ.) = Служэбныныє словаѣ їіз кода (англ.)
+Veljano NÜ = Вэльяно NÜ бєлє
+HTTP = HTTP
+]
 
-  <div class="card current-lang">
-    <div class="label">Текущий язык</div>
-    <div class="value" id="currentLang">— не выбран —</div>
-  </div>
 
-  <div style="max-width:520px;margin:0 auto;">
-    <button class="btn" id="langBtn">🌐 Языки</button>
-  </div>
+Английский:
+[
+Главный экран и поиск = Main screen and search
+Введите название вэлья-аппа = Enter velja-app name
+Найти = Search
+Открываю… = Opening…
+Вэлья-аппы = Velja-apps
+поиск «...» = search "..."
+Нажмите на команду, чтобы открыть = Tap a command to open
+Команды не найдены = No commands found
+Попробуйте изменить запрос = Try changing your query
+Окно политики конфиденциальности = Privacy policy window
+Добро пожаловать в «Вэльяно» = Welcome to "Veljano"
+Прочитайте условия политики конфиденциальности тут: = Read the privacy policy terms here:
+Соглашаюсь = I agree
+Продолжить = Continue
+Экраны ошибок и уведомлений = Error and notification screens
+Технический перерыв = Maintenance break
+Приложение обновляется. Загляните чуть позже. = The app is updating. Check back a little later.
+Понятно = Got it
+Повторить = Retry
+Ничего не найдено по запросу «...» = Nothing found for "..."
+Не удалось загрузить файл: = Failed to load file:
+Ошибка / Ошибка: = Error / Error:
+Ошибка 404 = Error 404
+Возможно, файл был удалён автором. = The file may have been deleted by the author.
+Закончился лимит = Rate limit exceeded
+Закончился лимит: 60 запросов в час. Попробуйте позже. = Limit reached: 60 requests per hour. Try again later.
+Нет подключения к сети = No internet connection
+Нет подключения к сети, попробуйте ещё раз. = No internet connection, please try again.
+Сайт заблокировал открытие = Site blocked opening
+Сайт заблокировал использование в приложении Вэльяно. Мы очень извиняемся за неудобство. = The site blocked usage in the Veljano app. We sincerely apologize for the inconvenience.
+GitHub API вернул ошибку = GitHub API returned an error
+Служебные слова из кода (англ.) = Service words from code (Eng.)
+Veljano NÜ = Veljano NÜ
+HTTP = HTTP
+]
 
-  <div class="card" id="langCard" style="display:none;">
-    <div class="label" style="font-size:.85rem;color:#666;font-weight:700;margin-bottom:10px;">Выберите язык:</div>
-    <div class="lang-list" id="langList"></div>
-  </div>
 
-  <div class="status" id="status"></div>
-  <div class="dbg" id="dbg"></div>
+Немецкий:
+[
+Главный экран и поиск = Hauptbildschirm und Suche
+Введите название вэлья-аппа = Namen der Velja-App eingeben
+Найти = Suchen
+Открываю… = Wird geöffnet…
+Вэлья-аппы = Velja-Apps
+поиск «...» = Suche „...“
+Нажмите на команду, чтобы открыть = Tippe auf einen Befehl, um ihn zu öffnen
+Команды не найдены = Keine Befehle gefunden
+Попробуйте изменить запрос = Versuche, die Suchanfrage zu ändern
+Окно политики конфиденциальности = Fenster zur Datenschutzerklärung
+Добро пожаловать в «Вэльяно» = Willkommen bei „Veljano“
+Прочитайте условия политики конфиденциальности тут: = Lies hier die Datenschutzbestimmungen:
+Соглашаюсь = Ich stimme zu
+Продолжить = Weiter
+Экраны ошибок и уведомлений = Fehler- und Benachrichtigungsbildschirme
+Технический перерыв = Wartungspause
+Приложение обновляется. Загляните чуть позже. = Die App wird aktualisiert. Schau später noch einmal vorbei.
+Понятно = Verstanden
+Повторить = Erneut versuchen
+Ничего не найдено по запросу «...» = Nichts gefunden für „...“
+Не удалось загрузить файл: = Datei konnte nicht geladen werden:
+Ошибка / Ошибка: = Fehler / Fehler:
+Ошибка 404 = Fehler 404
+Возможно, файл был удалён автором. = Möglicherweise wurde die Datei vom Autor gelöscht.
+Закончился лимит = Limit erreicht
+Закончился лимит: 60 запросов в час. Попробуйте позже. = Limit erreicht: 60 Anfragen pro Stunde. Versuche es später erneut.
+Нет подключения к сети = Keine Internetverbindung
+Нет подключения к сети, попробуйте ещё раз. = Keine Internetverbindung, bitte versuche es erneut.
+Сайт заблокировал открытие = Die Website hat das Öffnen blockiert
+Сайт заблокировал использование в приложении Вэльяно. Мы очень извиняемся за неудобство. = Die Website hat die Nutzung in der Veljano-App blockiert. Wir bitten die Unannehmlichkeiten vielmals zu entschuldigen.
+GitHub API вернул ошибку = GitHub API hat einen Fehler zurückgegeben
+Служебные слова из кода (англ.) = Dienstwörter aus dem Code (Engl.)
+Veljano NÜ = Veljano NÜ
+HTTP = HTTP
+]
 
-<script>
-/* ---------- ОТЛАДКА: показываем ЛЮБУЮ ошибку на экране ---------- */
-(function () {
-  const dbg = document.getElementById('dbg');
-  function showDbg(msg) {
-    dbg.style.display = 'block';
-    dbg.textContent = '⚠️ ' + msg;
-  }
-  window.onerror = function (msg, src, line) {
-    showDbg('Ошибка скрипта: ' + msg + ' (строка ' + line + ')');
-  };
-})();
 
-(function () {
-  'use strict';
-
-  const LANG_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/plyklenton.html';
-  const KEY_LANG = 'veljano_profile_lang';
-  const KEY_DICT = 'veljano_profile_lang_dict';
-
-  const langBtn   = document.getElementById('langBtn');
-  const langCard  = document.getElementById('langCard');
-  const langList  = document.getElementById('langList');
-  const statusEl  = document.getElementById('status');
-  const currentEl = document.getElementById('currentLang');
-
-  function savedLang() {
-    try { return localStorage.getItem(KEY_LANG) || ''; } catch (e) { return ''; }
-  }
-  function getMap() {
-    let dict = [];
-    try { dict = JSON.parse(localStorage.getItem(KEY_DICT) || '[]'); } catch (e) {}
-    const map = {};
-    dict.forEach(function (p) { map[p.word] = p.tr; });
-    return map;
-  }
-  function t(s) { return getMap()[s] || s; }
-
-  /* перевод надписей приложения напрямую из профиля */
-  function walkAndTranslate(node, map) {
-    if (!node) return;
-    if (node.nodeType === 3) {
-      const s = node.nodeValue.trim();
-      if (s && map[s]) node.nodeValue = map[s];
-      return;
-    }
-    if (node.nodeType === 1 &&
-        node.tagName !== 'SCRIPT' && node.tagName !== 'STYLE' &&
-        node.tagName !== 'TEXTAREA' && node.tagName !== 'INPUT') {
-      for (let c = node.firstChild; c; c = c.nextSibling) walkAndTranslate(c, map);
-    }
-  }
-  function applyToApp() {
-    const map = getMap();
-    try {
-      const doc = window.parent.document;
-      const input = doc.getElementById('searchInput');
-      const go = doc.getElementById('btnSearch');
-      if (input) input.placeholder = t('Введите название вэлья-аппа');
-      if (go) go.textContent = t('Найти');
-      walkAndTranslate(doc.getElementById('emptyScreen'), map);
-      const frame = doc.getElementById('bigScreen');
-      if (frame && frame.contentDocument) walkAndTranslate(frame.contentDocument.body, map);
-    } catch (e) {}
-  }
-
-  function showCurrent() {
-    currentEl.textContent = savedLang() ? savedLang() : '— не выбран —';
-  }
-
-  /* парсер: поддерживает и «Хэмэ: [» на одной строке, и заголовок со скобкой на следующей */
-  function parseLanguages(text) {
-    if (/^\s*stop\b/i.test(text)) return null;
-    const lines = text.split(/\r?\n/);
-    const langs = [];
-    let current = null;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      if (!current) {
-        if (line.endsWith(':')) {
-          const name = line.slice(0, -1).trim();
-          current = { name: name, words: [] };
-          /* скобка может стоять на той же строке: «Хэмэ: [» */
-          if (line.slice(0, -1).trim().length === 0 || true) { /* ничего */ }
-          const afterColon = line.slice(line.indexOf(':') + 1).trim();
-          if (afterColon && afterColon !== '[') {
-            /* мусор после двоеточия — игнорируем, ждём скобку */
-          }
-        }
-      } else {
-        if (line === '[') continue;
-        if (line === ']') {
-          if (current && current.name) langs.push(current);
-          current = null;
-          continue;
-        }
-        const eq = line.indexOf('=');
-        if (eq > 0) {
-          const word = line.slice(0, eq).trim();
-          const tr = line.slice(eq + 1).trim();
-          if (word && tr && current) current.words.push({ word: word, tr: tr });
-        }
-      }
-    }
-    return langs;
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-
-  function showLanguages(langs) {
-    const selected = savedLang();
-    langList.innerHTML = '';
-    langs.forEach(function (lang) {
-      const b = document.createElement('button');
-      b.className = 'lang-btn' + (lang.name === selected ? ' selected' : '');
-      const preview = lang.words.length
-        ? escapeHtml(lang.words[0].word) + ' = ' + escapeHtml(lang.words[0].tr) : '';
-      b.innerHTML = escapeHtml(lang.name) +
-        (lang.words.length
-          ? '<span class="hint">слов: ' + lang.words.length + (preview ? ' · ' + preview : '') + '</span>'
-          : '');
-      b.addEventListener('click', function () { selectLanguage(lang); });
-      langList.appendChild(b);
-    });
-  }
-
-  function selectLanguage(lang) {
-    try {
-      localStorage.setItem(KEY_LANG, lang.name);
-      localStorage.setItem(KEY_DICT, JSON.stringify(lang.words));
-    } catch (e) {}
-    applyToApp();
-    showCurrent();
-    statusEl.textContent = 'Сохранено: ' + lang.name;
-    setTimeout(function () { statusEl.textContent = ''; }, 2000);
-  }
-
-  /* ---------- ГЛАВНАЯ КНОПКА: вешаем раньше всего, с откликом ---------- */
-  function loadLanguages() {
-    /* карточка открывается сразу — ты видишь, что нажатие сработало */
-    if (langCard.style.display !== 'none') {
-      langCard.style.display = 'none';
-      return;
-    }
-    langCard.style.display = 'block';
-    langList.innerHTML = '<div class="status" style="color:#666;">Загружаю языки…</div>';
-    statusEl.textContent = 'Пробую скачать: ' + LANG_URL;
-
-    fetch(LANG_URL + '?t=' + Date.now())
-      .then(function (res) {
-        statusEl.textContent = 'Ответ: HTTP ' + res.status;
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      })
-      .then(function (text) {
-        const langs = parseLanguages(text);
-        if (langs === null) {
-          langList.innerHTML = '<div class="status" style="color:#666;">Технический перерыв.</div>';
-          return;
-        }
-        if (!langs.length) {
-          langList.innerHTML = '<div class="status" style="color:#666;">Языков в файле не найдено.</div>';
-          return;
-        }
-        statusEl.textContent = 'Найдено языков: ' + langs.length;
-        showLanguages(langs);
-      })
-      .catch(function (e) {
-        langList.innerHTML = '<div class="status" style="color:#b71c1c;">Ошибка загрузки: ' +
-          escapeHtml(e.message) + '</div>';
-      });
-  }
-
-  /* и click, и touch — на случай капризного WebView */
-  langBtn.addEventListener('click', loadLanguages);
-  langBtn.addEventListener('touchend', function (ev) {
-    ev.preventDefault();
-    loadLanguages();
-  });
-
-  showCurrent();
-})();
-</script>
-
-</body>
-</html>
+Китайский:
+[
+Главный экран и поиск = 主屏幕和搜索
+Введите название вэлья-аппа = 输入 Velja-App 名称
+Найти = 搜索
+Открываю… = 正在打开…
+Вэлья-аппы = Velja-Apps
+поиск «...» = 搜索“...”
+Нажмите на команду, чтобы открыть = 点击命令以打开
+Команды не найдены = 未找到命令
+Попробуйте изменить запрос = 尝试更改搜索词
+Окно политики конфиденциальности = 隐私政策窗口
+Добро пожаловать в «Вэльяно» = 欢迎来到“Veljano”
+Прочитайте условия политики конфиденциальности тут: = 请在此处阅读隐私政策条款：
+Соглашаюсь = 我同意
+Продолжить = 继续
+Экраны ошибок и уведомлений = 错误和通知屏幕
+Технический перерыв = 系统维护
+Приложение обновляется. Загляните чуть позже. = 应用正在更新，请稍后再来查看。
+Понятно = 知道了
+Повторить = 重试
+Ничего не найдено по запросу «...» = 未找到与“...”相关的结果
+Не удалось загрузить файл: = 无法加载文件：
+Ошибка / Ошибка: = 错误 / 错误：
+Ошибка 404 = 404 错误
+Возможно, файл был удалён автором. = 该文件可能已被作者删除。
+Закончился лимит = 已达请求上限
+Закончился лимит: 60 запросов в час. Попробуйте позже. = 已达上限：每小时 60 次请求，请稍后再试。
+Нет подключения к сети = 无网络连接
+Нет подключения к сети, попробуйте ещё раз. = 无网络连接，请重试。
+Сайт заблокировал открытие = 网站已阻止打开
+Сайт заблокировал использование в приложении Вэльяно. Мы очень извиняемся за неудобство. = 该网站已阻止在 Veljano 应用中使用，对此造成的不便我们深表歉意。
+GitHub API вернул ошибку = GitHub API 返回错误
+Служебные слова из кода (англ.) = 代码中的系统词（英语）
+Veljano NÜ = Veljano NÜ
+HTTP = HTTP
+]
