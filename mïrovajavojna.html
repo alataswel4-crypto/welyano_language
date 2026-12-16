@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вторая мировая война: справочник</title>
+    <style>
+        :root {
+            --red: #ef4444;
+            --orange: #f97316;
+            --blue: #2563eb;
+            --green: #16a34a;
+            --text: #1e293b;
+            --card: #ffffff;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 12px;
+            line-height: 1.5;
+            color: var(--text);
+            background: linear-gradient(180deg, #ef4444 0%, #f97316 30%, #fdba74 55%, #ffffff 100%);
+            min-height: 100vh;
+        }
+
+        .app {
+            max-width: 960px;
+            margin: 0 auto;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(120deg, var(--red), var(--orange));
+            color: #fff;
+            padding: 18px 16px;
+            text-align: center;
+        }
+        header h1 { margin: 0; font-size: 20px; }
+        header p { margin: 4px 0 0; opacity: 0.9; font-size: 12px; }
+
+        .short-answer {
+            margin: 14px;
+            background: linear-gradient(90deg, #fff7ed, #fffbeb);
+            border-left: 5px solid var(--orange);
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .short-answer b { color: var(--red); }
+
+        /* Горка кнопок-разделов */
+        .menu-wrap { padding: 0 14px; }
+        .menu-toggle {
+            display: none;
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            border-radius: 10px;
+            background: var(--blue);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+        .menu-toggle span { float: right; transition: transform .25s; display: inline-block; }
+        .menu-toggle.open span { transform: rotate(180deg); }
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+            max-height: 2000px;
+            transition: max-height .35s cubic-bezier(.22, 1, .36, 1);
+            margin: 10px 0;
+        }
+        .menu.collapsed { max-height: 0; margin: 0; }
+        .menu button {
+            padding: 11px 12px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            text-align: left;
+            background: #f1f5f9;
+            color: var(--text);
+            transition: all .2s cubic-bezier(.22, 1, .36, 1);
+            font-weight: 600;
+        }
+        .menu button:nth-child(4n+1) { border-left: 5px solid var(--red); }
+        .menu button:nth-child(4n+2) { border-left: 5px solid var(--orange); }
+        .menu button:nth-child(4n+3) { border-left: 5px solid var(--blue); }
+        .menu button:nth-child(4n+4) { border-left: 5px solid var(--green); }
+        .menu button:hover { background: #e2e8f0; }
+        .menu button.active {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+            border-left-color: var(--red);
+        }
+
+        .content { padding: 0 14px 18px; }
+        section { display: none; animation: fadeIn .35s ease; }
+        section.visible { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { color: var(--red); margin-top: 4px; font-size: 18px; }
+        h3 { color: var(--orange); font-size: 16px; }
+        p, li, td, th { font-size: 14px; }
+
+        /* Таблицы */
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 12px 0;
+            border-radius: 10px;
+        }
+        table {
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 520px;
+            width: 100%;
+        }
+        th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+        th { background: linear-gradient(90deg, var(--orange), #fdba74); color: #fff; position: sticky; top: 0; }
+        tr:nth-child(even) td { background: #fff7ed; }
+
+        /* Шаги/нумерованные списки */
+        .steps { padding-left: 0; list-style: none; margin: 10px 0; }
+        .steps li {
+            padding: 9px 12px 9px 42px;
+            position: relative;
+            margin: 8px 0;
+            background: #fff7ed;
+            border-radius: 10px;
+            border: 1px solid #fed7aa;
+            font-size: 14px;
+        }
+        .steps li::before {
+            content: attr(data-n);
+            position: absolute;
+            left: 10px; top: 9px;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: var(--red);
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Карточки с иконками */
+        .img-card {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 10px;
+            margin: 12px 0;
+            font-size: 13px;
+        }
+        .img-card .emoji {
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--blue), #60a5fa);
+            border-radius: 10px;
+            width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 8px; }
+            .app { border-radius: 12px; }
+            header { padding: 14px 12px; }
+            header h1 { font-size: 17px; }
+            .menu-toggle { display: block; }
+            .short-answer { font-size: 13px; padding: 10px 12px; }
+            h2 { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <header>
+        <h1>📜 Вторая мировая война (1939–1945)</h1>
+        <p>Справочник: хронология, ключевые битвы, итоги</p>
+    </header>
+
+    <div class="short-answer">
+        <b>Кратко:</b> Вторая мировая — крупнейший конфликт XX века. В нём участвовало более 60 государств, боевые действия шли в Европе, Азии, Африке и на океанах. Началась 1 сентября 1939 года с нападения Германии на Польшу, закончилась 2 сентября 1945 года капитуляцией Японии. Погибло свыше 70 миллионов человек.
+    </div>
+
+    <div class="menu-wrap">
+        <!-- Кнопка раскрытия горки на телефоне -->
+        <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()">
+            📂 Разделы <span id="menuArrow">▲</span>
+        </button>
+
+        <nav class="menu collapsed" id="menu">
+            <button onclick="show('timeline', this)">🕒 Хронология войны</button>
+            <button onclick="show('battles', this)">⚔️ Ключевые сражения</button>
+            <button onclick="show('coalitions', this)">🌍 Страны и коалиции</button>
+            <button onclick="show('outcomes', this)">🏁 Итоги и последствия</button>
+        </nav>
+    </div>
+
+    <div class="content" id="content">
+
+        <!-- 1. Хронология -->
+        <section id="timeline" class="visible">
+            <h2>🕒 Хронология войны (1939–1945)</h2>
+            <p>Ниже — ключевые даты, которые задали ход событий.</p>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th>Год</th><th>Событие</th><th>Значение</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="gen-tag tag-red"><b>1939</b></td><td>1 сентября — нападение Германии на Польшу</td><td>Начало войны в Европе</td></tr>
+                        <tr><td class="gen-tag tag-orange"><b>1940</b></td><td>Май–июнь — падение Франции</td><td>Германия контролирует Западную Европу</td></tr>
+                        <tr><td class="gen-tag tag-blue"><b>1941</b></td><td>22 июня — нападение на СССР</td><td>Открытие Восточного фронта — решающий театр войны</td></tr>
+                        <tr><td class="gen-tag tag-green"><b>1941</b></td><td>7 декабря — атака на Пёрл-Харбор</td><td>США вступают в войну</td></tr>
+                        <tr><td class="gen-tag tag-red"><b>1942–1943</b></td><td>Сталинградская битва</td><td>Перелом: вермахт теряет стратегическую инициативу</td></tr>
+                        <tr><td class="gen-tag tag-orange"><b>1943</b></td><td>Курская битва</td><td>Последняя крупная наступательная операция Германии на Востоке</td></tr>
+                        <tr><td class="gen-tag tag-blue"><b>1944</b></td><td>6 июня — высадка в Нормандии (D-Day)</td><td>Открытие второго фронта в Европе</td></tr>
+                        <tr><td class="gen-tag tag-green"><b>1945</b></td><td>8 мая — капитуляция Германии</td><td>Окончание войны в Европе (VE Day)</td></tr>
+                        <tr><td class="gen-tag tag-red"><b>1945</b></td><td>Август — бомбардировки Хиросимы и Нагасаки</td><td>Применение ядерного оружия</td></tr>
+                        <tr><td class="gen-tag tag-orange"><b>1945</b></td><td>2 сентября — капитуляция Японии</td><td>Конец войны (VJ Day)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 2. Ключевые сражения -->
+        <section id="battles">
+            <h2>⚔️ Ключевые сражения</h2>
+            <p>Эти битвы изменили ход войны:</p>
+
+            <div class="img-card">
+                <div class="emoji">🗺️</div>
+                <div><b>Битва за Москву (1941–1942)</b>: первое крупное поражение вермахта. План «Барбаросса» провалился, блицкриг остановлен.</div>
+            </div>
+            <div class="img-card">
+                <div class="emoji">🔥</div>
+                <div><b>Сталинградская битва (1942–1943)</b>: переломный момент на Восточном фронте. После неё Германия только отступала.</div>
+            </div>
+            <div class="img-card">
+                <div class="emoji">⚡</div>
+                <div><b>Курская битва (1943)</b>: крупнейшее танковое сражение в истории. Вермахт потерял возможность наступать.</div>
+            </div>
+            <div class="img-card">
+                <div class="emoji">🌊</div>
+                <div><b>Высадка в Нормандии (6 июня 1944)</b>: союзники открыли второй фронт и начали освобождение Западной Европы.</div>
+            </div>
+            <div class="img-card">
+                <div class="emoji">💣</div>
+                <div><b>Атомные бомбардировки (август 1945)</b>: Хиросима и Нагасаки. Япония капитулировала вскоре после этого.</div>
+            </div>
+        </section>
+
+        <!-- 3. Страны и коалиции -->
+        <section id="coalitions">
+            <h2>🌍 Страны и коалиции</h2>
+            <p>Война шла между двумя крупными блоками. Ниже — самые важные участники.</p>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th>Блок</th><th>Главные страны</th><th>Роль в войне</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="gen-tag tag-red"><b>Антигитлеровская коалиция</b></td>
+                            <td>СССР, США, Великобритания, Франция (Свободная Франция)</td>
+                            <td>Нанесли поражение странам Оси, освободили оккупированные территории</td>
+                        </tr>
+                        <tr><td class="gen-tag tag-orange"><b>Страны Оси</b></td>
+                            <td>Германия, Италия, Япония</td>
+                            <td>Инициаторы агрессии; к 1945 году потерпели поражение</td>
+                        </tr>
+                        <tr><td class="gen-tag tag-blue"><b>Нейтральные/оккупированные</b></td>
+                            <td>Испания, Швеция, Швейцария, Польша, Чехословакия, Югославия</td>
+                            <td>Одни сохраняли нейтралитет, другие были оккупированы и вели сопротивление</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. Итоги и последствия -->
+        <section id="outcomes">
+            <h2>🏁 Итоги и последствия</h2>
+            <p>Что изменилось после 1945 года:</p>
+            <ol class="steps">
+                <li data-n="1"><b>Жертвы.</b> Погибло свыше 70 миллионов человек — больше, чем в любом другом конфликте в истории. Огромные потери понёс СССР — около 27 миллионов.</li>
+                <li data-n="2"><b>Новый миропорядок.</b> Появилась Организация Объединённых Наций (ООН) — чтобы большие войны больше не повторялись. США и СССР стали сверхдержавами, началась «холодная война».</li>
+                <li data-n="3"><b>Раскол Европы.</b> Континент разделился на западный и восточный блоки, Берлин — на две части. «Железный занавес» определил полвека истории.</li>
+                <li data-n="4"><b>Наука и техника.</b> Радиолокация, реактивные самолёты, ядерная энергетика, первые компьютеры — многое из военных разработок перешло в мирную жизнь.</li>
+                <li data-n="5"><b>Деколонизация.</b> Ослабевшие европейские империи начали распадаться: Азия и Африка стали освобождаться от колониальной зависимости.</li>
+                <li data-n="6"><b>Нюрнбергский процесс.</b> Впервые в истории верхушка государства была осуждена международным трибуналом за военные преступления и преступления против человечности.</li>
+            </ol>
+
+            <div class="img-card">
+                <div class="emoji">🕊️</div>
+                <div><b>Главный урок:</b> война показала, как дорого стоит политика силы и ненависти. Отсюда выросли современные институты безопасности — ООН, международное право, идея коллективной ответственности.</div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<script>
+    // Открыть/свернуть горку кнопок
+    function toggleMenu() {
+        const menu = document.getElementById('menu');
+        const btn = document.getElementById('menuToggle');
+        const arrow = document.getElementById('menuArrow');
+        menu.classList.toggle('collapsed');
+        btn.classList.toggle('open');
+        arrow.textContent = menu.classList.contains('collapsed') ? '▲' : '▼';
+    }
+
+    // Показ секции + плавная прокрутка к контенту
+    function show(id, btn) {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('visible'));
+        document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('visible');
+        btn.classList.add('active');
+
+        // Сворачиваем меню на телефоне, чтобы контент был виден
+        if (window.innerWidth <= 700) {
+            document.getElementById('menu').classList.add('collapsed');
+            document.getElementById('menuToggle').classList.remove('open');
+            document.getElementById('menuArrow').textContent = '▲';
+        }
+
+        // Плавная прокрутка вниз к началу контента
+        setTimeout(() => {
+            document.getElementById('content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+    }
+</script>
+</body>
+</html>
