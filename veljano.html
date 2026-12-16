@@ -8,7 +8,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   html, body { height: 100%; overflow-x: hidden; }
-  
+
 
   body {
     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -58,43 +58,25 @@
   }
   #profileBtn:hover { filter: brightness(1.12); transform: translateY(-1px); }
   #profileBtn:active { transform: translateY(1px); }
-  
 
-  /* поиск: только два положения — центр экрана (по умолчанию, узкий)
-     и верх (там, где он стоял изначально). Больше ничего нет. */
-  /* сдвиг влево: 0 — по центру, больше число — сильнее влево */
-  :root { --shift: 20px; }
 
+  /* поиск: всегда наверху. Пока вэлья-апп не открыт —
+     поле чуть ниже (примерно на полсвоей высоты) */
   .search-wrap {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(calc(-50% - var(--shift)), -50%);
-    width: min(430px, 84vw);
+    position: static;
+    margin: 0 auto;
+    width: min(700px, 96vw);
     display: flex;
     gap: 8px;
     z-index: 30;
-    will-change: transform, width;
-    transition: width 2s cubic-bezier(.22, 1, .36, 1);
-    
+    transition: margin-top 2s cubic-bezier(.22, 1, .36, 1);
   }
-  
-  body.search-top .search-wrap {
-    position: static;
-    transform: none; /* наверху сдвига нет: поле как было изначально */
-    margin: 0 auto;
-    width: min(700px, 96vw);
-  }
+  body.no-app .search-wrap { margin-top: 200px; }
   
   
-  
-  /* третье положение: печатаешь — ввод в центре, но центрируется
-     по видимой части экрана (над клавиатурой, а не посреди неё) */
-  body.search-focus .search-wrap {
-    top: calc((100vh - var(--kb, 0px)) / 2);
-  }
-  
-  
+
+
+
   .search-box {
     flex: 1;
     display: flex;
@@ -106,7 +88,7 @@
     box-shadow: 0 4px 18px rgba(0,0,0,.25);
     position: relative;
   }
-  
+
   .search-box .icon { font-size: 1.05rem; margin-right: 10px; user-select: none; }
   .search-box input {
     flex: 1;
@@ -120,9 +102,9 @@
     padding: 11px 0;
     text-align: center;
   }
-  
-  
-  
+
+
+
   .search-box input::placeholder { color: #888; }
   .btn-go {
     background: linear-gradient(135deg, #1565c0, #2e7d32);
@@ -171,31 +153,15 @@
   }
   .big-screen.show { display: block; }
 
-  /* ---------- Маленькое окно, пока ввод стоит в центре ----------
-     Класс search-top на body возвращает всё как было: окно большое. */
-  body:not(.search-top) .screen-section {
-    align-items: center;
-    padding-top: 54vh; /* опускаем окно ниже ввода, который висит по центру */
-  }
-  .screen-section { transition: padding-top 2s cubic-bezier(.22, 1, .36, 1); }
-  
-  body:not(.search-top) .screen-frame {
-    flex: 0 0 auto;      /* не растягивается на всё место */
-    width: min(320px, 86vw);
-    height: 38vh;
-    border-width: 3px;
-  }
-  body:not(.search-top) .empty-screen .big-icon { font-size: 2rem; }
+
   .screen-frame {
     transition: width 2s cubic-bezier(.22, 1, .36, 1),
                 height 2s cubic-bezier(.22, 1, .36, 1),
                 border-width 2s cubic-bezier(.22, 1, .36, 1);
   }
-  
-  
-  body:not(.search-top) .empty-screen { transition: padding-bottom 2s cubic-bezier(.22, 1, .36, 1); }
-  body:not(.search-top) .empty-screen .big-icon { transition: font-size 2s cubic-bezier(.22, 1, .36, 1); }
-  
+
+
+
   /* прозрачная плёнка: ловит палец, когда включён режим передвижения */
   #panOverlay {
     position: absolute;
@@ -223,7 +189,7 @@
     box-shadow: 0 4px 14px rgba(0,0,0,.3);
     display: none;
   }
-  
+
 
   .empty-screen {
     flex: 1;
@@ -238,12 +204,34 @@
     overflow-y: auto;
     word-break: break-word;
   }
-  /* пока ввод в центре — иконка чуть выше, чтобы не налезала на поле */
-  body:not(.search-top) .empty-screen { padding-bottom: 14vh; }
-  
-  
+
+
   .empty-screen .big-icon { font-size: 2.6rem; opacity: .5; }
+
+  /* ---------- Линия высоты окна: тянешь — окно растёт или уменьшается,
+     поиск едет вместе с окном и всегда остаётся над ним ---------- */
+  #liftGap { flex: 0 0 auto; height: var(--lift, 0px); }
+  #heightHandle {
+    flex: 0 0 auto;
+    height: 16px;
+    margin: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    touch-action: none;
+    z-index: 35;
+  }
+  #heightHandle::before {
+    content: '';
+    width: 130px;
+    height: 4px;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 1px 6px rgba(0,0,0,.35);
+  }
 </style>
+
 </head>
 <body>
 
@@ -251,21 +239,23 @@
     <button id="profileBtn">👤</button>
     <h1>Veljano NÜ</h1>
     <button id="backBtn"><span class="arrow">←</span></button>
-    
+  </div>
+
+  <div class="screen-section">
+    <div id="liftGap"></div>
+
     <div class="search-wrap">
-      
-      
-      
       <div class="search-box">
         <span class="icon">🔍</span>
         <input id="searchInput" type="text" placeholder="Введите название вэлья-аппа" autocomplete="off">
       </div>
       <button class="btn-go" id="btnSearch">Найти</button>
     </div>
-  </div>
 
-  <div class="screen-section">
+    <div id="heightHandle"></div>
+
     <div class="screen-frame">
+      
       <div class="empty-screen" id="emptyScreen">
         <div class="big-icon">🖥️</div>
       </div>
@@ -273,9 +263,9 @@
       <div id="panOverlay"></div>
       <button id="panModeBtn">✋</button>
     </div>
-    
-    
-    
+
+
+
   </div>
 
 <script>
@@ -348,7 +338,7 @@ async function loadCommands() {
     window.veljanoMaintenance = false;
 
     const re = /\[([^\]]+)\]\s*:\s*(\S+)/g;
-    
+
     let m;
     while ((m = re.exec(text)) !== null) {
       const key = m[1].trim();
@@ -356,7 +346,7 @@ async function loadCommands() {
 
       if (url.startsWith('https://github.com/')) {
         url = url.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/');
-        
+
       } else if (!url.startsWith('http')) {
         url = RAW_BASE + url.replace(/^\/+/, '');
       }
@@ -470,8 +460,8 @@ function findInCommands(query, cmds) {
     results: scored.slice(0, 8),
     typos: typos.map(t => t.key)
   };
-  
-  
+
+
 }
 
 function findInFiles(query, files) {
@@ -504,9 +494,10 @@ function findInFiles(query, files) {
 
   return {
     results: scored.slice(0, 8),
-    typos: typos.map(t => t.path.split('/').pop().replace(/\.[^.]+$/, ''))
+    typos: typos.map(t => t.path) /* отдаём путь целиком — имя соберём позже */
   };
   
+
 }
 
 /* ================= ЗАПУСК ФАЙЛА ================= */
@@ -521,12 +512,12 @@ async function runFile(pathOrUrl) {
       bigScreen.classList.add('show');
       return;
     }
-    
+
 
     /* мгновенный отклик: показываем, что файл открывается */
     emptyScreen.style.display = 'flex';
     emptyScreen.innerHTML = '<div class="cmd-title">Открываю…</div>';
-    
+
 
     /* технический перерыв: вэлья-аппы не открываются */
     if (window.veljanoMaintenance) {
@@ -537,9 +528,9 @@ async function runFile(pathOrUrl) {
       }
       return;
     }
-    
+
     const fullUrl = pathOrUrl.startsWith('http') ? pathOrUrl : (RAW_BASE + pathOrUrl);
-    
+
     const res = await fetch(fullUrl + '?t=' + Date.now());
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
@@ -549,7 +540,7 @@ async function runFile(pathOrUrl) {
       const bb = document.getElementById('backBtn');
       if (bb) bb.style.display = 'none';
       emptyScreen.style.display = 'flex';
-      
+
       emptyScreen.innerHTML =
         '<div class="veljano-screen-error">' +
           '<div class="vs-emoji">🛠️</div>' +
@@ -564,7 +555,7 @@ async function runFile(pathOrUrl) {
     }
 
     const ext = fullUrl.split('.').pop().toLowerCase();
-    
+
     bigScreen.removeAttribute('src');
     if (ext === 'html' || ext === 'htm' || /^\s*<!doctype html|<html/i.test(text)) {
       bigScreen.srcdoc = text;
@@ -573,7 +564,7 @@ async function runFile(pathOrUrl) {
     } else {
       bigScreen.srcdoc = codeToHtml(text, pathOrUrl);
     }
-    
+
 
     emptyScreen.style.display = 'none';
     bigScreen.classList.add('show');
@@ -618,7 +609,7 @@ async function executeCommand(raw) {
       fileRes.results.forEach(f => apps.push({ key: f.path.split('/').pop(), path: f.path }));
       allTypos.push(...fileRes.typos);
     } catch (e) {}
-    
+
 
     /* 2. Ищем в Википедии (как раньше) */
     const results = [];
@@ -657,9 +648,24 @@ async function executeCommand(raw) {
         }
       }
     } catch (e) {}
-    /* чистим варианты опечаток: без дублей и без самого запроса */
-    const typos = [...new Set(allTypos)]
-      .filter(t => t.toLowerCase() !== query.toLowerCase());
+    /* варианты опечаток: файлы превращаем в названия вэлья-аппов.
+       У файла из списка Гитхаба ищем команду с тем же именем файла —
+       и показываем то, что в квадратных скобках, а не имя ссылки */
+    const typos = [];
+    allTypos.forEach(function (t) {
+      let name = t;
+      if (t.indexOf('/') !== -1) {
+        const base = String(t).split('/').pop().toLowerCase();
+        const hit = (cmds || []).find(function (c) {
+          return String(c.path).split('/').pop().toLowerCase() === base;
+        });
+        if (hit) name = hit.key; /* у файла есть команда — показываем её имя */
+        else name = base.replace(/\.[^.]+$/, ''); /* команды нет — чистое имя файла */
+      }
+      if (name.toLowerCase() === query.toLowerCase()) return;
+      if (!typos.some(x => x.toLowerCase() === name.toLowerCase())) typos.push(name);
+    });
+    
 
     if (!apps.length && !results.length && !typos.length) {
       showEmptyError(`Ничего не найдено по запросу «${query}»`);
@@ -667,7 +673,7 @@ async function executeCommand(raw) {
     }
 
     renderSearchResults(query, apps, results, typos);
-    
+
   } catch (e) {
     showEmptyError('Ошибка: ' + e.message);
   }
@@ -676,11 +682,11 @@ async function executeCommand(raw) {
 /* ================= СТРАНИЦА РЕЗУЛЬТАТОВ ================= */
 function renderSearchResults(query, apps, results, typos = []) {
   let cardsHtml = '';
-  
+
 
   if (apps.length) {
     cardsHtml += '<div style="font-size:15px;font-weight:800;margin:4px 0 8px;color:#1a1a1a;">' + veljanoTr('Вэлья-аппы') + '</div>';
-    
+
     apps.forEach((a, i) => {
       cardsHtml += `
         <button class="card-btn" onclick="openApp(${i})">
@@ -704,7 +710,7 @@ function renderSearchResults(query, apps, results, typos = []) {
   }
 
   cardsHtml += '<div style="font-size:15px;font-weight:800;margin:14px 0 8px;color:#1a1a1a;">' + veljanoTr('Википедия') + '</div>';
-  
+
   cardsHtml += `
     <button class="card-btn" onclick="toggleWikiList()">
       <div class="badge">${escapeHtml(veljanoTr('нажмите, чтобы открыть'))}</div>
@@ -722,7 +728,7 @@ function renderSearchResults(query, apps, results, typos = []) {
       </button>`;
   });
   cardsHtml += `</div>`;
-  
+
 
   const pageHtml = `<!DOCTYPE html>
   <html lang="ru">
@@ -950,7 +956,7 @@ searchInput.addEventListener('keydown', e => {
 <div id="privacyModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; font-family: sans-serif;">
   <div style="background: #fff; color: #222; padding: 24px; border-radius: 16px; max-width: 400px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center;">
     <h3 style="margin-top: 0; font-size: 18px;">Добро пожаловать в «Вэльяно»</h3>
-    
+
     <p style="font-size: 14px; line-height: 1.5; margin-bottom: 16px;">
       Прочитайте условия политики конфиденциальности тут:<br>
       <a href="https://veljano.tilda.ws/velja-app" target="_blank" style="color: #007bff; word-break: break-all;">https://veljano.tilda.ws/velja-app</a>
@@ -982,7 +988,7 @@ searchInput.addEventListener('keydown', e => {
     if (!storageGet('veljano_privacy_accepted')) {
       modal.style.display = 'flex';
     }
-    
+
 
     // Включаем/выключаем кнопку при нажатии на галочку
     check.addEventListener('change', function() {
@@ -1001,7 +1007,7 @@ searchInput.addEventListener('keydown', e => {
     btn.addEventListener('click', function() {
       if (check.checked) {
         storageSet('veljano_privacy_accepted', 'true');
-        
+
         modal.style.display = 'none';
       }
     });
@@ -1084,7 +1090,7 @@ searchInput.addEventListener('keydown', e => {
       text = 'Возможно, файл был удалён автором.';
       withRetry = false;
     } else if (/\b403\b/.test(m)) {
-      
+
       title = 'Закончился лимит';
       text = 'Закончился лимит: 60 запросов в час. Попробуйте позже.';
       withRetry = false;
@@ -1133,7 +1139,7 @@ searchInput.addEventListener('keydown', e => {
     overflow-y: auto;
     padding: 2px;
   }
-  
+
   .cmd-btn {
     padding: 14px 20px;
     border: none;
@@ -1147,7 +1153,7 @@ searchInput.addEventListener('keydown', e => {
     white-space: normal;
     word-break: break-word;
     width: 100%;
-    
+
     box-shadow: 0 4px 14px rgba(0,0,0,.2);
     transition: transform .15s, filter .15s;
   }
@@ -1167,7 +1173,7 @@ searchInput.addEventListener('keydown', e => {
   function currentHour() {
     return Math.floor(Date.now() / 3600000);
   }
-  
+
 
   const searchInputEl = document.getElementById('searchInput');
 
@@ -1180,7 +1186,7 @@ searchInput.addEventListener('keydown', e => {
       if (!data || !Array.isArray(data.commands)) return null;
       window.veljanoMaintenance = !!data.stop;
       return data; /* { time, commands: [{key, path}], stop } */
-      
+
     } catch (e) { return null; }
   }
 
@@ -1193,7 +1199,7 @@ searchInput.addEventListener('keydown', e => {
       }));
     } catch (e) {}
   }
-  
+
 
   /* ---------- Загрузка: строго не чаще одного раза в час ---------- */
   async function ensureCommands() {
@@ -1216,7 +1222,7 @@ searchInput.addEventListener('keydown', e => {
       return cache ? cache.commands : null;
     }
   }
-  
+
 
   let commandsPromise = null;
   function getCommands() {
@@ -1225,7 +1231,7 @@ searchInput.addEventListener('keydown', e => {
   }
   /* открываем кэшированный каталог для поиска */
   window.getCommands = getCommands;
-  
+
 
   /* ---------- Показ команд кнопками ---------- */
   function showButtons(cmds, filterText) {
@@ -1241,7 +1247,7 @@ searchInput.addEventListener('keydown', e => {
     if (q) {
       /* убираем лишнее: оставляем только команды, содержащие введённое */
       list = list.filter(c => fuzzyIncludes(c.key, q));
-      
+
     }
 
     /* алфавитный порядок */
@@ -1329,13 +1335,13 @@ searchInput.addEventListener('keydown', e => {
       });
     }
   }
-  
+
   /* ---------- Экран технического перерыва ---------- */
   function showMaintenance() {
     const bb = document.getElementById('backBtn');
     if (bb) bb.style.display = 'none';
     emptyScreen.style.display = 'flex';
-    
+
     emptyScreen.innerHTML =
       '<div class="veljano-screen-error">' +
         '<div class="vs-emoji">🛠️</div>' +
@@ -1359,7 +1365,7 @@ searchInput.addEventListener('keydown', e => {
       showEmptyError('Нет подключения к сети');
     }
   });
-  
+
 
   /* ---------- Живая фильтрация по мере ввода ----------
      Ввод в поиск закрывает открытый вэлья-апп: каталог
@@ -1381,7 +1387,7 @@ searchInput.addEventListener('keydown', e => {
       }
     });
   });
-  
+
 
   /* при возврате в поле снова показываем подходящие команды */
   searchInputEl.addEventListener('focus', function () {
@@ -1401,7 +1407,7 @@ searchInput.addEventListener('keydown', e => {
       }
     });
   });
-  
+
 })();
 </script>
 <!-- ===== Открытие внешних страниц + защита от блокировки ===== -->
@@ -1416,8 +1422,8 @@ searchInput.addEventListener('keydown', e => {
     if (!bigScreen.getAttribute('src')) return;
     setTimeout(checkBlocked, 300);
   });
-  
-  
+
+
 
   function checkBlocked() {
     let blocked = false;
@@ -1438,14 +1444,14 @@ searchInput.addEventListener('keydown', e => {
     bigScreen.classList.remove('show');
     bigScreen.srcdoc = '';
     bigScreen.removeAttribute('src');
-    
+
     emptyScreen.style.display = 'flex';
     emptyScreen.innerHTML =
       '<div class="veljano-screen-error">' +
         '<div class="vs-emoji">😔</div>' +
         '<div class="vs-title">Сайт заблокировал открытие</div>' +
         '<div class="vs-text">Сайт заблокировал использование в приложении Вэльяно. Мы очень извиняемся за неудобство.</div>' +
-        
+
         '<button class="vs-btn" id="veljanoBackBtn">Понятно</button>' +
       '</div>';
 
@@ -1467,7 +1473,7 @@ searchInput.addEventListener('keydown', e => {
     border: none;
     border-radius: 50%;
     background: linear-gradient(135deg, #1565c0, #2e7d32);
-    
+
     color: #fff;
     font-size: 20px;
     cursor: pointer;
@@ -1493,10 +1499,10 @@ searchInput.addEventListener('keydown', e => {
     right: 12px;
     z-index: 20;
   }
-  
-  
-  
-  
+
+
+
+
 </style>
 
 
@@ -1514,7 +1520,7 @@ searchInput.addEventListener('keydown', e => {
       runFile('https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/profiligroka.html');
     });
   }
-  
+
   /* кнопка появляется, когда открыт Вэлья-апп или внешний сайт */
   function showBack() {
     backBtn.style.display = 'inline-flex';
@@ -1527,12 +1533,12 @@ searchInput.addEventListener('keydown', e => {
       bigScreen.srcdoc = '';
       bigScreen.removeAttribute('src');
     } catch (e) {}
-    
+
 
     emptyScreen.style.display = 'flex';
 
     backBtn.style.display = 'none';
-    
+
 
     /* очищаем поиск и перерисовываем каталог команд из кэша:
        событие input запускает живую фильтрацию, и кнопки возвращаются */
@@ -1559,7 +1565,7 @@ searchInput.addEventListener('keydown', e => {
     } catch (e) {}
     return origRunFile.apply(this, arguments);
   };
-  
+
 
 
 })();
@@ -1567,7 +1573,7 @@ searchInput.addEventListener('keydown', e => {
 
 <style>
   #translateBtn {
-    
+
     position: fixed;
     z-index: 500;
     display: none;
@@ -1750,7 +1756,7 @@ searchInput.addEventListener('keydown', e => {
   function updateTranslateBtn() {
     btn.style.display = 'block'; /* ДИАГНОСТИКА: кнопка видна всегда */
   }
-  
+
   updateTranslateBtn();
 
   /* ---------- бесплатный перевод без ключа ---------- */
@@ -1788,7 +1794,7 @@ searchInput.addEventListener('keydown', e => {
   }
 
   async function translateNow() {
-    
+
     if (!bigScreen.classList.contains('show') || translating) return;
 
     if (bigScreen.getAttribute('src')) {
@@ -1815,7 +1821,7 @@ searchInput.addEventListener('keydown', e => {
     restoreOriginals(doc);
     trMap = new Map();
     injectFitCss(doc);
-    
+
 
     btn.textContent = '🔄';
     try {
@@ -2119,465 +2125,6 @@ searchInput.addEventListener('keydown', e => {
 })();
 </script>
 
-<script>
-(function () {
-  'use strict';
-
-  /* ============ ПОИСК: ВЕРХ ⇄ ЦЕНТР. Других положений нет ============
-     Верх  — открыт вэлья-апп, тапнули по вводу (клавиатура),
-             прокрутили список кнопок.
-     Центр — всё остальное. Прокрутили — наверх, 20 секунд прошло — в центр. */
-  const body  = document.body;
-  const input = document.getElementById('searchInput');
-  const empty = document.getElementById('emptyScreen');
-
-  let upTimer = null;
-
-  function catalogOpen() {
-    return !!(document.getElementById('cmdButtons') ||
-              document.getElementById('savedButtons'));
-  }
-  function clearUp() {
-    if (upTimer) { clearTimeout(upTimer); upTimer = null; }
-  }
-  /* плавный перелёт поля: запоминаем его место ДО смены режима,
-     даём браузеру перестроить вёрстку как обычно, а потом
-     плавно «дотягиваем» поле от старого места к новому.
-     Саму вёрстку при этом не трогаем — она работает как раньше. */
-  let flipRunning = false;
-  function flipSearchWrap(applyChange) {
-    const wrap = document.querySelector('.search-wrap');
-    if (!wrap || flipRunning) { applyChange(); return; }
-
-    const first = wrap.getBoundingClientRect();
-    applyChange();
-    void wrap.offsetWidth; /* применяем класс до замера конечного положения */
-    const last = wrap.getBoundingClientRect();
-
-    const dx = Math.round(first.left - last.left);
-    const dy = Math.round(first.top - last.top);
-    if (!dx && !dy) return; /* поле не двигалось */
-
-    flipRunning = true;
-    wrap.style.transition = 'none';
-
-    /* сдвиг через margin, а не transform: transform у поля занят
-       центрированием, и его перезапись и уводила поле в сторону */
-    wrap.style.marginLeft = dx + 'px';
-    wrap.style.marginTop = dy + 'px';
-    void wrap.offsetWidth;
-    wrap.style.transition = 'margin 2s cubic-bezier(.22, 1, .36, 1)';
-    wrap.style.marginLeft = '0px';
-    wrap.style.marginTop = '0px';
-
-    const cleanup = function () {
-      wrap.style.transition = '';
-      wrap.style.marginLeft = '';
-      wrap.style.marginTop = '';
-      flipRunning = false;
-    };
-    wrap.addEventListener('transitionend', cleanup, { once: true });
-    setTimeout(cleanup, 2100); /* страховка, если событие не пришло */
-  }
-  
-  
-
-  function toTop() {
-    clearUp();
-    flipSearchWrap(function () { body.classList.add('search-top'); });
-  }
-  function toCenter() {
-    flipSearchWrap(function () { body.classList.remove('search-top'); });
-  }
-  
-
-  /* --- вэлья-апп открыт/закрыт --- */
-  new MutationObserver(function () {
-    if (bigScreen.classList.contains('show')) toTop();
-    else toCenter();
-  }).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
-
-  /* --- высота клавиатуры: считаем по visualViewport, а не наугад --- */
-  function updateKb() {
-    if (!window.visualViewport) return;
-    const kb = window.innerHeight - visualViewport.height - visualViewport.offsetTop;
-    body.style.setProperty('--kb', Math.max(0, Math.round(kb)) + 'px');
-  }
-  if (window.visualViewport) {
-    visualViewport.addEventListener('resize', updateKb);
-    visualViewport.addEventListener('scroll', updateKb);
-    updateKb();
-  }
-
-  /* --- печатаешь: ввод в центре, но выше клавиатуры (третье положение) --- */
-  input.addEventListener('focus', function () {
-    updateKb();
-    clearUp();
-    flipSearchWrap(function () {
-      body.classList.remove('search-top');
-      body.classList.add('search-focus');
-    });
-  });
-  
-
-  /* --- клавиатура закрылась: возвращаемся в обычный центр --- */
-  input.addEventListener('blur', function () {
-    flipSearchWrap(function () {
-      body.classList.remove('search-focus');
-      if (!bigScreen.classList.contains('show')) body.classList.remove('search-top');
-    });
-  });
-  
-  
-
-  /* --- прокрутка списка кнопок: наверх, через 20 секунд — в центр --- */
-  document.addEventListener('scroll', function (e) {
-    const t = e.target;
-    if (!t || !t.classList || !t.classList.contains('cmd-buttons')) return;
-    if (!catalogOpen()) return;
-
-    body.classList.remove('search-focus');
-    toTop();
-    clearUp();
-    
-    upTimer = setTimeout(function () {
-      upTimer = null;
-      if (!bigScreen.classList.contains('show') &&
-          document.activeElement !== input) {
-        toCenter();
-      }
-    }, 20000);
-  }, true);
-})();
-</script>
-<!-- ===== ТОП velja-app: красивое окошко ===== -->
-<style>
-  #topApps {
-    position: fixed;
-    top: clamp(56px, 8vh, 100px);
-    
-    left: 50%;
-    transform: translateX(calc(-50% - var(--shift, 0px)));
-    width: min(340px, 88vw);
-    max-height: 34vh;
-    
-    overflow-y: auto;
-    z-index: 29;
-    padding: 16px 14px 12px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, .16);
-    -webkit-backdrop-filter: blur(18px) saturate(1.3);
-    backdrop-filter: blur(18px) saturate(1.3);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, .26),
-                inset 0 1px 0 rgba(255, 255, 255, .4);
-    border: 1px solid rgba(255, 255, 255, .45);
-    display: none;
-    flex-direction: column;
-    gap: 10px;
-    opacity: 0;
-    translate: 0 -14px;
-    transition: opacity .32s ease, translate .32s ease;
-  }
-  body:not(.search-top) #topApps {
-    display: flex;
-    opacity: 1;
-    translate: 0 0;
-  }
-  #topApps::-webkit-scrollbar { width: 6px; }
-  #topApps::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, .36);
-    border-radius: 4px;
-  }
-  #topApps .ta-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 4px 4px;
-    color: #fff;
-    font-size: .94rem;
-    font-weight: 800;
-    letter-spacing: .4px;
-    text-shadow: 0 1px 5px rgba(0, 0, 0, .42);
-  }
-  #topApps .ta-title::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(255,255,255,.5), rgba(255,255,255,0));
-  }
-  .ta-btn {
-    border: none;
-    border-radius: 18px;
-    padding: 12px 14px;
-    text-align: left;
-    cursor: pointer;
-    color: #1a1a1a;
-    background: rgba(255, 255, 255, .82);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .14),
-                inset 0 1px 0 rgba(255, 255, 255, .7);
-    transition: transform .14s, box-shadow .14s;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .ta-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
-  }
-  .ta-btn:active {
-    transform: scale(.98);
-  }
-  .ta-btn .ta-pop {
-    flex: 0 0 auto;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background:
-      conic-gradient(rgba(21,101,192,.95) calc(var(--p, 0) * 1%),
-                     rgba(21,101,192,.12) 0);
-    border: 2px solid rgba(255, 255, 255, .6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .82rem;
-    font-weight: 800;
-    text-align: center;
-    line-height: 1.05;
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0,0,0,.4);
-  }
-  .ta-btn .ta-info { min-width: 0; }
-  .ta-btn .ta-name {
-    font-size: .96rem;
-    font-weight: 800;
-    margin-bottom: 3px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .ta-btn .ta-stats {
-    font-size: .68rem;
-    color: #555;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #topApps .ta-empty {
-    color: #e0e0e0;
-    font-size: .84rem;
-    text-align: center;
-    padding: 6px 8px 8px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, .08);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, .3);
-  }
-</style>
-
-<script>
-(function () {
-  'use strict';
-
-  const STATS_KEY = 'veljano_app_stats_v2';
-
-  function loadStats() {
-    try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); }
-    catch (e) { return {}; }
-  }
-  function saveStats(s) {
-    try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (e) {}
-  }
-
-  let curKey = null;
-  let openAt = 0;
-
-  function appTitle(url) {
-    try {
-      const name = url.split('/').pop().replace(/\.[^.]+$/, '');
-      return decodeURIComponent(name) || url;
-    } catch (e) { return url; }
-  }
-
-  function samePath(a, b) {
-    return String(a).replace(/\?.*$/, '') === String(b).replace(/\?.*$/, '');
-  }
-
-  /* удалить апп из статистики совсем */
-  function forget(key) {
-    const s = loadStats();
-    if (s[key]) { delete s[key]; saveStats(s); renderTopApps(); }
-  }
-  
-
-  function startOpen(url) {
-    stopOpen();
-    curKey = appTitle(url);
-    openAt = Date.now();
-    const s = loadStats();
-    if (!s[curKey]) s[curKey] = { name: curKey, path: url, time: 0, clicks: 0, opens: 0 };
-    s[curKey].name = curKey;
-    s[curKey].path = url;
-    s[curKey].opens += 1;
-    saveStats(s);
-    renderTopApps();
-
-    getCommands().then(function (cmds) {
-      if (!cmds) return;
-      const hit = cmds.find(function (c) { return samePath(c.path, url); });
-      if (!hit) return;
-      const st = loadStats();
-      const old = st[curKey];
-      if (!old) return;
-
-      if (hit.key !== curKey) {
-        const merged = st[hit.key] || { name: hit.key, path: hit.path, time: 0, clicks: 0, opens: 0 };
-        merged.name = hit.key;
-        merged.path = hit.path;
-        merged.time   += old.time;
-        merged.clicks += old.clicks;
-        merged.opens  += old.opens;
-        st[hit.key] = merged;
-        delete st[curKey];
-        saveStats(st);
-        if (curKey === appTitle(url)) curKey = hit.key;
-      } else {
-        st[curKey].name = hit.key;
-        st[curKey].path = hit.path;
-        saveStats(st);
-      }
-      renderTopApps();
-    });
-  }
-
-  function stopOpen() {
-    if (!curKey) return;
-    const dt = Date.now() - openAt;
-    const s = loadStats();
-    if (s[curKey]) s[curKey].time += Math.min(dt, 3600000);
-    saveStats(s);
-    curKey = null;
-    openAt = 0;
-    renderTopApps();
-  }
-
-  /* профиль — это настройка, а не контент: в топ его не считаем */
-  const PROFILE_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/profiligroka.html';
-
-  const origRunFile = window.runFile;
-  window.runFile = function (url) {
-    if (typeof url === 'string' && url && !samePath(url, PROFILE_URL)) startOpen(url);
-    return origRunFile.apply(this, arguments);
-  };
-  
-
-  new MutationObserver(function () {
-    if (!bigScreen.classList.contains('show')) stopOpen();
-  }).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
-
-  bigScreen.addEventListener('load', function () {
-    if (!bigScreen.classList.contains('show')) return;
-    if (!bigScreen.getAttribute('srcdoc') || !curKey) return;
-    let doc;
-    try { doc = bigScreen.contentDocument; } catch (e) { return; }
-    if (!doc || !doc.body) return;
-
-    const key = curKey;
-    doc.addEventListener('click', function () {
-      const s = loadStats();
-      if (!s[key]) s[key] = { name: key, path: '', time: 0, clicks: 0, opens: 0 };
-      s[key].clicks += 1;
-      saveStats(s);
-      renderTopApps();
-    }, true);
-  });
-
-  function percents() {
-    const s = loadStats();
-    let totTime = 0, totClicks = 0, totOpens = 0;
-    for (const k in s) {
-      totTime += s[k].time;
-      totClicks += s[k].clicks;
-      totOpens += s[k].opens;
-    }
-    const list = [];
-    for (const k in s) {
-      const a = s[k];
-      if (!a.opens) continue;
-      const pTime   = totTime   ? a.time   / totTime   : 0;
-      const pClicks = totClicks ? a.clicks / totClicks : 0;
-      const pOpens  = totOpens  ? a.opens  / totOpens  : 0;
-      const pop = Math.round((pTime + pClicks + pOpens) / 3 * 100);
-      list.push({
-        name: a.name || k,
-        path: a.path || '',
-        pop: pop,
-        time: Math.round(pTime * 100),
-        clicks: Math.round(pClicks * 100),
-        opens: Math.round(pOpens * 100)
-      });
-    }
-    list.sort(function (a, b) { return b.pop - a.pop; });
-    return list.slice(0, 3);
-  }
-
-  function htmlEsc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function renderTopApps() {
-    let box = document.getElementById('topApps');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'topApps';
-      document.body.appendChild(box);
-    }
-
-    if (bigScreen.classList.contains('show') ||
-        document.body.classList.contains('search-top')) {
-      box.style.display = 'none';
-      return;
-    }
-    box.style.display = 'flex';
-
-    const top = percents();
-    if (!top.length) {
-      box.innerHTML =
-        '<div class="ta-title">🏆 Топ velja-app</div>' +
-        '<div class="ta-empty">Запусти любой вэлья-апп — и он появится здесь</div>';
-      return;
-    }
-
-    const medals = ['🥇', '🥈', '🥉'];
-
-    let html = '<div class="ta-title">🏆 Топ velja-app</div>';
-    top.forEach(function (a, i) {
-      html += '<button class="ta-btn" data-path="' + htmlEsc(a.path) + '">' +
-        '<span class="ta-pop" style="--p:' + a.pop + '">' + a.pop + '%</span>' +
-        '<div class="ta-info">' +
-          '<div class="ta-name">' + medals[i] + ' ' + htmlEsc(a.name) + '</div>' +
-        '</div></button>';
-    });
-    box.innerHTML = html;
-    
-
-    box.querySelectorAll('.ta-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        const p = b.getAttribute('data-path');
-        if (p) runFile(p);
-      });
-    });
-  }
-
-  new MutationObserver(function () {
-    renderTopApps();
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  forget(appTitle(PROFILE_URL));
-  forget('Профиль');
-  renderTopApps();
-  
-})();
-</script>
 <style>
   /* зеркальный слой: в нём живут анимированные буквы */
   #typeMirror {
@@ -2592,7 +2139,7 @@ searchInput.addEventListener('keydown', e => {
     z-index: 2;
     text-align: center;
   }
-  
+
   /* свой курсор: настоящий у поля прозрачный, рисуем его в зеркале,
      ровно рядом с буквами */
   #typeCaret {
@@ -2605,7 +2152,7 @@ searchInput.addEventListener('keydown', e => {
     pointer-events: none;
     animation: caretBlink 1s steps(1, end) infinite;
   }
-  
+
   @keyframes caretBlink {
     0%, 100% { opacity: 1; }
     50%      { opacity: 0; }
@@ -2639,7 +2186,97 @@ searchInput.addEventListener('keydown', e => {
 (function () {
   'use strict';
 
+  /* пока вэлья-апп не открыт — поиск чуть ниже, окно экрана чуть ниже.
+     Открыли апп — класс убирается, всё возвращается на место */
+  new MutationObserver(function () {
+    document.body.classList.toggle('no-app', !bigScreen.classList.contains('show'));
+  }).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
+  document.body.classList.toggle('no-app', !bigScreen.classList.contains('show'));
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Перетаскиваемая линия высоты окна ----------
+     Тянешь линию вниз — окно опускается и становится меньше.
+     Тянешь вверх — окно поднимается: сначала растёт до полной высоты,
+     а потом может подняться ещё выше, вместе с поиском, до самого
+     верха экрана (поиск прижимается к верху, заголовок оказывается
+     под окном). */
+  const section = document.querySelector('.screen-section');
+  const handle  = document.getElementById('heightHandle');
+  const gapEl   = document.getElementById('liftGap');
+  const search  = document.querySelector('.search-wrap');
+  if (!section || !handle || !gapEl || !search) return;
+
+  const KEY = 'veljano_window_lift';
+
+  let lift = 0;
+  try { lift = parseFloat(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
+
+  /* сколько можно опустить: пользователь не может утащить окно
+     ниже, чем на 200px от начального уровня, и при этом окно
+     не сжимается меньше 120px — работают оба правила */
+  function maxLift() {
+    const sec = section.getBoundingClientRect();
+    const sh = search.getBoundingClientRect().height;
+    const hh = handle.getBoundingClientRect().height;
+    const byWindow = Math.max(0, sec.height - sh - hh - 120);
+    return Math.max(0, Math.min(400, byWindow));
+  }
+  
+
+  /* сколько можно поднять: максимум на 200px выше начального уровня */
+  function minLift() {
+    return -200;
+  }
+  
+
+  function applyLift() {
+    lift = Math.min(Math.max(lift, minLift()), maxLift());
+    /* плюс — зазор над поиском (всё опускается),
+       минус — вся колонка с поиском и окном поднимается вверх */
+    section.style.setProperty('--lift', Math.max(0, Math.round(lift)) + 'px');
+    section.style.marginTop = lift < 0 ? Math.round(lift) + 'px' : '0px';
+    try { localStorage.setItem(KEY, String(Math.round(lift))); } catch (e) {}
+  }
+  applyLift();
+
+  let dragging = false, startY = 0, startLift = 0;
+
+  handle.addEventListener('pointerdown', function (e) {
+    dragging = true;
+    startY = e.clientY;
+    startLift = lift;
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    lift = startLift + (e.clientY - startY); /* вниз — окно ниже, вверх — выше */
+    applyLift();
+    e.preventDefault();
+  });
+  function endDrag() { dragging = false; }
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('resize', applyLift);
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', applyLift);
+  }
+})();
+</script>
+
+
+<script>
+(function () {
+  'use strict';
+
   const box = document.querySelector('.search-box');
+  
   const input = document.getElementById('searchInput');
   if (!box || !input) return;
 
@@ -2664,7 +2301,7 @@ searchInput.addEventListener('keydown', e => {
     mirror.style.fontStyle = fst.fontStyle;
     mirror.scrollLeft = input.scrollLeft;
   }
-  
+
 
   let prev = '';
 
@@ -2681,7 +2318,7 @@ searchInput.addEventListener('keydown', e => {
     if (start < prev.length) {
       const kids = Array.prototype.filter.call(
         mirror.children, function (el) { return el !== caret; });
-        
+
       for (let i = start; i < kids.length; i++) {
         const r = kids[i].getBoundingClientRect();
         const ghost = document.createElement('span');
@@ -2731,7 +2368,7 @@ searchInput.addEventListener('keydown', e => {
     syncPos();
     caret.style.display = (document.activeElement === input) ? 'inline-block' : 'none';
   }
-  
+
 
   input.addEventListener('input', function () {
     paint();
