@@ -1126,7 +1126,103 @@ searchInput.addEventListener('keydown', e => {
 })();
 </script>
 
+<!-- ===== Счётчик использования вэлья-аппов ===== -->
+<script>
+(function () {
+  'use strict';
+
+  const STATS_KEY = 'veljano_app_stats_v3';
+
+  function loadStats() {
+    try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveStats(s) {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+
+  let curKey = null, openAt = 0;
+
+  function samePath(a, b) {
+    return String(a).replace(/\?.*$/, '') === String(b).replace(/\?.*$/, '');
+  }
+
+  /* общий процент использования аппа:
+     (процент времени + процент кликов + процент открытий) / 3 */
+  window.veljanoUsagePercent = function (key) {
+    const s = loadStats();
+    let totTime = 0, totClicks = 0, totOpens = 0;
+    for (const k in s) {
+      totTime += s[k].time;
+      totClicks += s[k].clicks;
+      totOpens += s[k].opens;
+    }
+    const a = s[key];
+    if (!a || !totOpens) return null;
+    const p = ((a.time / (totTime || 1)) +
+               (a.clicks / (totClicks || 1)) +
+               (a.opens / totOpens)) / 3;
+    return Math.round(p * 100);
+  };
+
+  /* для сортировки: процент или 0, если апп ещё не открывали */
+  window.veljanoUsageOrder = function (key) {
+    return window.veljanoUsagePercent(key) || 0;
+  };
+
+  /* профиль — это настройка, а не контент: его не считаем */
+  const PROFILE_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/profiligroka.html';
+
+  const origRunFile = window.runFile;
+  window.runFile = function (url) {
+    if (typeof url === 'string' && url && !samePath(url, PROFILE_URL)) {
+      /* если открыт предыдущий апп — закрываем и копим его время */
+      if (curKey) {
+        const s = loadStats();
+        if (s[curKey]) s[curKey].time += Math.min(Date.now() - openAt, 3600000);
+        saveStats(s);
+      }
+      curKey = String(url).split('/').pop().replace(/\.[^.]+$/, '');
+      openAt = Date.now();
+      const s = loadStats();
+      if (!s[curKey]) s[curKey] = { time: 0, clicks: 0, opens: 0 };
+      s[curKey].opens += 1;
+      saveStats(s);
+    }
+    return origRunFile.apply(this, arguments);
+  };
+
+  /* закрытие экрана — доливаем накопленное время */
+  new MutationObserver(function () {
+    if (!bigScreen.classList.contains('show') && curKey) {
+      const s = loadStats();
+      if (s[curKey]) s[curKey].time += Math.min(Date.now() - openAt, 3600000);
+      saveStats(s);
+      curKey = null;
+      openAt = 0;
+    }
+  }).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
+
+  /* клики внутри открытого вэлья-аппа */
+  bigScreen.addEventListener('load', function () {
+    if (!bigScreen.classList.contains('show') || !curKey) return;
+    if (!bigScreen.getAttribute('srcdoc')) return;
+    let doc;
+    try { doc = bigScreen.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.body) return;
+    const key = curKey;
+    doc.addEventListener('click', function () {
+      const s = loadStats();
+      if (!s[key]) s[key] = { time: 0, clicks: 0, opens: 0 };
+      s[key].clicks += 1;
+      saveStats(s);
+    }, true);
+  });
+})();
+</script>
+
 <!-- ===== Каталог команд: загрузка раз в час + подсказки кнопками ===== -->
+
 <style>
   .cmd-title { font-size: 1.1rem; font-weight: 800; color: #1a1a1a; }
   .cmd-hint  { font-size: .9rem; color: #888; }
@@ -1159,7 +1255,19 @@ searchInput.addEventListener('keydown', e => {
   }
   .cmd-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
   .cmd-btn:active { transform: translateY(1px); }
+
+  /* плашка процента использования справа на кнопке */
+  .cmd-btn .cmd-use {
+    float: right;
+    font-size: .78rem;
+    font-weight: 800;
+    background: rgba(255,255,255,.22);
+    padding: 3px 9px;
+    border-radius: 10px;
+    margin-left: 10px;
+  }
 </style>
+
 
 <script>
 (function () {
@@ -1250,9 +1358,20 @@ searchInput.addEventListener('keydown', e => {
 
     }
 
-    /* алфавитный порядок */
-    list.sort((a, b) => a.key.localeCompare(b.key, 'ru'));
+    /* ключ статистики аппа — имя его файла */
+    function statKeyOf(c) {
+      return String(c.path).split('/').pop().replace(/\.[^.]+$/, '');
+    }
 
+    /* сначала частоиспользуемые (по общему проценту),
+       при равном проценте — алфавитный порядок */
+    list.sort(function (a, b) {
+      const ua = window.veljanoUsageOrder ? window.veljanoUsageOrder(statKeyOf(a)) : 0;
+      const ub = window.veljanoUsageOrder ? window.veljanoUsageOrder(statKeyOf(b)) : 0;
+      if (ua !== ub) return ub - ua;
+      return a.key.localeCompare(b.key, 'ru');
+    });
+    
     /* максимум 8 кнопок */
     list = list.slice(0, MAX_BUTTONS);
 
@@ -1320,13 +1439,17 @@ searchInput.addEventListener('keydown', e => {
       });
     }
 
-    /* заполняем вэлья-аппы (как раньше) */
+    /* заполняем вэлья-аппы: название + процент использования */
     const wrap = document.getElementById('cmdButtons');
     if (wrap) {
       list.forEach(c => {
         const b = document.createElement('button');
         b.className = 'cmd-btn';
-        b.textContent = c.key;
+        const p = window.veljanoUsagePercent
+          ? window.veljanoUsagePercent(statKeyOf(c))
+          : null;
+        b.innerHTML = escapeHtml(c.key) +
+          (p === null ? '' : '<span class="cmd-use">' + p + '%</span>');
         b.addEventListener('click', function () {
           /* открываем вэлья-апп по выбранной команде */
           runFile(c.path);
@@ -1334,6 +1457,7 @@ searchInput.addEventListener('keydown', e => {
         wrap.appendChild(b);
       });
     }
+    
   }
 
   /* ---------- Экран технического перерыва ---------- */
