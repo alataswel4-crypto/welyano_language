@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Что значит «автономный»</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 15% 15%, #ff9a3c 0%, transparent 45%),
+      radial-gradient(circle at 85% 30%, #ff4d6d 0%, transparent 50%),
+      radial-gradient(circle at 50% 90%, #7b2cbf 0%, transparent 55%),
+      linear-gradient(160deg, #1a0b2e, #2d1b4e 55%, #0f0524);
+    color: #fdf3ff;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 28px 18px;
+  }
+  .card {
+    max-width: 860px;
+    width: 100%;
+    background: rgba(20, 8, 40, 0.62);
+    border: 1px solid rgba(255, 180, 220, 0.28);
+    border-radius: 24px;
+    padding: 34px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.55);
+  }
+  h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #ffb347, #ff5c8a, #b388ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .lead {
+    color: #d6c2ee;
+    font-size: 1.05rem;
+    margin-bottom: 22px;
+  }
+  .lead strong { color: #ffd28a; }
+  h2 {
+    font-size: 1.15rem;
+    margin: 26px 0 10px;
+    color: #ffc9e0;
+    letter-spacing: 0.3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 8px;
+    border-radius: 16px;
+    overflow: hidden;
+    font-size: 0.96rem;
+  }
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    vertical-align: top;
+  }
+  th {
+    background: rgba(255, 179, 71, 0.14);
+    color: #ffd28a;
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+  .emoji { font-size: 1.15rem; }
+
+  .choices {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .choice {
+    flex: 1 1 170px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 18px;
+    padding: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid transparent;
+    transition: 0.25s;
+  }
+  .choice:hover {
+    border-color: #ff5c8a;
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px rgba(255,92,138,0.22);
+  }
+  .choice img {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 9px;
+    display: block;
+  }
+  .choice span { font-size: 0.93rem; color: #f3e6ff; }
+  .choice small { display: block; color: #b9a4d6; font-size: 0.8rem; margin-top: 3px; }
+
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  button {
+    flex: 1 1 200px;
+    padding: 14px 18px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ffb347, #ff5c8a);
+    color: #24001a;
+    transition: 0.25s;
+  }
+  button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+  button.ghost {
+    background: transparent;
+    border: 1px solid rgba(255,200,230,0.4);
+    color: #fdf3ff;
+  }
+  .note {
+    margin-top: 20px;
+    font-size: 0.88rem;
+    color: #b9a4d6;
+    line-height: 1.55;
+  }
+  .quote {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-left: 3px solid #ffb347;
+    background: rgba(255,179,71,0.08);
+    border-radius: 0 12px 12px 0;
+    color: #ffe7c2;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Автономный — это какой?</h1>
+    <p class="lead">
+      <strong>Автономный</strong> (от греч. <em>autos</em> — «сам» и <em>nomos</em> — «закон») —
+      значит <strong>самостоятельный, действующий по своему закону</strong>, не зависящий
+      от внешнего управления и чужих источников питания или решений.
+    </p>
+
+    <h2>Коротко — три главных смысла</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Смысл</th>
+          <th>Что значит</th>
+          <th>Пример</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="emoji">⚙️</span> Техника</td>
+          <td>Работает сам, без подключения к сети и без постоянного вмешательства человека</td>
+          <td>Автономный генератор, автономный дрон, автономный робот-пылесос</td>
+        </tr>
+        <tr>
+          <td><span class="emoji">🏛️</span> Право и управление</td>
+          <td>Обладает самостоятельностью в принятии решений внутри общих рамок</td>
+          <td>Автономная область, автономный округ, автономия университета</td>
+        </tr>
+        <tr>
+          <td><span class="emoji">🔋</span> Энергия и связь</td>
+          <td>Имеет собственный источник питания или канал связи</td>
+          <td>Автономное энергоснабжение дома, автономный режим телефона</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Чем отличается от похожих слов</h2>
+    <table>
+      <thead>
+        <tr><th>Слово</th><th>Оттенок значения</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Автономный</td><td>Сам управляет собой, сам себя обеспечивает</td></tr>
+        <tr><td>Независимый</td><td>Не подчинён другому — чаще про людей и государства</td></tr>
+        <tr><td>Автоматический</td><td>Работает по заданной программе, но может не быть самостоятельным</td></tr>
+        <tr><td>Беспроводной</td><td>Без проводов, но питание может быть от сети</td></tr>
+      </tbody>
+    </table>
+
+    <div class="quote">
+      Простой тест: если устройство или территория может продолжить работу,
+      когда внешний «поводок» отключили, — оно автономно.
+    </div>
+
+    <h2>Выберите, о каком смысле рассказать подробнее</h2>
+    <div class="choices">
+      <div class="choice" onclick="alert('Техника: автономный робот сам строит маршрут и сам заряжается.')">
+        <img src="https://picsum.photos/id/180/300/140" alt="Техника">
+        <span>Техника</span>
+        <small>роботы, дроны, генераторы</small>
+      </div>
+      <div class="choice" onclick="alert('Право: автономный округ сам решает местные вопросы в рамках закона.')">
+        <img src="https://picsum.photos/id/1048/300/140" alt="Право">
+        <span>Право и управление</span>
+        <small>регионы, автономия</small>
+      </div>
+      <div class="choice" onclick="alert('Энергия: автономное снабжение — своя солнечная станция и аккумуляторы.')">
+        <img src="https://picsum.photos/id/1071/300/140" alt="Энергия">
+        <span>Энергия</span>
+        <small>питание и связь</small>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button onclick="alert('Автономный = самостоятельный, сам себя обеспечивает и сам решает.')">Запомнить суть</button>
+      <button class="ghost" onclick="alert('Пример: автономный дрон летит по маршруту без оператора и без провода.')">Пример</button>
+    </div>
+
+    <p class="note">
+      Нажмите на картинку-карточку выше, чтобы получить короткий пример по нужному смыслу.
+      Следующий ответ снова будет отдельным HTML-кодом с другим фоном.
+    </p>
+  </div>
+</body>
+</html>
