@@ -3,739 +3,1113 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Конструктор Вэлья-апп</title>
+<title>Veljano NÜ — конструктор окон</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef1f6;display:flex;flex-direction:column;overflow:hidden;color:#1a2233}
-button{font-family:inherit}
-.topbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#1e2740;color:#fff;flex-shrink:0;overflow-x:auto;scrollbar-width:thin}
-.topbar .tb-title{font-weight:800;font-size:15px;white-space:nowrap;margin-right:auto}
-.tbtn{border:none;border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.13);color:#fff;white-space:nowrap;transition:filter .15s}
-.tbtn:hover{filter:brightness(1.2)}
-.tbtn.acc{background:#1e88e5}
-.layout{flex:1;display:flex;flex-direction:column;min-height:0}
-/* Палитра: категории прокручиваются вбок, предметы — вверх/вниз */
-.pal{flex-shrink:0;background:#fff;border-bottom:1px solid #e3e7ee;display:flex;flex-direction:column;max-height:42vh;min-height:0;transition:max-height .25s}
-.pal.closed{max-height:44px}
-.pal-head{display:flex;align-items:center;gap:8px;padding:6px 10px 0}
-.pal-head b{font-size:13px;color:#5b6577}
-.pal-toggle{margin-left:auto;border:1px solid #dfe4ec;background:#f4f6fa;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
-.pal-cats{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;flex-shrink:0;scrollbar-width:thin}
-.cat{padding:6px 13px;border-radius:999px;border:1px solid #dfe4ec;background:#f4f6fa;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;color:#333}
-.cat.on{background:#1e2740;color:#fff;border-color:#1e2740}
-.pal-items{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:6px}
-.pitem{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px solid #e3e7ee;background:#fafbfe;cursor:pointer;font-size:11.5px;text-align:center;color:#333;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.pitem:active{background:#e8f0fe}
-.pitem .ic{font-size:20px;line-height:1}
-/* Холст */
-.canvas-wrap{flex:1;min-height:0;position:relative;display:flex;padding:10px;background:#dfe4ec;overflow:hidden}
-#canvas{flex:1;overflow-y:auto;overflow-x:hidden;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(20,30,60,.12);padding:14px;min-height:0}
-#previewWrap{flex:1;min-height:0;display:none;border-radius:14px;overflow:hidden;background:#fff}
-#previewFrame{width:100%;height:100%;border:none}
-.node{border:1px dashed transparent;border-radius:10px;position:relative}
-.node:hover{border-color:#a9c4ff}
-.node.sel{border-color:#1e88e5;box-shadow:0 0 0 2px rgba(30,136,229,.25)}
-.node.dragover{outline:2px solid #43a047;outline-offset:-2px}
-.empty-hint{color:#98a2b3;text-align:center;padding:40px 12px;font-size:14px}
-#trash{position:absolute;bottom:14px;right:14px;width:54px;height:54px;border-radius:50%;border:none;background:#e53935;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25);display:none;z-index:5;transition:transform .15s}
-#trash.hot{transform:scale(1.2);background:#b71c1c}
-/* Шторка настроек */
-#sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.22);padding:12px 14px 20px;max-height:72vh;overflow-y:auto;transform:translateY(105%);transition:.25s;z-index:40}
-#sheet.open{transform:none}
-.sheet-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.sheet-head b{font-size:15px;margin-right:auto}
-.sbtn{border:1px solid #dfe4ec;background:#f4f6fa;border-radius:10px;padding:7px 10px;font-size:13px;cursor:pointer}
-.sbtn.danger{background:#fdecea;border-color:#f5c6c0;color:#c62828}
-.fld{margin-bottom:10px}
-.fld>label{display:block;font-size:12px;color:#5b6577;margin-bottom:4px;font-weight:600}
-.fld input[type=text],.fld input[type=number],.fld textarea,.fld select{width:100%;padding:9px 10px;border:1px solid #dfe4ec;border-radius:10px;font:inherit;font-size:14px;background:#fff}
-.fld textarea{min-height:64px;resize:vertical}
-.fld input[type=color]{width:46px;height:34px;border:none;background:none;padding:0;cursor:pointer}
-.frow{display:flex;gap:10px;flex-wrap:wrap}
-.frow .fld{flex:1;min-width:130px}
-/* Модалки */
-.modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-.modal.open{display:flex}
-.mbox{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:16px;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
-.mbox h3{font-size:16px}
-.mbox .mhint{font-size:12.5px;color:#5b6577}
-#codeOut{flex:1;min-height:220px;width:100%;font-family:Consolas,'Courier New',monospace;font-size:12px;border:1px solid #dfe4ec;border-radius:10px;padding:10px;white-space:pre;overflow:auto;background:#0d1117;color:#c9d1d9}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid #cfe0f5;background:#eef5ff;color:#155a9c;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
-#aiText{width:100%;min-height:90px;padding:10px;border:1px solid #dfe4ec;border-radius:10px;font:inherit;font-size:14px;resize:vertical}
-#aiAnswer{font-size:13px;color:#1a2233;background:#eef5ff;border-radius:10px;padding:10px;display:none}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(16px);background:#1e2740;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
-#toast.show{opacity:1;transform:translateX(-50%)}
-/* ===== Компоненты вэлья-аппов (в конструкторе и в готовом коде) ===== */
-.va-btn{display:inline-block;border:none;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:#1e88e5;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.va-btn:active{transform:translateY(1px)}
-.va-inp{width:100%;padding:11px 12px;border:1px solid #d3dae5;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:#1a2233}
-.va-badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#e3f0ff;color:#155a9c;font-size:12.5px;font-weight:700}
-.va-quote{border-left:4px solid #1e88e5;padding:8px 14px;background:#f5f8fd;border-radius:8px;font-style:italic}
-.va-hero{padding:34px 18px;border-radius:16px;text-align:center;color:#fff}
-.va-acc{border:1px solid #e3e7ee;border-radius:12px;overflow:hidden}
-.va-acc-item+.va-acc-item{border-top:1px solid #e3e7ee}
-.va-acc-head{padding:12px 14px;font-weight:700;cursor:pointer;background:#f7f9fc;display:flex;justify-content:space-between;gap:8px}
-.va-acc-body{padding:0 14px;max-height:0;overflow:hidden;transition:max-height .3s}
-.va-acc-item.open .va-acc-body{max-height:300px;padding:10px 14px}
-.va-tabs-btns{display:flex;gap:4px;border-bottom:2px solid #e3e7ee}
-.va-tab-btn{padding:9px 14px;border:none;background:none;font-weight:700;font-size:14px;cursor:pointer;color:#5b6577;border-bottom:3px solid transparent;margin-bottom:-2px}
-.va-tab-btn.on{color:#1e88e5;border-bottom-color:#1e88e5}
-.va-tab-pane{display:none;padding:12px 2px}
-.va-tab-pane.on{display:block}
-.va-table{width:100%;border-collapse:collapse;font-size:14px}
-.va-table th,.va-table td{border:1px solid #e3e7ee;padding:8px 10px;text-align:left}
-.va-table th{background:#f4f6fa}
-.va-like{display:inline-flex;align-items:center;gap:8px;border:1px solid #f3c6c9;background:#fff0f1;color:#c62828;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px;cursor:pointer}
-.va-notif{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;background:#e8f5e9;border-left:4px solid #43a047;font-size:14px}
-.va-notif .nx{margin-left:auto;cursor:pointer;font-weight:700;color:#5b6577}
-.va-marquee{overflow:hidden;white-space:nowrap;background:#1e2740;color:#fff;padding:10px 0;border-radius:10px;font-weight:700}
-.va-marquee span{display:inline-block;padding-left:100%;animation:va-marq 12s linear infinite}
-.va-todo{display:flex;flex-direction:column;gap:8px}
-.va-todo li{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #e3e7ee;border-radius:10px;background:#fafbfe;cursor:pointer}
-.va-todo li.done{opacity:.55;text-decoration:line-through}
-.va-chat{border:1px solid #e3e7ee;border-radius:14px;overflow:hidden}
-.va-chat-msgs{padding:12px;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
-.va-chat-msg{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px}
-.va-chat-msg.me{align-self:flex-end;background:#1e88e5;color:#fff;border-bottom-right-radius:4px}
-.va-chat-msg.bot{align-self:flex-start;background:#f0f3f8;border-bottom-left-radius:4px}
-.va-chat-row{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e7ee}
-.va-calc{max-width:280px;border:1px solid #e3e7ee;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08)}
-.va-calc-disp{background:#1e2740;color:#fff;font-size:24px;text-align:right;padding:14px;font-family:monospace;min-height:58px}
-.va-calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e3e7ee}
-.va-calc-grid button{border:none;padding:16px 0;font-size:18px;font-weight:700;cursor:pointer;background:#fff}
-.va-calc-grid button.op{background:#eef5ff;color:#155a9c}
-.va-calc-grid button.eq{background:#1e88e5;color:#fff}
-.va-chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding:10px;border:1px solid #e3e7ee;border-radius:12px;background:#fafbfe}
-.va-chart i{flex:1;background:linear-gradient(180deg,#42a5f5,#1e88e5);border-radius:6px 6px 0 0;animation:va-bar .9s ease both}
-@keyframes va-marq{to{transform:translateX(-100%)}}
-@keyframes va-bar{from{height:0}}
-@keyframes va-spin{to{transform:rotate(360deg)}}
-@keyframes va-fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-@keyframes va-fadeDown{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
-@keyframes va-fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes va-zoom{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
-@keyframes va-bounce{0%{transform:translateY(0)}30%{transform:translateY(-14px)}55%{transform:translateY(0)}75%{transform:translateY(-6px)}100%{transform:translateY(0)}}
-@keyframes va-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-@keyframes va-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-@keyframes va-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: #14161c; color: #e8eaf0; }
+
+  /* ===== Шапка ===== */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; background: #1c1f28; border-bottom: 1px solid #2b2f3c;
+  }
+  .hbtn {
+    width: 42px; height: 42px; border: none; border-radius: 12px; cursor: pointer;
+    background: #262a36; color: #e8eaf0; font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; transition: background .15s;
+  }
+  .hbtn:hover { background: #333849; }
+  .hbtn.active { background: #3f6cff; }
+  #panelToggle { display: none; }
+  body.mode-edit #panelToggle { display: flex; }
+  .mode-buttons { display: flex; gap: 8px; }
+
+  /* ===== Редактор ===== */
+  #editorScreen {
+    position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none;
+    flex-direction: column; padding: 10px; gap: 10px;
+  }
+  body.mode-edit #editorScreen { display: flex; }
+
+  #panel2 {
+    min-height: 56px; border-radius: 14px; padding: 8px;
+    background: #1c1f28; border: 1px solid #2b2f3c;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .p2-tabs { display: flex; gap: 8px; }
+  .p2-tab {
+    padding: 8px 16px; border: none; border-radius: 10px; cursor: pointer;
+    background: #262a36; color: #9aa0b4; font-size: 13px; font-weight: 600;
+  }
+  .p2-tab.active { background: #3f6cff; color: #fff; }
+  .p2-section { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fbtn {
+    padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer;
+    background: #262a36; color: #e8eaf0; font-size: 13px;
+  }
+  .fbtn:hover { background: #333849; }
+  .fbtn.active { background: #3f6cff; color: #fff; }
+  .fcheck { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .frow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fsize { font-size: 13px; color: #9aa0b4; min-width: 28px; text-align: center; }
+  .hgroup { display: flex; gap: 4px; }
+  .hbtn2 { padding: 8px; }
+  .app-window[contenteditable="true"] { cursor: text; outline: none; }
+  .app-window h1 { font-size: 32px; margin: 6px 0; font-weight: bold; }
+  .app-window h2 { font-size: 28px; margin: 5px 0; font-weight: bold; }
+  .app-window h3 { font-size: 24px; margin: 4px 0; font-weight: bold; }
+  .app-window h4 { font-size: 20px; margin: 4px 0; font-weight: bold; }
+
+  /* Кнопка внутри окна */
+  #field1 > div.app-window { position: relative; }
+  .wb {
+    position: absolute; padding: 10px 20px; border-radius: 10px;
+    background: #3f6cff; color: #fff; font-size: 14px; cursor: pointer;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35); white-space: nowrap;
+  }
+  .wb:active { filter: brightness(1.15); }
+  .wb-sel { outline: 2px dashed #fff; outline-offset: 2px; }
+  .wb-drag { opacity: .85; z-index: 20; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+  #goInput {
+    flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid #2b2f3c; background: #262a36; color: #e8eaf0;
+    font-size: 13px; outline: none;
+  }
+  #goInput:focus { border-color: #3f6cff; }
+  
+
+  .editor-body { display: flex; flex: 1; gap: 10px; min-height: 0; }
+
+  #panel3 {  /* поле 3 — список окон */
+    width: 240px; flex-shrink: 0; border-radius: 14px; padding: 10px;
+    background: #1c1f28; border: 1px solid #2b2f3c;
+    display: none; flex-direction: column; gap: 10px; overflow-y: auto;
+  }
+  #panel3.open { display: flex; }
+  body:not(.mode-edit) #panel3 { display: none !important; }
+
+  #addWindow {
+    padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+    background: #3f6cff; color: #fff; font-size: 14px; font-weight: 600;
+  }
+  #addWindow:hover { background: #5580ff; }
+
+  #windowList { display: flex; flex-direction: column; gap: 8px; }
+  .win-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px;
+    border-radius: 10px; cursor: pointer; background: #262a36;
+    border: 2px solid transparent; user-select: none; -webkit-user-select: none;
+    touch-action: none; will-change: transform;
+    transition: border .15s, background .15s, transform .18s ease;
+  }
+  
+  .win-item:active { background: #333849; }
+  .win-item.dragging {
+    background: #46507a; z-index: 10;
+    box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 0 0 0 2px #3f6cff;
+    opacity: .85; cursor: grabbing;
+    transition: none; /* тянущаяся кнопка следует за пальцем без задержки */
+  }
+  
+  .win-item.current { border-color: #3f6cff; }
+  .win-num { font-size: 12px; color: #9aa0b4; min-width: 18px; text-align: center; }
+  .win-thumb { width: 46px; height: 34px; border-radius: 6px; flex-shrink: 0; border: 1px solid #3a3f50; }
+  .win-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  #field1 {  /* главное поле — живые окна */
+    flex: 1; min-width: 0; border-radius: 14px; overflow: hidden;
+    background: #1c1f28; border: 1px solid #2b2f3c; position: relative;
+  }
+  #field1 > div.app-window { width: 100%; height: 100%; }
+
+  /* ===== Просмотр ===== */
+  #viewScreen { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none; }
+  body.mode-view #viewScreen { display: block; }
+  #viewScreen > div.app-window { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  /* ===== Код ===== */
+  #codeScreen {
+    position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none;
+    flex-direction: column; padding: 10px; gap: 10px;
+  }
+  body.mode-code #codeScreen { display: flex; }
+  #codeArea {
+    flex: 1; resize: none; border-radius: 14px; border: 1px solid #2b2f3c;
+    background: #1c1f28; color: #d7e2ff; padding: 14px;
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.5;
+    outline: none;
+  }
+  #codeArea:focus { border-color: #3f6cff; }
+  .code-actions { display: flex; gap: 10px; }
+  .code-actions button {
+    flex: 1; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 600;
+  }
+  #copyCode { background: #262a36; color: #e8eaf0; }
+  #copyCode:hover { background: #333849; }
+  #applyCode { background: #3f6cff; color: #fff; }
+  #applyCode:hover { background: #5580ff; }
+
+  /* ===== Модальные окна ===== */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    align-items: center; justify-content: center; background: rgba(0,0,0,.55);
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: min(340px, 92vw); border-radius: 16px; padding: 20px;
+    background: #1c1f28; border: 1px solid #2b2f3c;
+    display: flex; flex-direction: column; gap: 14px; align-items: center;
+  }
+  .modal h3 { font-size: 16px; }
+  .modal button.btn {
+    width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+    background: #262a36; color: #e8eaf0; font-size: 14px; font-weight: 600;
+  }
+  .modal button.btn:hover { background: #333849; }
+  .modal button.btn.danger {
+    background: #e74c4c; color: #fff;
+  }
+  .modal button.btn.danger:hover {
+    background: #c0392b;
+  }
+
+#colorWheel { border-radius: 50%; cursor: crosshair; touch-action: none; }
+
+
+  #swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .swatch { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+  .swatch:hover { border-color: #fff; }
+  #colorHex { font-family: monospace; font-size: 14px; color: #9aa0b4; }
 </style>
 </head>
-<body>
+<body class="mode-edit">
 
-<div class="topbar">
-  <span class="tb-title">🧩 Конструктор Вэлья-апп</span>
-  <button class="tbtn acc" id="aiBtn">🤖 ИИ</button>
-  <button class="tbtn" id="previewBtn">👁 Превью</button>
-  <button class="tbtn" id="codeBtn">&lt;/&gt; Код</button>
-  <button class="tbtn" id="undoBtn">↩</button>
-  <button class="tbtn" id="themeBtn">🎨</button>
-</div>
+<header>
+  <button id="panelToggle" class="hbtn" title="Панель окон">☰</button>
+  <div class="mode-buttons">
+    <button class="hbtn" data-mode="view" title="Просмотр">👁</button>
+    <button class="hbtn" data-mode="edit" title="Редактор">✏️</button>
+    <button class="hbtn" data-mode="code" title="Конвертировать в код">&lt;/&gt;</button>
+  </div>
+</header>
 
-<div class="layout">
-  <div class="pal" id="pal">
-    <div class="pal-head">
-      <b>Предметы — нажми или перетащи на холст</b>
-      <button class="pal-toggle" id="palToggle">▾</button>
+<!-- РЕЖИМ ПРОСМОТРА -->
+<div id="viewScreen"></div>
+
+<!-- РЕДАКТОР -->
+<div id="editorScreen">
+  <div id="panel2">
+    <div class="p2-tabs">
+      <button class="p2-tab active" data-tab="insert">Вставка</button>
+      <button class="p2-tab" data-tab="func">Функция</button>
     </div>
-    <div class="pal-cats" id="palCats"></div>
-    <div class="pal-items" id="palItems"></div>
-  </div>
-  <div class="canvas-wrap">
-    <div id="canvas"></div>
-    <div id="previewWrap"><iframe id="previewFrame"></iframe></div>
-    <button id="trash" title="Перетащи сюда, чтобы удалить">🗑</button>
-  </div>
-</div>
-
-<!-- Шторка настроек предмета -->
-<div id="sheet">
-  <div class="sheet-head">
-    <b id="sheetTitle">Настройки</b>
-    <button class="sbtn" id="upBtn">↑</button>
-    <button class="sbtn" id="downBtn">↓</button>
-    <button class="sbtn" id="copyBtn">Копия</button>
-    <button class="sbtn danger" id="delBtn">Удалить</button>
-    <button class="sbtn" id="closeSheet">✕</button>
-  </div>
-  <div id="sheetBody"></div>
-</div>
-
-<!-- Модалка ИИ -->
-<div class="modal" id="aiModal">
-  <div class="mbox">
-    <h3>🤖 ИИ-конструктор</h3>
-    <div class="mhint">Опиши вэлья-апп своими словами — ИИ соберёт макет на холсте. Работает офлайн, прямо в этом окне.</div>
-    <textarea id="aiText" placeholder="Например: сайт кофейни с меню, отзывами и кнопкой заказать"></textarea>
-    <div class="chips">
-      <button class="chip">Лендинг кофейни с отзывами</button>
-      <button class="chip">Список задач с тёмной темой</button>
-      <button class="chip">Чат поддержки</button>
-      <button class="chip">Анкета регистрации</button>
-      <button class="chip">Калькулятор</button>
-      <button class="chip">Портфолио с фото и тарифами</button>
+    <div class="p2-section" id="p2Insert">
+      <button class="fbtn" id="insButton">🔘 Кнопка</button>
     </div>
-    <div id="aiAnswer"></div>
-    <div style="display:flex;gap:8px">
-      <button class="sbtn" id="aiClose" style="flex:1">Отмена</button>
-      <button class="tbtn acc" id="aiGo" style="flex:2">✨ Создать приложение</button>
+    <div class="p2-section" id="p2Func" style="display:none;">
+      <button class="fbtn" id="fnColor">Цвет</button>
+      <label class="fcheck"><input type="checkbox" id="fnText"> Текст</label>
+      <div class="frow" id="textTools" style="display:none;">
+        <button class="fbtn" id="fnBold" title="Полужирный"><b>Ж</b></button>
+        <button class="fbtn" id="fnItalic" title="Курсив"><i>К</i></button>
+        <button class="fbtn" id="fnSizeDown">A−</button>
+        <button class="fbtn" id="fnSizeUp">A+</button>
+        <span class="fsize" id="fnSizeVal">16</span>
+        <div class="hgroup">
+          <button class="fbtn hbtn2" data-h="1">H1</button>
+          <button class="fbtn hbtn2" data-h="2">H2</button>
+          <button class="fbtn hbtn2" data-h="3">H3</button>
+          <button class="fbtn hbtn2" data-h="4">H4</button>
+          <button class="fbtn hbtn2" data-h="0">Обычн</button>
+        </div>
+      </div>
+      <!-- Инструменты выделенной кнопки окна -->
+      <div class="frow" id="btnTools" style="display:none;">
+        <button class="fbtn" id="btnGo">Перейти</button>
+        <span class="fsize" id="btnGoVal"></span>
+      </div>
+      <div class="frow" id="goField" style="display:none;">
+        <input type="text" id="goInput" placeholder="Ссылка https://… или имя окна">
+        <button class="fbtn" id="goOk">ОК</button>
+      </div>
     </div>
   </div>
-</div>
-
-<!-- Модалка кода -->
-<div class="modal" id="codeModal">
-  <div class="mbox" style="min-height:70vh">
-    <h3>Код твоего вэлья-аппа</h3>
-    <textarea id="codeOut" readonly></textarea>
-    <div style="display:flex;gap:8px">
-      <button class="sbtn" id="codeClose" style="flex:1">Закрыть</button>
-      <button class="sbtn" id="codeCopy" style="flex:1">📋 Скопировать</button>
-      <button class="tbtn acc" id="codeDl" style="flex:1">💾 Скачать .html</button>
+  
+  <div class="editor-body">
+    <!-- Поле 3 теперь скрыто по умолчанию -->
+    <div id="panel3">
+      <button id="addWindow">+ Добавить окно</button>
+      <div id="windowList"></div>
     </div>
+    <div id="field1"></div>
   </div>
 </div>
 
-<!-- Модалка темы -->
-<div class="modal" id="themeModal">
-  <div class="mbox" style="max-width:420px">
-    <h3>🎨 Тема приложения</h3>
-    <div class="fld"><label>Название вэлья-аппа</label><input type="text" id="thTitle"></div>
-    <div class="frow">
-      <div class="fld"><label>Акцентный цвет</label><input type="color" id="thAccent" value="#1e88e5"></div>
-      <div class="fld"><label>Тёмная тема</label><select id="thDark"><option value="0">Светлая</option><option value="1">Тёмная</option></select></div>
-    </div>
-    <button class="tbtn acc" id="thOk">Готово</button>
+<!-- РЕЖИМ КОДА -->
+<div id="codeScreen">
+  <textarea id="codeArea" spellcheck="false"></textarea>
+  <div class="code-actions">
+    <button id="copyCode">Копировать</button>
+    <button id="applyCode">Применить</button>
   </div>
 </div>
 
-<div id="toast"></div>
+<!-- Настройки окна (по зажатию) -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3 id="settingsTitle">Окно</h3>
+    <button class="btn" id="btnColor">Цвет</button>
+    <!-- Кнопка Удалить -->
+    <button class="btn danger" id="btnDelete">Удалить окно</button>
+    <button class="btn" id="settingsClose">Закрыть</button>
+  </div>
+</div>
+
+<!-- Выбор цвета -->
+<div class="modal-bg" id="colorModal">
+  <div class="modal">
+    <h3>Выбор цвета</h3>
+    <canvas id="colorWheel" width="280" height="280"></canvas>
+    <div id="swatches"></div>
+    <div id="colorHex">#ff9d2e</div>
+    <button class="btn" id="colorDone">Готово</button>
+  </div>
+</div>
 
 <script>
-/* ================= ДАННЫЕ ================= */
-const ANIMS = {none:'Без анимации',fadeUp:'Снизу вверх',fadeDown:'Сверху вниз',fadeIn:'Появление',zoom:'Приближение',bounce:'Подпрыгивание',pulse:'Пульсация (∞)',float:'Парение (∞)',shake:'Дрожание (∞)'};
-const CATS = [['struct','Структура'],['text','Текст'],['ui','Кнопки и поля'],['media','Медиа'],['smart','Умное']];
-
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function cs(p){let s='';if(p.color)s+='color:'+p.color+';';if(p.bg)s+='background:'+p.bg+';';if(p.pad!=null&&p.pad!=='')s+='padding:'+p.pad+'px;';if(p.radius)s+='border-radius:'+p.radius+'px;';if(p.shadow)s+='box-shadow:0 4px 18px rgba(0,0,0,.14);';return s}
-function tx(p){let s=cs(p);if(p.size)s+='font-size:'+p.size+'px;';if(p.align)s+='text-align:'+p.align+';';return s}
-function an(p){if(!p.anim||p.anim==='none')return '';const inf=(p.anim==='pulse'||p.anim==='float'||p.anim==='shake');return 'animation:va-'+p.anim+' '+(p.dur||0.6)+'s ease '+(inf?'infinite':'both')+';'}
-function lines(s){return String(s||'').split('\n').map(x=>x.trim()).filter(Boolean)}
-function grad(c1,c2){const a=c1||'var(--acc)';const b=c2||'#1565c0';return 'linear-gradient(135deg,'+a+','+b+')'}
-
-/* r = рендер (p — свойства, k — html детей). mode: 'edit'|'app' */
-const ITEMS = {
-/* ---------- Структура ---------- */
-section:{n:'Секция',c:'struct',i:'🧱',d:{bg:'',pad:20},f:[['bg','Фон секции','color'],['pad','Отступ (px)','r20']],
- r:(p,k)=>'<section style="'+cs(p)+';border-radius:14px">'+k+'</section>'},
-container:{n:'Контейнер',c:'struct',i:'📦',d:{bg:'',pad:12},f:[['bg','Фон','color'],['pad','Отступ (px)','r20']],
- r:(p,k)=>'<div style="'+cs(p)+'">'+k+'</div>'},
-card:{n:'Карточка',c:'struct',i:'🃏',d:{bg:'#ffffff',pad:18,radius:16,shadow:1},f:[['bg','Фон','color'],['pad','Отступ (px)','r24'],['radius','Скругление','r24'],['shadow','Тень','chk']],
- r:(p,k)=>'<div style="'+cs(p)+'">'+k+'</div>'},
-hero:{n:'Hero-блок',c:'struct',i:'🌄',d:{c1:'',c2:'',pad:34},f:[['c1','Цвет 1 (пусто = тема)','color'],['c2','Цвет 2','color'],['pad','Отступ','r48']],
- r:(p,k)=>'<div style="background:'+grad(p.c1,p.c2)+';color:#fff;padding:'+(p.pad||34)+'px;border-radius:16px;text-align:center">'+k+'</div>'},
-grid2:{n:'Сетка 2',c:'struct',i:'▦',d:{},f:[],
- r:(p,k)=>'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">'+k+'</div>'},
-grid3:{n:'Сетка 3',c:'struct',i:'▥',d:{},f:[],
- r:(p,k)=>'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+k+'</div>'},
-header:{n:'Шапка',c:'struct',i:'🧭',d:{},f:[['bg','Фон','color']],
- r:(p,k)=>'<header style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:'+(p.bg||'var(--acc)')+';color:#fff;padding:14px 16px;border-radius:12px">'+k+'</header>'},
-footer:{n:'Подвал',c:'struct',i:'🔻',d:{},f:[],
- r:(p,k)=>'<footer style="background:#232a35;color:#c8ceda;padding:18px;border-radius:12px;text-align:center;font-size:13.5px">'+k+'</footer>'},
-divider:{n:'Разделитель',c:'struct',i:'➖',d:{},f:[],
- r:()=>'<hr style="border:none;border-top:2px solid #e3e7ee;margin:10px 0">'},
-spacer:{n:'Отступ',c:'struct',i:'↕',d:{h:24},f:[['h','Высота (px)','r60']],
- r:(p)=>'<div style="height:'+(p.h||24)+'px"></div>'},
-
-/* ---------- Текст ---------- */
-h1:{n:'Заголовок 1',c:'text',i:'🅰',d:{text:'Большой заголовок',size:30},f:[['text','Текст','txt']],
- r:(p)=>'<h1 style="'+tx(p)+';margin:4px 0">'+esc(p.text)+'</h1>'},
-h2:{n:'Заголовок 2',c:'text',i:'🅱',d:{text:'Заголовок раздела',size:24},f:[['text','Текст','txt']],
- r:(p)=>'<h2 style="'+tx(p)+';margin:4px 0">'+esc(p.text)+'</h2>'},
-h3:{n:'Заголовок 3',c:'text',i:'🆒',d:{text:'Подзаголовок',size:19},f:[['text','Текст','txt']],
- r:(p)=>'<h3 style="'+tx(p)+';margin:3px 0">'+esc(p.text)+'</h3>'},
-p:{n:'Абзац',c:'text',i:'📄',d:{text:'Это абзац текста. Напиши здесь что угодно — двойной клик редактирует прямо на холсте.'},f:[['text','Текст','ta']],
- r:(p)=>'<p style="'+tx(p)+';line-height:1.6">'+esc(p.text)+'</p>'},
-quote:{n:'Цитата',c:'text',i:'❝',d:{text:'Кофе — главный напиток утра.',author:'Анонимный бариста'},f:[['text','Текст','ta'],['author','Автор','txt']],
- r:(p)=>'<blockquote class="va-quote" style="'+tx(p)+'"><div>'+esc(p.text)+'</div>'+(p.author?'<div style="font-size:13px;opacity:.7;margin-top:4px">— '+esc(p.author)+'</div>':'')+'</blockquote>'},
-list:{n:'Список',c:'text',i:'📋',d:{items:'Пункт 1\nПункт 2\nПункт 3'},f:[['items','Пункты (каждый с новой строки)','ta']],
- r:(p)=>'<ul style="'+tx(p)+';padding-left:20px">'+lines(p.items).map(x=>'<li style="margin:4px 0">'+esc(x)+'</li>').join('')+'</ul>'},
-badge:{n:'Бейдж',c:'text',i:'🏷',d:{text:'Новинка'},f:[['text','Текст','txt']],
- r:(p)=>'<div style="margin:4px 0"><span class="va-badge" style="'+(p.color?'color:'+p.color+';':'')+(p.bg?'background:'+p.bg+';':'')+'">'+esc(p.text)+'</span></div>'},
-link:{n:'Ссылка',c:'text',i:'🔗',d:{text:'Перейти',href:'#'},f:[['text','Текст','txt'],['href','Ссылка (URL)','txt']],
- r:(p)=>'<div style="margin:4px 0"><a href="'+esc(p.href||'#')+'" style="color:var(--acc);font-weight:700;text-decoration:none">'+esc(p.text)+'</a></div>'},
-
-/* ---------- Кнопки и поля ---------- */
-button:{n:'Кнопка',c:'ui',i:'🔘',d:{text:'Нажми меня',href:'',full:0},f:[['text','Надпись','txt'],['href','Ссылка (URL, можно пусто)','txt'],['full','На всю ширину','chk']],
- r:(p)=>{const open=p.href?'<a href="'+esc(p.href)+'" style="text-decoration:none">':'<a href="#" onclick="return false" style="text-decoration:none">';return '<div style="margin:6px 0;text-align:'+(p.align||'center')+'">'+open+'<button class="va-btn" style="'+(p.bg?'background:'+p.bg+';':'')+(p.color?'color:'+p.color+';':'')+(p.full?'width:100%;':'')+'">'+esc(p.text)+'</button></a></div>'}},
-btnGhost:{n:'Кнопка-контур',c:'ui',i:'⭕',d:{text:'Подробнее'},f:[['text','Надпись','txt'],['href','Ссылка','txt']],
- r:(p)=>'<div style="margin:6px 0;text-align:center"><a href="'+esc(p.href||'#')+'" style="text-decoration:none"><button style="border:2px solid var(--acc);background:transparent;color:var(--acc);border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer">'+esc(p.text)+'</button></a></div>'},
-input:{n:'Поле ввода',c:'ui',i:'⌨',d:{ph:'Ваше имя'},f:[['ph','Подсказка внутри','txt']],
- r:(p)=>'<div style="margin:6px 0"><input class="va-inp" placeholder="'+esc(p.ph)+'"></div>'},
-textarea:{n:'Большое поле',c:'ui',i:'📝',d:{ph:'Сообщение…'},f:[['ph','Подсказка','txt']],
- r:(p)=>'<div style="margin:6px 0"><textarea class="va-inp" rows="3" placeholder="'+esc(p.ph)+'"></textarea></div>'},
-checkbox:{n:'Галочка',c:'ui',i:'☑',d:{text:'Согласен с условиями'},f:[['text','Текст','txt']],
- r:(p)=>'<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14.5px"><input type="checkbox" style="width:18px;height:18px"> '+esc(p.text)+'</label>'},
-slider:{n:'Ползунок',c:'ui',i:'🎚',d:{min:0,max:100,val:50},f:[['min','Минимум','num'],['max','Максимум','num'],['val','Нач. значение','num']],
- r:(p)=>'<div style="margin:8px 0"><input type="range" min="'+(p.min||0)+'" max="'+(p.max||100)+'" value="'+(p.val||50)+'" style="width:100%"></div>'},
-toggle:{n:'Переключатель',c:'ui',i:'🔀',d:{text:'Уведомления'},f:[['text','Текст','txt']],
- r:(p)=>'<label style="display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14.5px"><input type="checkbox" class="va-sw"> '+esc(p.text)+'</label>'},
-select:{n:'Выпадающий список',c:'ui',i:'🔽',d:{options:'Вариант 1, Вариант 2, Вариант 3'},f:[['options','Варианты через запятую','txt']],
- r:(p)=>'<div style="margin:6px 0"><select class="va-inp">'+String(p.options||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div>'},
-search:{n:'Поиск',c:'ui',i:'🔍',d:{ph:'Что найти?'},f:[['ph','Подсказка','txt']],
- r:(p)=>'<div class="va-inp" style="display:flex;align-items:center;gap:8px;margin:6px 0">🔍 <input style="flex:1;border:none;outline:none;font:inherit;font-size:15px;background:none" placeholder="'+esc(p.ph)+'"></div>'},
-
-/* ---------- Медиа ---------- */
-image:{n:'Картинка',c:'media',i:'🖼',d:{src:'',w:100},f:[['src','Ссылка на фото','txt+file'],['w','Ширина (%)','r100']],
- r:(p)=>p.src?'<img src="'+esc(p.src)+'" style="width:'+(p.w||100)+'%;border-radius:12px;display:block;margin:8px auto">':'<div style="width:100%;height:120px;border-radius:12px;background:linear-gradient(135deg,#c8d6f0,#8fb3f0);display:flex;align-items:center;justify-content:center;font-size:34px">🖼</div><div style="text-align:center;font-size:11.5px;color:#98a2b3;margin-top:2px">вставь ссылку или загрузи файл</div>'},
-avatar:{n:'Аватар',c:'media',i:'👤',d:{src:'',nm:'Имя'},f:[['src','Ссылка на фото','txt+file'],['nm','Имя','txt']],
- r:(p)=>'<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:56px;height:56px;border-radius:50%;overflow:hidden;background:#dfe7f5;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px">'+(p.src?'<img src="'+esc(p.src)+'" style="width:100%;height:100%;object-fit:cover">':'👤')+'</div><b>'+esc(p.nm||'')+'</b></div>'},
-video:{n:'Видео',c:'media',i:'🎬',d:{src:''},f:[['src','Ссылка (YouTube или mp4)','txt']],
- r:(p)=>{if(!p.src)return '<div style="width:100%;height:130px;border-radius:12px;background:#202736;display:flex;align-items:center;justify-content:center;color:#8892a6;font-size:30px">🎬</div>';const yt=/youtu\.be\/([\w-]+)|youtube\.com\/watch\?v=([\w-]+)/.exec(p.src);const id=yt?(yt[1]||yt[2]):null;return id?'<div style="margin:8px 0"><iframe src="https://www.youtube.com/embed/'+id+'" style="width:100%;aspect-ratio:16/9;border:none;border-radius:12px" allowfullscreen></iframe></div>':'<div style="margin:8px 0"><video src="'+esc(p.src)+'" controls style="width:100%;border-radius:12px"></video></div>'}},
-progress:{n:'Прогресс',c:'media',i:'📊',d:{val:60},f:[['val','Заполнено (%)','r100']],
- r:(p)=>{const v=Math.max(0,Math.min(100,+p.val||0));return '<div style="margin:8px 0"><div style="height:12px;background:#e8ecf3;border-radius:999px;overflow:hidden"><div class="va-fill" data-v="'+v+'" style="height:100%;width:'+v+'%;background:var(--acc);border-radius:999px"></div></div></div>'}},
-spinner:{n:'Загрузка',c:'media',i:'⏳',d:{},f:[],
- r:()=>'<div style="display:flex;justify-content:center;padding:12px"><div style="width:34px;height:34px;border:4px solid #dfe7f5;border-top-color:var(--acc);border-radius:50%;animation:va-spin 1s linear infinite"></div></div>'},
-emoji:{n:'Эмодзи',c:'media',i:'😎',d:{e:'🚀',size:64},f:[['e','Эмодзи','txt'],['size','Размер (px)','r120']],
- r:(p)=>'<div style="text-align:center;font-size:'+(p.size||64)+'px;padding:6px">'+esc(p.e)+'</div>'},
-
-/* ---------- Умное ---------- */
-notif:{n:'Уведомление',c:'smart',i:'🔔',d:{icon:'✅',text:'Готово! Всё получилось.'},f:[['icon','Иконка','txt'],['text','Текст','ta']],
- r:(p)=>'<div class="va-notif"><span style="font-size:20px">'+esc(p.icon)+'</span><span>'+esc(p.text)+'</span><span class="nx">✕</span></div>'},
-accordion:{n:'Аккордеон',c:'smart',i:'accordion',d:{items:'Что такое вэлья-апп?|Это приложение внутри Вэльяно.\nКак собрать своё?|Перетащи предметы на холст.'},f:[['items','Пары «Вопрос | Ответ» — каждый с новой строки','ta']],
- r:(p)=>'<div class="va-acc">'+lines(p.items).map(x=>{const a=x.split('|');return '<div class="va-acc-item"><div class="va-acc-head"><span>'+esc(a[0]||'')+'</span><span>▾</span></div><div class="va-acc-body">'+esc((a[1]||'').trim())+'</div></div>'}).join('')+'</div>'},
-tabs:{n:'Вкладки',c:'smart',i:'🗂',d:{items:'Главная|Контент первой вкладки.\nО нас|Контент второй вкладки.'},f:[['items','Пары «Вкладка | Текст» — каждый с новой строки','ta']],
- r:(p)=>{const its=lines(p.items);return '<div class="va-tabs" data-tabs><div class="va-tabs-btns">'+its.map((x,i)=>'<button class="va-tab-btn'+(i?'':' on')+'" data-i="'+i+'">'+esc(x.split('|')[0])+'</button>').join('')+'</div>'+its.map((x,i)=>'<div class="va-tab-pane'+(i?'':' on')+'">'+esc(x.split('|')[1]||'')+'</div>').join('')+'</div>'}},
-table:{n:'Таблица',c:'smart',i:'🧾',d:{rows:'Имя; Возраст\nАня; 25\nБорис; 30'},f:[['rows','Строки: ячейки через ; (первая — шапка)','ta']],
- r:(p)=>{const rs=lines(p.rows).map(x=>x.split(';').map(y=>y.trim()));if(!rs.length)return '<div style="color:#98a2b3;font-size:12px">заполни строки в настройках</div>';const h=rs[0];return '<table class="va-table"><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rs.slice(1).map(r2=>'<tr>'+h.map((_,i)=>'<td>'+esc(r2[i]||'')+'</td>').join('')+'</tr>').join('')+'</table>'}},
-like:{n:'Лайк',c:'smart',i:'❤️',d:{cnt:0},f:[['cnt','Начальное число','num']],
- r:(p)=>'<div style="margin:8px 0;text-align:center"><button class="va-like"><span>❤️</span> <span class="lc">'+(+p.cnt||0)+'</span></button></div>'},
-counter:{n:'Счётчик чисел',c:'smart',i:'🔢',d:{num:1000,suf:''},f:[['num','Число','num'],['suf','Приписка (например +)','txt']],
- r:(p)=>'<div style="text-align:center;margin:8px 0"><div class="va-count" data-n="'+(+p.num||0)+'" style="font-size:38px;font-weight:800;color:var(--acc)">0</div><div style="font-size:13px;color:#5b6577">'+esc(p.suf)+'</div></div>'},
-typing:{n:'Печатающийся текст',c:'smart',i:'⌨️',d:{text:'Привет! Я печатающийся текст.'},f:[['text','Текст','ta']],
- r:(p)=>'<p class="va-type" data-t="'+esc(p.text)+'" style="'+tx(p)+';min-height:1.4em;font-family:monospace"></p>'},
-marquee:{n:'Бегущая строка',c:'smart',i:'📰',d:{text:'🔥 Скидки только сегодня — успей!'},f:[['text','Текст','txt']],
- r:(p)=>'<div class="va-marquee"><span>'+esc(p.text)+'</span></div>'},
-floating:{n:'Летающие эмодзи',c:'smart',i:'🎈',d:{text:'🎈 🎉 ✨ ⭐'},f:[['text','Эмодзи через пробел','txt']],
- r:(p)=>'<div style="display:flex;justify-content:center;gap:14px;padding:10px">'+String(p.text||'').split(/\s+/).filter(Boolean).map(x=>'<span style="font-size:30px;animation:va-float 2.4s ease-in-out infinite;display:inline-block">'+esc(x)+'</span>').join('')+'</div>'},
-timer:{n:'Таймер',c:'smart',i:'⏱',d:{sec:60},f:[['sec','Секунды','num']],
- r:(p)=>'<div class="va-timer" data-s="'+(+p.sec||60)+'" style="text-align:center;margin:8px 0"><div style="font-size:40px;font-weight:800;font-family:monospace;color:var(--acc)">'+fmtT(+p.sec||60)+'</div><button class="va-btn va-timer-go" style="margin-top:6px">Старт</button></div>'},
-form:{n:'Форма',c:'smart',i:'📨',d:{fields:'Имя; text\nПочта; email\nСообщение; textarea',text:'Отправить'},f:[['fields','Поля: «Подпись; тип» (text, email, tel, number, textarea)','ta'],['text','Надпись кнопки','txt']],
- r:(p)=>'<form class="va-form" onsubmit="return false" style="display:flex;flex-direction:column;gap:10px">'+lines(p.fields).map(x=>{const a=x.split(';');const lbl=esc((a[0]||'').trim());const tp=(a[1]||'text').trim();return tp==='textarea'?'<label style="font-size:13.5px;font-weight:600">'+lbl+'<textarea class="va-inp" rows="3" style="margin-top:4px"></textarea></label>':'<label style="font-size:13.5px;font-weight:600">'+lbl+'<input class="va-inp" type="'+esc(tp)+'" style="margin-top:4px"></label>'}).join('')+'<button class="va-btn" type="submit">'+esc(p.text)+'</button><div class="va-toast-ok" style="display:none" ><div class="va-notif"><span>✅</span><span>Отправлено! Спасибо.</span></div></div></form>'},
-gallery:{n:'Галерея',c:'smart',i:'🖼️',d:{urls:''},f:[['urls','Ссылки на фото — по одной в строке (или загрузи файлами)','ta+file']],
- r:(p)=>{const u=lines(p.urls);if(!u.length)return '<div style="border:2px dashed #c9d4e6;border-radius:12px;padding:26px;text-align:center;color:#98a2b3;font-size:13px">🖼 добавь фото в настройках</div>';return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+u.map(x=>'<img src="'+esc(x)+'" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">').join('')+'</div>'}},
-clock:{n:'Живые часы',c:'smart',i:'🕐',d:{},f:[],
- r:()=>'<div class="va-clock" style="text-align:center;font-size:40px;font-weight:800;font-family:monospace;color:var(--acc);padding:8px">--:--:--</div>'},
-todo:{n:'Список задач',c:'smart',i:'✅',d:{items:'Купить молоко\nПозвонить маме'},f:[['items','Задачи (каждая с новой строки)','ta']],
- r:(p)=>'<div class="va-todo" data-todo><ul style="display:flex;flex-direction:column;gap:8px">'+lines(p.items).map(x=>'<li>◻ '+esc(x)+'</li>').join('')+'</ul><div style="display:flex;gap:8px"><input class="va-inp va-todo-in" placeholder="Новая задача…"><button class="va-btn va-todo-add">+</button></div></div>'},
-calc:{n:'Калькулятор',c:'smart',i:'🧮',d:{},f:[],
- r:()=>'<div class="va-calc"><div class="va-calc-disp">0</div><div class="va-calc-grid">'+['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','⌫','+'].map(x=>'<button class="'+('÷×−+'.includes(x)?'op':(x==='C'?'op':''))+'" data-k="'+x+'">'+x+'</button>').join('')+'<button class="eq" data-k="=" style="grid-column:span 4">=</button></div></div>'},
-profile:{n:'Профиль',c:'smart',i:'🪪',d:{nm:'Ваше Имя',role:'Вэлья-разработчик',src:''},f:[['nm','Имя','txt'],['role','Кто ты','txt'],['src','Фото (ссылка или файл)','txt+file']],
- r:(p)=>'<div class="card" style="background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.14);padding:20px;text-align:center">'+(p.src?'<img src="'+esc(p.src)+'" style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin:0 auto 10px">':'<div style="width:84px;height:84px;border-radius:50%;background:#dfe7f5;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 10px">👤</div>')+'<div style="font-size:19px;font-weight:800">'+esc(p.nm)+'</div><div style="font-size:13.5px;color:#5b6577">'+esc(p.role)+'</div></div>'},
-pricing:{n:'Тариф',c:'smart',i:'💳',d:{ttl:'Про',price:'290 ₽',feats:'Всё включено\nБез рекламы\nПоддержка',text:'Выбрать'},f:[['ttl','Название','txt'],['price','Цена','txt'],['feats','Что входит (каждое с новой строки)','ta'],['text','Надпись кнопки','txt']],
- r:(p)=>'<div style="background:#fff;border:2px solid var(--acc);border-radius:16px;padding:18px;text-align:center"><div class="va-badge">'+esc(p.ttl)+'</div><div style="font-size:32px;font-weight:800;margin:8px 0">'+esc(p.price)+'</div><ul style="padding-left:20px;font-size:13.5px;text-align:left">'+lines(p.feats).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button class="va-btn" style="margin-top:10px;width:100%">'+esc(p.text)+'</button></div>'},
-stat:{n:'Статистика',c:'smart',i:'📈',d:{num:'1 250',lbl:'Пользователей'},f:[['num','Число','txt'],['lbl','Подпись','txt']],
- r:(p)=>'<div style="text-align:center;background:#f5f8fd;border-radius:14px;padding:16px"><div style="font-size:30px;font-weight:800;color:var(--acc)">'+esc(p.num)+'</div><div style="font-size:13px;color:#5b6577">'+esc(p.lbl)+'</div></div>'},
-weather:{n:'Погода',c:'smart',i:'⛅',d:{city:'Москва',tmp:'+7',ic:'⛅'},f:[['city','Город','txt'],['tmp','Температура','txt'],['ic','Иконка','txt']],
- r:(p)=>'<div style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#4a90d9,#1e88e5);color:#fff;border-radius:16px;padding:16px"><div style="font-size:42px">'+esc(p.ic)+'</div><div><div style="font-size:26px;font-weight:800">'+esc(p.tmp)+'°</div><div style="font-size:13.5px;opacity:.9">'+esc(p.city)+'</div></div></div>'},
-chart:{n:'График',c:'smart',i:'📊',d:{vals:'40; 65; 30; 80; 55'},f:[['vals','Значения через ;','txt']],
- r:(p)=>{const v=String(p.vals||'').split(';').map(x=>+x.trim()).filter(x=>!isNaN(x));const mx=Math.max.apply(null,v.concat([1]));return '<div class="va-chart">'+v.map(x=>'<i style="height:'+Math.round(x/mx*100)+'%" title="'+x+'"></i>').join('')+'</div>'}}
-};
-
-function fmtT(s){s=Math.max(0,Math.round(s));const m=Math.floor(s/60),ss=s%60;return m+':'+String(ss).padStart(2,'0')}
-
 /* ================= СОСТОЯНИЕ ================= */
-let model=[], nextId=1, selId=null, history=[], curCat='struct', preview=false;
-let theme={title:'Мой вэлья-апп',accent:'#1e88e5',dark:false};
+function newWindowDefaults() {
+  return { html: '', textMode: false, textSize: 16, btns: [] };
+}
+let windows = [{ id: 1, name: 'Окно1', color: '#ff9d2e', ...newWindowDefaults() }];
 
-function store(k,v){try{return k?localStorage.setItem(k,v):(null)}catch(e){return null}}
-function sget(k){try{return localStorage.getItem(k)}catch(e){return null}}
+let current = 0;
+let mode = 'edit';
 
-function node(type,p,ch){return {id:'n'+(nextId++),type:type,p:Object.assign({},ITEMS[type].d,p||{}),ch:ch||[]}}
-function findNode(id,st2){st2=st2||model;for(const n of st2){if(n.id===id)return {n:n,arr:st2};if(n.ch){const r=findNode(id,n.ch);if(r)return r}}return null}
-function pushH(){history.push(JSON.stringify({model:model,nextId:nextId,theme:theme}));if(history.length>60)history.shift()}
-function undo(){if(!history.length){toast('Отменять уже нечего');return}const s=JSON.parse(history.pop());model=s.model;nextId=s.nextId;theme=s.theme;selId=null;renderAll()}
-function isDesc(id,anc){const f=findNode(anc);if(!f)return false;return !!findNode(id,f.n.ch)}
+try {
+  const s = JSON.parse(localStorage.getItem('vn_state') || 'null');
+  if (s && Array.isArray(s.windows) && s.windows.length) {
+    windows = s.windows;
+    current = s.current || 0;
+    windows.forEach(w => {
+      if (w.text && !w.html) w.html = escapeHtml(w.text); // перенос старых сохранений
+      w.html = w.html || ''; w.textMode = !!w.textMode; w.textSize = w.textSize || 16;
+      w.btns = Array.isArray(w.btns) ? w.btns : [];
+      delete w.text; delete w.bold; delete w.italic; delete w.heading;
+    });
+    
+  }
+} catch (e) {}
 
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
-
-/* ================= РЕНДЕР ХОЛСТА ================= */
-function nodeHtml(nd,mode){
- const it=ITEMS[nd.type];
- const kids=nd.ch.map(c=>nodeHtml(c,mode)).join('');
- let inner=it.r(nd.p,kids,nd.type);
- if(mode==='edit'){
-   if(nd.ch&&['section','container','card','hero','grid2','grid3','header','footer'].includes(nd.type)&&!nd.ch.length)
-     inner+='<div class="empty-hint">↔ перетащи предметы внутрь</div>';
-   const draggable=mode==='edit'?' draggable="true" data-drag="1"':'';
-   return '<div class="node'+(nd.id===selId?' sel':'')+'" data-id="'+nd.id+'"'+draggable+' style="'+an(nd.p)+(nd.p.opacity!=null&&nd.p.opacity<1?'opacity:'+nd.p.opacity+';':'')+'">'+inner+'</div>';
- }
- return '<div style="'+an(nd.p)+(nd.p.opacity!=null&&nd.p.opacity<1?'opacity:'+nd.p.opacity+';':'')+'">'+inner+'</div>';
+function save() {
+  try { localStorage.setItem('vn_state', JSON.stringify({ windows, current })); } catch (e) {}
 }
 
-function renderCanvas(){
- const c=document.getElementById('canvas');
- c.style.setProperty('--acc',theme.accent);
- c.style.background=theme.dark?'#12141a':'#fff';
- if(preview){
-   document.getElementById('previewWrap').style.display='flex';
-   c.style.display='none';
-   document.getElementById('previewFrame').srcdoc=genHtml(true);
-   return;
- }
- document.getElementById('previewWrap').style.display='none';
- c.style.display='block';
- c.innerHTML=model.length?model.map(n=>nodeHtml(n,'edit')).join(''):'<div class="empty-hint">🖱 Перетащи предмет сюда<br>или просто нажми на него в палитре</div>';
- document.getElementById('trash').style.display='none';
+/* ================= РЕЖИМЫ ================= */
+const modeBtns = document.querySelectorAll('.mode-buttons .hbtn');
+let viewCurrent = 0; // какое окно показывать в просмотре
+let selBtn = -1;     // какая кнопка внутри окна выделена в редакторе
+function setMode(m) {
+  mode = m;
+  selBtn = -1;
+  document.body.className = 'mode-' + m;
+  modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  if (m === 'code') codeArea.value = genCode();
+  if (m === 'view') { viewCurrent = 0; renderView(); }
+  if (m === 'edit') renderEditor();
 }
 
-function renderPal(){
- const cw=document.getElementById('palCats');
- cw.innerHTML=CATS.map(c=>'<button class="cat'+(c[0]===curCat?' on':'')+'" data-cat="'+c[0]+'">'+c[1]+'</button>').join('');
- const iw=document.getElementById('palItems');
- iw.innerHTML=Object.keys(ITEMS).filter(k=>ITEMS[k].c===curCat).map(k=>{
-   const it=ITEMS[k];
-   return '<button class="pitem" data-type="'+k+'" draggable="true"><span class="ic">'+(it.i.length>2?'🧩':it.i)+'</span>'+it.n+'</button>';
- }).join('');
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+/* ================= РЕНДЕР ОКОН (настоящие div) ================= */
+const field1 = document.getElementById('field1');
+const viewScreen = document.getElementById('viewScreen');
+const windowList = document.getElementById('windowList');
+
+function makeWindowDiv(w) {
+  const div = document.createElement('div');
+  div.id = w.name;
+  div.className = 'app-window';
+  div.style.width = '100%';
+  div.style.height = '100%';
+  div.style.background = w.color;
+  div.style.fontSize = (w.textSize || 16) + 'px'; // размер для нового текста
+  div.style.color = isLight(w.color) ? '#1c1f28' : '#fff';
+  div.innerHTML = w.html || '';
+  if (mode === 'edit' && w.textMode) {
+    div.contentEditable = 'true';
+    div.spellcheck = false;
+    div.addEventListener('input', () => {
+      const clone = div.cloneNode(true);
+      clone.querySelectorAll('.wb').forEach(b => b.remove()); // кнопки хранятся отдельно
+      w.html = sanitizeHtml(clone.innerHTML); save();
+    });
+  }
+  (w.btns || []).forEach((b, bi) => {
+    const bel = document.createElement('div');
+    bel.className = 'wb' + (mode === 'edit' && selBtn === bi ? ' wb-sel' : '');
+    bel.textContent = b.label || 'Кнопка';
+    bel.style.left = b.x + '%';
+    bel.style.top = b.y + '%';
+    if (mode === 'edit') {
+      attachWinButton(div, bel, w, bi);
+    } else {
+      bel.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (!b.go) return;
+        if (b.go.type === 'link') window.open(b.go.value, '_blank');
+        else {
+          const idx = windows.findIndex(x => x.name.toLowerCase() === b.go.value.toLowerCase());
+          if (idx >= 0) { viewCurrent = idx; renderView(); }
+        }
+      });
+    }
+    div.appendChild(bel);
+  });
+  // Клик по окну в редакторе снимает выделение с кнопки
+  if (mode === 'edit') {
+    div.addEventListener('pointerdown', () => {
+      if (selBtn !== -1) { selBtn = -1; renderPanel2(); renderMain(); }
+    });
+  }
+  return div;
 }
 
-function renderAll(){renderPal();renderCanvas();if(selId)openSheet(selId);else closeSheet();save()}
-function save(){try{localStorage.setItem('konstr_model',JSON.stringify({model:model,nextId:nextId,theme:theme}))}catch(e){}}
-function load(){try{const s=localStorage.getItem('konstr_model');if(!s)return;const d=JSON.parse(s);if(d.model){model=d.model;nextId=d.nextId||1;theme=Object.assign(theme,d.theme||{})}}catch(e){}}
-
-/* ================= ДОБАВЛЕНИЕ / УДАЛЕНИЕ ================= */
-function addNode(type,parentArr){
- pushH();
- const n=node(type);
- (parentArr||model).push(n);
- selId=n.id;
- renderAll();
- toast('Добавлено: '+ITEMS[type].n);
-}
-function delNode(id){const f=findNode(id);if(!f)return;pushH();const i=f.arr.indexOf(f.n);if(i>-1)f.arr.splice(i,1);if(selId===id)selId=null;renderAll()}
-function copyNode(id){const f=findNode(id);if(!f)return;pushH();const clone=JSON.parse(JSON.stringify(f.n));function re(n){n.id='n'+(nextId++);n.ch.forEach(re)}re(clone);f.arr.splice(f.arr.indexOf(f.n)+1,0,clone);renderAll()}
-function moveNode(id,dir){const f=findNode(id);if(!f)return;const i=f.arr.indexOf(f.n);const j=i+dir;if(j<0||j>=f.arr.length)return toast('Крайний предмет');pushH();f.arr.splice(i,1);f.arr.splice(j,0,f.n);renderAll()}
-
-/* ================= СОБЫТИЯ ХОЛСТА ================= */
-const canvas=document.getElementById('canvas');
-let dragData=null;
-
-canvas.addEventListener('click',function(e){
- if(preview)return;
- if(e.target.closest&&e.target.closest('a'))e.preventDefault();
- const nd=e.target.closest('.node');
- if(!nd){selId=null;renderAll();return}
- selId=nd.getAttribute('data-id');
- renderAll();
-});
-canvas.addEventListener('dblclick',function(e){
- if(preview)return;
- const nd=e.target.closest('.node');
- if(!nd)return;
- const f=findNode(nd.getAttribute('data-id'));
- if(!f)return;
- const it=ITEMS[f.n.type];
- const tf=it.f&&it.f.find(x=>x[0]==='text'||x[0]==='items');
- if(!tf)return;
- const t=prompt('Новый текст:',f.n.p[tf[0]]);
- if(t!==null){pushH();f.n.p[tf[0]]=t;renderAll()}
-});
-/* drag&drop */
-canvas.addEventListener('dragover',function(e){
- if(preview)return;
- e.preventDefault();
- const nd=e.target.closest('.node');
- const isC=nd&&['section','container','card','hero','grid2','grid3','header','footer'].includes((findNode(nd.getAttribute('data-id'))||{n:{type:''}}).n.type);
- document.querySelectorAll('.node.dragover').forEach(x=>x.classList.remove('dragover'));
- if(isC)nd.classList.add('dragover');
-});
-canvas.addEventListener('drop',function(e){
- e.preventDefault();
- if(preview)return;
- document.querySelectorAll('.node.dragover').forEach(x=>x.classList.remove('dragover'));
- const d=e.dataTransfer.getData('text/plain')||dragData||'';
- if(d.startsWith('add:')){const nd=e.target.closest('.node');let arr=model;
-   if(nd){const f=findNode(nd.getAttribute('data-id'));if(f&&['section','container','card','hero','grid2','grid3','header','footer'].includes(f.n.type))arr=f.n.ch}
-   addNode(d.slice(4),arr);
- } else if(d.startsWith('mv:')){
-   const id=d.slice(3);const f=findNode(id);if(!f)return;
-   const nd=e.target.closest('.node');let arr=model,tgt=null;
-   if(nd){const nf=findNode(nd.getAttribute('data-id'));if(nf&&nf.n.id!==id&&!isDesc(nf.n.id,id)&&['section','container','card','hero','grid2','grid3','header','footer'].includes(nf.n.type)){arr=nf.n.ch;tgt=nf.n}}
-   if(tgt&&findNode(id).arr===arr)return;
-   pushH();const i=f.arr.indexOf(f.n);f.arr.splice(i,1);arr.push(f.n);renderAll();
- }
-});
-/* перетаскивание предметов из палитры */
-document.addEventListener('dragstart',function(e){
- const p=e.target.closest('.pitem');
- if(p){dragData='add:'+p.getAttribute('data-type');document.getElementById('trash').style.display='block';return}
- const nd=e.target.closest('.node');
- if(nd){dragData='mv:'+nd.getAttribute('data-id');document.getElementById('trash').style.display='block'}
-});
-document.addEventListener('dragend',function(){document.getElementById('trash').style.display='none'});
-const trash=document.getElementById('trash');
-trash.addEventListener('dragover',function(e){e.preventDefault();trash.classList.add('hot')});
-trash.addEventListener('dragleave',function(){trash.classList.remove('hot')});
-trash.addEventListener('drop',function(e){e.preventDefault();trash.classList.remove('hot');const d=e.dataTransfer.getData('text/plain')||'';if(d.startsWith('mv:')){delNode(d.slice(3));toast('Удалено')}trash.style.display='none'});
-
-/* палитра */
-document.getElementById('palCats').addEventListener('click',function(e){const b=e.target.closest('.cat');if(!b)return;curCat=b.getAttribute('data-cat');renderPal()});
-document.getElementById('palItems').addEventListener('click',function(e){
- const b=e.target.closest('.pitem');if(!b||preview)return;
- const type=b.getAttribute('data-type');
- let arr=model;
- if(selId){const f=findNode(selId);if(f&&['section','container','card','hero','grid2','grid3','header','footer'].includes(f.n.type))arr=f.n.ch}
- addNode(type,arr);
-});
-document.getElementById('palToggle').addEventListener('click',function(){
- const pal=document.getElementById('pal');
- pal.classList.toggle('closed');
- this.textContent=pal.classList.contains('closed')?'▴':'▾';
-});
-
-/* ================= ШТОРКА НАСТРОЕК ================= */
-const COMMON_BY_CAT={
- struct:[['bg','Цвет фона','color'],['pad','Отступ (px)','r48'],['radius','Скругление','r30'],['opacity','Прозрачность','r1'],['anim','Анимация','anim'],['dur','Длительность (сек)','r3']],
- text:[['color','Цвет текста','color'],['size','Шрифт (px)','r60'],['align','Выравнивание','align'],['opacity','Прозрачность','r1'],['anim','Анимация','anim'],['dur','Длительность (сек)','r3']],
- ui:[['bg','Цвет','color'],['color','Цвет текста','color'],['anim','Анимация','anim'],['dur','Длительность (сек)','r3']],
- media:[['opacity','Прозрачность','r1'],['anim','Анимация','anim'],['dur','Длительность (сек)','r3']],
- smart:[['color','Цвет','color'],['bg','Фон','color'],['anim','Анимация','anim'],['dur','Длительность (сек)','r3']]
-};
-
-function fieldHtml(nd,f){
- const key=f[0],label=f[1],type=f[2],v=nd.p[key];
- const wrap=(inner)=>'<div class="fld" data-key="'+key+'"><label>'+label+'</label>'+inner+'</div>';
- if(type==='txt')return wrap('<input type="text" value="'+esc(v)+'">');
- if(type==='ta')return wrap('<textarea>'+esc(v)+'</textarea>');
- if(type==='num')return wrap('<input type="number" value="'+esc(v)+'">');
- if(type==='color')return wrap('<input type="color" value="'+esc(v||'#1e88e5')+'"><span style="font-size:11px;color:#98a2b3"> пусто = по теме</span>');
- if(type==='chk')return wrap('<input type="checkbox"'+(v?' checked':'')+' style="width:20px;height:20px">');
- if(type==='align')return wrap('<select><option value="left"'+(v==='left'?' selected':'')+'>Слева</option><option value="center"'+(v==='center'?' selected':'')+'>Центр</option><option value="right"'+(v==='right'?' selected':'')+'>Справа</option></select>');
- if(type==='anim')return wrap('<select>'+Object.keys(ANIMS).map(k=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+ANIMS[k]+'</option>').join('')+'</select>');
- const m=/^r(\d+)/.exec(type);
- if(m){const mx=+m[1];const step=(mx===1)?0.05:(mx===3?0.1:1);return wrap('<input type="range" min="0" max="'+mx+'" step="'+step+'" value="'+esc(v!=null?v:0)+'"><span class="rv" style="font-size:12px;color:#5b6577">'+esc(v!=null?v:0)+'</span>')}
- if(type==='txt+file'){
-   return wrap('<div style="display:flex;gap:6px"><input type="text" value="'+esc(v)+'" style="flex:1"><button class="sbtn fup" type="button">📁 Файл</button></div><input type="file" accept="image/*" class="fin" style="display:none">');
- }
- return '';
+/* Перетаскивание кнопки пальцем и клик по ней в редакторе */
+function attachWinButton(container, el, w, bi) {
+  let sx = 0, sy = 0, ox = 0, oy = 0, moved = false, pid = null;
+  el.addEventListener('mousedown', e => e.preventDefault()); // не тянем фокус из текста
+  el.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (e.button && e.button !== 0) return;
+    pid = e.pointerId;
+    sx = e.clientX; sy = e.clientY;
+    const cr = container.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    ox = r.left - cr.left; oy = r.top - cr.top;
+    moved = false;
+    try { el.setPointerCapture(pid); } catch (err) {}
+    el.classList.add('wb-drag');
+  });
+  el.addEventListener('pointermove', e => {
+    if (pid === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+    if (!moved) return;
+    e.preventDefault();
+    const cr = container.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(cr.width - r.width, ox + dx));
+    const ny = Math.max(0, Math.min(cr.height - r.height, oy + dy));
+    el.style.left = (nx / cr.width * 100) + '%';
+    el.style.top = (ny / cr.height * 100) + '%';
+  });
+  const finish = () => {
+    if (pid === null) return;
+    el.classList.remove('wb-drag');
+    pid = null;
+    if (moved) {
+      w.btns[bi].x = parseFloat(el.style.left);
+      w.btns[bi].y = parseFloat(el.style.top);
+      save();
+    } else {
+      // Клик — выбрать кнопку и открыть её функции
+      selBtn = bi;
+      setP2Tab('func');
+      renderMain(); renderPanel2();
+    }
+  };
+  el.addEventListener('pointerup', finish);
+  el.addEventListener('pointercancel', finish);
 }
 
-function openSheet(id){
- const f=findNode(id);if(!f)return;
- const it=ITEMS[f.n.type];
- document.getElementById('sheetTitle').textContent=it.n;
- const body=document.getElementById('sheetBody');
- let html=((it.f||[]).map(x=>fieldHtml(f.n,x))).join('');
- if(!['divider','spacer'].includes(f.n.type)){
-   html+='<div style="border-top:1px solid #eef1f6;margin:8px 0 10px"></div><b style="font-size:12px;color:#98a2b3">ОБЩЕЕ</b>';
-   html+=(COMMON_BY_CAT[it.c]||[]).map(x=>fieldHtml(f.n,x)).join('');
- }
- body.innerHTML=html;
- document.getElementById('sheet').classList.add('open');
-}
-function closeSheet(){document.getElementById('sheet').classList.remove('open')}
-
-function bindSheet(){
- const body=document.getElementById('sheetBody');
- const upd=(nd,key,val)=>{pushH();nd.p[key]=val;renderCanvas();save()};
- body.addEventListener('input',function(e){
-   if(!selId)return;const f=findNode(selId);if(!f)return;
-   const box=e.target.closest('.fld');if(!box||!box.dataset.key)return;
-   const key=box.dataset.key,t=e.target;
-   if(t.type==='checkbox')upd(f.n,key,t.checked);
-   else if(t.type==='range'){upd(f.n,key,+t.value);const rv=box.querySelector('.rv');if(rv)rv.textContent=t.value}
-   else if(t.type==='number')upd(f.n,key,+t.value);
-   else if(t.type!=='file')upd(f.n,key,t.value);
- });
- body.addEventListener('click',function(e){
-   if(!e.target.classList.contains('fup'))return;
-   const box=e.target.closest('.fld');
-   const fin=box.querySelector('.fin');
-   fin.onchange=function(){const file=fin.files[0];if(!file)return;
-     const rd=new FileReader();
-     rd.onload=function(){const f=findNode(selId);if(f){pushH();f.n.p[box.dataset.key]=rd.result;openSheet(selId);renderAll();toast('Фото вшито в приложение')}};
-     rd.readAsDataURL(file);
-   };
-   fin.click();
- });
-}
-bindSheet();
-
-document.getElementById('upBtn').addEventListener('click',()=>{if(selId)moveNode(selId,-1)});
-document.getElementById('downBtn').addEventListener('click',()=>{if(selId)moveNode(selId,1)});
-document.getElementById('copyBtn').addEventListener('click',()=>{if(selId)copyNode(selId)});
-document.getElementById('delBtn').addEventListener('click',()=>{if(selId)delNode(selId)});
-document.getElementById('closeSheet').addEventListener('click',()=>{selId=null;renderAll()});
-document.getElementById('undoBtn').addEventListener('click',undo);
-
-/* ================= ТЕМА ================= */
-document.getElementById('themeBtn').addEventListener('click',function(){
- document.getElementById('thTitle').value=theme.title;
- document.getElementById('thAccent').value=theme.accent;
- document.getElementById('thDark').value=theme.dark?'1':'0';
- document.getElementById('themeModal').classList.add('open');
-});
-document.getElementById('thOk').addEventListener('click',function(){
- pushH();
- theme.title=document.getElementById('thTitle').value||'Мой вэлья-апп';
- theme.accent=document.getElementById('thAccent').value;
- theme.dark=document.getElementById('thDark').value==='1';
- document.getElementById('themeModal').classList.remove('open');
- renderAll();
-});
-
-/* ================= ПРОСМОТР И КОД ================= */
-document.getElementById('previewBtn').addEventListener('click',function(){
- preview=!preview;
- this.textContent=preview?'🛠 Конструктор':'👁 Превью';
- renderAll();
-});
-document.getElementById('codeBtn').addEventListener('click',function(){
- document.getElementById('codeOut').value=genHtml(false);
- document.getElementById('codeModal').classList.add('open');
-});
-document.getElementById('codeClose').addEventListener('click',function(){document.getElementById('codeModal').classList.remove('open')});
-document.getElementById('codeCopy').addEventListener('click',function(){
- const ta=document.getElementById('codeOut');
- ta.select();
- try{document.execCommand('copy');toast('Код скопирован')}catch(e){try{navigator.clipboard.writeText(ta.value);toast('Код скопирован')}catch(e2){toast('Выдели текст и скопируй вручную')}}
-});
-document.getElementById('codeDl').addEventListener('click',function(){
- try{
-  const b=new Blob([document.getElementById('codeOut').value],{type:'text/html'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(b);
-  a.download=(theme.title||'app').replace(/[^\wа-яёА-ЯЁ -]/g,'').trim()+'.html';
-  document.body.appendChild(a);a.click();a.remove();
-  toast('Файл скачивается');
- }catch(e){toast('Скачивание недоступно — скопируй код')}
-});
-
-/* ================= ГЕНЕРАЦИЯ КОДА ================= */
-const APP_CSS=':root{--acc:ACC1}*{margin:0;padding:0;box-sizing:border-box}body{font-family:Segoe UI,system-ui,sans-serif;background:BG1;color:FG1;line-height:1.55;padding:16px;max-width:720px;margin:0 auto}.va-btn{display:inline-block;border:none;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.18)}.va-btn:active{transform:translateY(1px)}.va-inp{width:100%;padding:11px 12px;border:1px solid #d3dae5;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:#1a2233}.va-badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#e3f0ff;color:#155a9c;font-size:12.5px;font-weight:700}.va-quote{border-left:4px solid var(--acc);padding:8px 14px;background:#f5f8fd;border-radius:8px;font-style:italic}.va-acc{border:1px solid #e3e7ee;border-radius:12px;overflow:hidden}.va-acc-item+.va-acc-item{border-top:1px solid #e3e7ee}.va-acc-head{padding:12px 14px;font-weight:700;cursor:pointer;background:#f7f9fc;display:flex;justify-content:space-between;gap:8px}.va-acc-body{padding:0 14px;max-height:0;overflow:hidden;transition:max-height .3s}.va-acc-item.open .va-acc-body{max-height:300px;padding:10px 14px}.va-tabs-btns{display:flex;gap:4px;border-bottom:2px solid #e3e7ee}.va-tab-btn{padding:9px 14px;border:none;background:none;font-weight:700;font-size:14px;cursor:pointer;color:#5b6577;border-bottom:3px solid transparent;margin-bottom:-2px}.va-tab-btn.on{color:var(--acc);border-bottom-color:var(--acc)}.va-tab-pane{display:none;padding:12px 2px}.va-tab-pane.on{display:block}.va-table{width:100%;border-collapse:collapse;font-size:14px}.va-table th,.va-table td{border:1px solid #e3e7ee;padding:8px 10px;text-align:left}.va-table th{background:#f4f6fa}.va-like{display:inline-flex;align-items:center;gap:8px;border:1px solid #f3c6c9;background:#fff0f1;color:#c62828;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px;cursor:pointer}.va-notif{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;background:#e8f5e9;border-left:4px solid #43a047;font-size:14px}.va-notif .nx{margin-left:auto;cursor:pointer;font-weight:700;color:#5b6577}.va-marquee{overflow:hidden;white-space:nowrap;background:#1e2740;color:#fff;padding:10px 0;border-radius:10px;font-weight:700}.va-marquee span{display:inline-block;padding-left:100%;animation:va-marq 12s linear infinite}.va-todo{display:flex;flex-direction:column;gap:8px}.va-todo ul{padding:0}.va-todo li{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #e3e7ee;border-radius:10px;background:#fafbfe;cursor:pointer}.va-todo li.done{opacity:.55;text-decoration:line-through}.va-chat{border:1px solid #e3e7ee;border-radius:14px;overflow:hidden}.va-chat-msgs{padding:12px;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}.va-chat-msg{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px}.va-chat-msg.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}.va-chat-msg.bot{align-self:flex-start;background:#f0f3f8;border-bottom-left-radius:4px}.va-chat-row{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e7ee}.va-calc{max-width:280px;border:1px solid #e3e7ee;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08);margin:0 auto}.va-calc-disp{background:#1e2740;color:#fff;font-size:24px;text-align:right;padding:14px;font-family:monospace;min-height:58px}.va-calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e3e7ee}.va-calc-grid button{border:none;padding:16px 0;font-size:18px;font-weight:700;cursor:pointer;background:#fff}.va-calc-grid button.op{background:#eef5ff;color:#155a9c}.va-calc-grid button.eq{background:var(--acc);color:#fff}.va-chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding:10px;border:1px solid #e3e7ee;border-radius:12px;background:#fafbfe}.va-chart i{flex:1;background:linear-gradient(180deg,#42a5f5,#1e88e5);border-radius:6px 6px 0 0;animation:va-bar .9s ease both}@keyframes va-marq{to{transform:translateX(-100%)}}@keyframes va-bar{from{height:0}}@keyframes va-spin{to{transform:rotate(360deg)}}@keyframes va-fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes va-fadeDown{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}@keyframes va-fadeIn{from{opacity:0}to{opacity:1}}@keyframes va-zoom{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}@keyframes va-bounce{0%{transform:translateY(0)}30%{transform:translateY(-14px)}55%{transform:translateY(0)}75%{transform:translateY(-6px)}100%{transform:translateY(0)}}@keyframes va-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes va-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}@keyframes va-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}';
-
-function genHtml(){
- const body=model.map(n=>nodeHtml(n,'app')).join('\n');
- let css=APP_CSS.replace('ACC1',theme.accent).replace('BG1',theme.dark?'#12141a':'#ffffff').replace('FG1',theme.dark?'#e8eaf0':'#1a2233');
- const has=ty=>model.some(n=>n.type===ty||(n.ch||[]).length&&n.ch.some(c=>c.type===ty));
- const f={acc:has('accordion'),tabs:has('tabs'),like:has('like'),fill:has('progress'),count:has('counter'),type:has('typing'),clock:has('clock'),todo:has('todo'),calc:has('calc'),timer:has('timer'),form:has('form'),notif:has('notif'),chat:has('chat')};
- const S=[];
- if(f.acc)S.push("document.querySelectorAll('.va-acc-head').forEach(function(h){h.addEventListener('click',function(){h.parentElement.classList.toggle('open')})});");
- if(f.tabs)S.push("document.querySelectorAll('[data-tabs]').forEach(function(w){var btns=w.querySelectorAll('.va-tab-btn'),panes=w.querySelectorAll('.va-tab-pane');btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('on')});panes.forEach(function(x){x.classList.remove('on')});b.classList.add('on');panes[+b.dataset.i].classList.add('on')})})});");
- if(f.like)S.push("document.querySelectorAll('.va-like').forEach(function(b){b.addEventListener('click',function(){var s=b.querySelector('.lc');s.textContent=+s.textContent+1})});");
- if(f.fill)S.push("document.querySelectorAll('.va-fill').forEach(function(el){var v=el.dataset.v;el.style.width='0';setTimeout(function(){el.style.transition='width 1s ease';el.style.width=v+'%'},100)});");
- if(f.count)S.push("document.querySelectorAll('.va-count').forEach(function(el){var n=+el.dataset.n||0,t0=performance.now();function step(t){var k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(n*k);if(k<1)requestAnimationFrame(step)}requestAnimationFrame(step)});");
- if(f.type)S.push("document.querySelectorAll('.va-type').forEach(function(el){var t=el.dataset.t||'',i=0;(function tp(){if(i<=t.length){el.textContent=t.slice(0,i)+'▌';i++;setTimeout(tp,45)}else el.textContent=t})()});");
- if(f.clock)S.push("document.querySelectorAll('.va-clock').forEach(function(el){function up(){var d=new Date();el.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}up();setInterval(up,1000)});");
- if(f.todo)S.push("document.querySelectorAll('[data-todo]').forEach(function(w){var ul=w.querySelector('ul');function add(){var inp=w.querySelector('.va-todo-in');var v=inp.value.trim();if(!v)return;var li=document.createElement('li');li.textContent='◻ '+v;ul.appendChild(li);inp.value=''}w.querySelector('.va-todo-add').addEventListener('click',add);w.querySelector('.va-todo-in').addEventListener('keydown',function(e){if(e.key==='Enter')add()});ul.addEventListener('click',function(e){var li=e.target.closest('li');if(li)li.classList.toggle('done')})});");
- if(f.calc)S.push("document.querySelectorAll('.va-calc').forEach(function(c){var d=c.querySelector('.va-calc-disp'),cur='0';c.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;if(k==='C')cur='0';else if(k==='⌫')cur=cur.length>1?cur.slice(0,-1):'0';else if(k==='='){try{var x=cur.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');var r=Function('return ('+x+')')();cur=String(Math.round(r*1e10)/1e10)}catch(e){cur='Ошибка'}}else{if(cur==='0'&&/[0-9]/.test(k))cur=k;else cur+=k}d.textContent=cur})});");
- if(f.timer)S.push("document.querySelectorAll('.va-timer').forEach(function(w){var left=+w.dataset.s||60,d=w.querySelector('div'),btn=w.querySelector('.va-timer-go'),run=null;d.textContent=left<60?left+' сек':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');btn.addEventListener('click',function(){if(run){clearInterval(run);run=null;btn.textContent='Старт';return}btn.textContent='Стоп';run=setInterval(function(){left--;d.textContent=left<60?left+' сек':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left<=0){clearInterval(run);run=null;btn.textContent='Старт'}},1000)})});");
- if(f.form)S.push("document.querySelectorAll('.va-form').forEach(function(fm){fm.addEventListener('submit',function(e){e.preventDefault();var ok=fm.querySelector('.va-toast-ok');if(ok)ok.style.display='block'});});");
- if(f.notif)S.push("document.querySelectorAll('.va-notif .nx').forEach(function(x){x.addEventListener('click',function(){x.parentElement.style.display='none'})});");
- if(f.chat)S.push("document.querySelectorAll('[data-chat]').forEach(function(w){var box=w.querySelector('.va-chat-msgs'),inp=w.querySelector('.va-chat-in');function send(){var v=inp.value.trim();if(!v)return;var m1=document.createElement('div');m1.className='va-chat-msg me';m1.textContent=v;box.appendChild(m1);inp.value='';setTimeout(function(){var m2=document.createElement('div');m2.className='va-chat-msg bot';var t=v.toLowerCase();var answ='Интересно! Расскажи подробнее.';if(/привет|здравств/.test(t))answ='Привет! Рад тебя видеть 😊';else if(/спасиб/.test(t))answ='Всегда пожалуйста!';else if(/помощ|помоги|как/.test(t))answ='Конечно! Опиши вопрос подробнее.';m2.textContent=answ;box.appendChild(m2);box.scrollTop=box.scrollHeight},600);box.scrollTop=box.scrollHeight}w.querySelector('.va-chat-go').addEventListener('click',send);inp.addEventListener('keydown',function(e){if(e.key==='Enter')send()})});");
- return '<!DOCTYPE html>\n<html lang="ru">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>'+esc(theme.title)+'</title>\n<style>'+css+'</style>\n</head>\n<body>\n'+body+'\n'+(S.length?'<scr'+'ipt>'+S.join('\n')+'</scr'+'ipt>\n':'')+'</body>\n</html>';
+function renderEditor() {
+  // Поле 3 скрыто по умолчанию — открываем только при клике на кнопку ☰
+  const p3 = document.getElementById('panel3');
+  p3.classList.toggle('open', panelOpen);
+  renderMain();
+  renderList();
+  renderPanel2();
 }
 
-/* ================= ИИ-КОНСТРУКТОР ================= */
-function guessTitle(t){
- const m=t.match(/(?:апп|сайт|приложение|страница|для|про|клуб|кофейн[ья]|магазин)\s+«?([^.,!?\n]{2,30})/i);
- let s=m?m[1]:'';
- if(!s)s=t.split(/[\s,]+/).slice(0,4).join(' ');
- s=s.replace(/^(сайт|лендинг|приложение|страница)\s+/i,'').trim();
- if(!s)s='Мой вэлья-апп';
- return s.charAt(0).toUpperCase()+s.slice(1);
+
+/* Перерисовывает только главное поле — список при этом не трогаем */
+function renderMain() {
+  field1.innerHTML = '';
+  windows.forEach((w, i) => {
+    const div = makeWindowDiv(w);
+    if (i !== current) div.style.display = 'none';
+    field1.appendChild(div);
+  });
 }
 
-function aiCreate(){
- const raw=document.getElementById('aiText').value.trim();
- if(!raw){toast('Сначала опиши приложение');return}
- const ans=document.getElementById('aiAnswer');
- pushH();
- model=[];nextId=1;selId=null;
- const t=raw.toLowerCase();
- const CM=[['красн','#e53935'],['оранж','#fb8c00'],['жёлт','#fdd835'],['желт','#fdd835'],['зелён','#43a047'],['зелен','#43a047'],['бирюз','#26a69a'],['голуб','#039be5'],['син','#1e88e5'],['фиолет','#8e24aa'],['розов','#ec407a']];
- CM.forEach(function(c){if(t.includes(c[0]))theme.accent=c[1]});
- if(/тёмн|темн|ноч/.test(t))theme.dark=true;
- const title=guessTitle(raw);
- theme.title=title;
- const A=function(type,p,ch){const n=node(type,p||{},ch||[]);model.push(n);return n};
- let kind='landing';
- if(/калькулятор|посчита|вычисл/.test(t))kind='calc';
- else if(/чат|мессендж|поддержк/.test(t))kind='chat';
- else if(/задач|блокнот|todo|туду|заметк|список дел/.test(t))kind='todo';
- else if(/анкет|опрос|регистрац|форма|вход|авторизац|подписк/.test(t))kind='form';
- else if(/портфол|визитк|резюме|о себе|мастера? мани/.test(t))kind='portfolio';
 
- if(kind==='landing'){
-  A('header',{},[A('badge',{text:'🏠 '+title})]);
-  A('hero',{},[A('h1',{text:'Добро пожаловать в «'+title+'»'}),A('p',{text:'Лучшее место, чтобы провести время. Мы всегда рады гостям!',color:'#fff'}),A('button',{text:'Начать'})]);
-  const f1=A('card',{},[A('h3',{text:'Первое преимущество'}),A('p',{text:'Расскажи, чем вы выделяетесь.',size:14})]);
-  const f2=A('card',{},[A('h3',{text:'Второе преимущество'}),A('p',{text:'Покажи цифры или факты.',size:14})]);
-  const f3=A('card',{},[A('h3',{text:'Третье преимущество'}),A('p',{text:'Добавь детали и эмоции.',size:14})]);
-  A('grid3',{},[f1,f2,f3]);
-  A('divider');
-  A('footer',{},[A('p',{text:'© '+title,align:'center',size:13})]);
- }
- else if(kind==='chat'){
-  A('header',{},[A('badge',{text:'💬 '+title})]);
-  A('chat',{});
-  A('p',{text:'Напиши сообщение — в готовом приложении бот ответит.',size:13,color:'#5b6577'});
- }
- else if(kind==='todo'){
-  A('h1',{text:'📝 '+title});
-  A('todo',{items:'Первая задача\nВторая задача'});
-  A('p',{text:'Отмечай выполненное кликом, добавляй новые.',size:13,color:'#5b6577'});
- }
- else if(kind==='form'){
-  A('h1',{text:title});
-  A('p',{text:'Заполни поля ниже.',size:14});
-  A('form',{});
-  A('notif',{icon:'ℹ️',text:'После отправки появится подтверждение.'});
- }
- else if(kind==='calc'){
-  A('h1',{text:'🧮 '+title});
-  A('calc',{});
-  A('p',{text:'Работает прямо в готовом приложении: +, −, ×, ÷.',size:13,color:'#5b6577'});
- }
- else if(kind==='portfolio'){
-  A('header',{},[A('badge',{text:'✨ '+title})]);
-  A('profile',{nm:title});
-  A('p',{text:'Привет! Это страница обо мне и моих работах.',size:15});
-  const w1=A('card',{},[A('h3',{text:'Проект 1'}),A('p',{text:'Короткое описание работы.',size:14})]);
-  const w2=A('card',{},[A('h3',{text:'Проект 2'}),A('p',{text:'Ещё одна работа.',size:14})]);
-  A('grid2',{},[w1,w2]);
-  A('pricing',{ttl:'Заказать',price:'от 1 000 ₽',feats:'Консультация\nВсё под ключ',text:'Написать мне'});
-  A('footer',{},[A('p',{text:'Связаться со мной',align:'center',size:13})]);
- }
- /* ИИ добавляет то, что явно попросили */
- const EX=[[/(фото|картин|галере)/,'gallery'],[/таблиц/,'table'],[/(вопрос|faq|аккордеон)/,'accordion'],[/(видео|ютуб|youtube)/,'video'],[/погода/,'weather'],[/(часы|время)/,'clock'],[/прогресс/,'progress'],[/(статистик|цифр|показател)/,'stat'],[/(прайс|тариф|цены|стоимост)/,'pricing'],[/отзыв/,'quote'],[/(уведомлен|оповещен)/,'notif'],[/бегущ/,'marquee'],[/(таймер|секундомер)/,'timer'],[/(регистрац|анкет)/,'form'],[/(подписк|почт|email)/,'input'],[/поиск/,'search']];
- const added=[];
- EX.forEach(function(x){if(x[0].test(t)&&!model.some(n=>n.type===x[1])){A(x[1]);added.push(ITEMS[x[1]].n)}});
- if(/отзыв/.test(t)){A('quote',{text:'Очень уютно и вкусно! Вернусь ещё.',author:'Мария'});A('quote',{text:'Быстро, красиво и по-домашнему.',author:'Иван'})}
- document.getElementById('aiModal').classList.remove('open');
- renderAll();
- ans.textContent='🤖 Собрал «'+title+'» ('+kind+'): '+model.length+' предметов. Акцент: '+theme.accent+(theme.dark?', тёмная тема':'')+(added.length?', добавил: '+added.join(', '):'')+'. Не понравилось — жми ↩.';
- ans.style.display='block';
- setTimeout(function(){ans.style.display='none'},9000);
- toast('🤖 ИИ собрал приложение: '+model.length+' предметов');
+function renderView() {
+  viewScreen.innerHTML = '';
+  windows.forEach((w, i) => {
+    const div = makeWindowDiv(w);
+    // В просмотре видно одно окно — то, на которое перекинула кнопка
+    if (i !== viewCurrent) div.style.display = 'none';
+    viewScreen.appendChild(div);
+  });
 }
 
-document.getElementById('aiBtn').addEventListener('click',function(){
- document.getElementById('aiModal').classList.add('open');
- setTimeout(function(){document.getElementById('aiText').focus()},100);
+function renderList() {
+  windowList.innerHTML = '';
+  windows.forEach((w, i) => {
+    const item = document.createElement('div');
+    item.className = 'win-item' + (i === current ? ' current' : '');
+    item.innerHTML = `<span class="win-num">${i + 1}</span>
+      <div class="win-thumb" style="background:${w.color}"></div>
+      <span class="win-name">${escapeHtml(w.name)}</span>`;
+    attachItem(item, i);
+    windowList.appendChild(item);
+  });
+}
+
+function attachItem(item, i) {
+  let timer = null, longFired = false, dragging = false;
+  let startX = 0, startY = 0, newIndex = i, pid = null;
+  let itemH = 0, itemGap = 8;
+
+  const cancelTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+
+  /* Соседи расступаются: элементы между старым и новым местом сдвигаются на высоту кнопки */
+  const shiftOthers = () => {
+    [...windowList.children].forEach((el, j) => {
+      if (j === i) return;
+      let offset = 0;
+      if (i < newIndex && j > i && j <= newIndex) offset = itemH + itemGap;
+      else if (i > newIndex && j >= newIndex && j < i) offset = -(itemH + itemGap);
+      el.style.transform = offset ? `translateY(${offset}px)` : '';
+    });
+    refreshListNumbers();
+  };
+
+  /* Перестановка: меняем порядок в массиве и двигаем сам узел в DOM,
+     тогда после снятия transform кнопки плавно доезжают до новых мест */
+  const applyReorder = () => {
+    if (newIndex === i) return;
+    const [moved] = windows.splice(i, 1);
+    windows.splice(newIndex, 0, moved);
+    if (current === i) current = newIndex;
+    else if (i < current && newIndex >= current) current--;
+    else if (i > current && newIndex <= current) current++;
+    const children = [...windowList.children];
+    windowList.insertBefore(children[i], children[newIndex] || null);
+    save();
+  };
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    applyReorder();
+    item.classList.remove('dragging'); // вернуть transition ДО снятия transform
+    item.style.transform = '';
+    [...windowList.children].forEach(el => { if (el !== item) el.style.transform = ''; });
+    refreshListNumbers();
+    renderMain();
+  };
+
+  item.addEventListener('pointerdown', e => {
+    if (e.button && e.button !== 0) return;
+    longFired = false; dragging = false; newIndex = i;
+    startX = e.clientX; startY = e.clientY; pid = e.pointerId;
+    const r = item.getBoundingClientRect();
+    const prev = item.previousElementSibling;
+    itemH = r.height;
+    itemGap = prev ? r.top - prev.getBoundingClientRect().bottom : 8;
+    timer = setTimeout(() => { longFired = true; timer = null; openSettings(i); }, 450);
+  });
+
+  item.addEventListener('pointermove', e => {
+    if (!dragging) {
+      if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+        cancelTimer();
+        dragging = true;
+        settingsModal.classList.remove('open'); // если настройки успели открыться — убираем
+        item.classList.add('dragging');
+        try { item.setPointerCapture(pid); } catch (err) {}
+      }
+      return;
+    }
+    e.preventDefault();
+    item.style.transform = `translateY(${e.clientY - startY}px) scale(1.03)`;
+    newIndex = Math.max(0, Math.min(windows.length - 1, countAbove(e.clientY, i)));
+    shiftOthers();
+    const lr = windowList.getBoundingClientRect();
+    if (e.clientY < lr.top + 30) windowList.scrollTop -= 10;
+    else if (e.clientY > lr.bottom - 30) windowList.scrollTop += 10;
+  });
+
+  item.addEventListener('pointerup', () => {
+    cancelTimer();
+    const wasLong = longFired, wasDrag = dragging;
+    longFired = false;
+    if (wasDrag) { endDrag(); return; }
+    if (!wasLong) { current = i; selBtn = -1; save(); renderEditor(); }
+    
+  });
+
+  item.addEventListener('pointercancel', () => { cancelTimer(); endDrag(); });
+  item.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+
+function countAbove(pointerY, dragIndex) {
+  let above = 0;
+  [...windowList.children].forEach((el, j) => {
+    if (j === dragIndex) return;
+    const r = el.getBoundingClientRect();
+    if (pointerY > r.top + r.height / 2) above++;
+  });
+  return above;
+}
+
+/* Обновляет номера и подсветку, не пересоздавая кнопки — анимация не рвётся */
+function refreshListNumbers() {
+  [...windowList.children].forEach((el, j) => {
+    const num = el.querySelector('.win-num');
+    if (num) num.textContent = j + 1;
+    el.classList.toggle('current', j === current);
+  });
+}
+
+/* ================= ПОЛЕ 2: ВСТАВКА / ФУНКЦИЯ ================= */
+
+const fnText = document.getElementById('fnText');
+const fnBold = document.getElementById('fnBold');
+const fnItalic = document.getElementById('fnItalic');
+const fnSizeVal = document.getElementById('fnSizeVal');
+
+const p2Tabs = document.querySelectorAll('.p2-tab');
+function setP2Tab(name) {
+  p2Tabs.forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+  document.getElementById('p2Insert').style.display = name === 'insert' ? 'flex' : 'none';
+  document.getElementById('p2Func').style.display = name === 'func' ? 'flex' : 'none';
+}
+p2Tabs.forEach(t => t.addEventListener('click', () => setP2Tab(t.dataset.tab)));
+
+function renderPanel2() {
+  const w = windows[current];
+  if (!w) return;
+  const isBtn = selBtn !== -1 && w.btns && w.btns[selBtn];
+  // Для кнопки — свои инструменты, для окна — свои
+  document.getElementById('fnColor').style.display = isBtn ? 'none' : '';
+  fnText.parentElement.style.display = isBtn ? 'none' : 'flex';
+  document.getElementById('textTools').style.display = (!isBtn && w.textMode) ? 'flex' : 'none';
+  document.getElementById('btnTools').style.display = isBtn ? 'flex' : 'none';
+  document.getElementById('goField').style.display = 'none';
+  fnSizeVal.textContent = w.textSize || 16;
+  if (isBtn) {
+    const go = w.btns[selBtn].go;
+    document.getElementById('btnGoVal').textContent =
+      go ? (go.type === 'link' ? '→ ссылка' : '→ окно ' + go.value) : '';
+  }
+  updateSelButtons();
+}
+
+
+/* Кнопки не забирают фокус при нажатии — выделение и курсор в окне сохраняются */
+document.querySelectorAll('#textTools .fbtn').forEach(el => {
+  el.addEventListener('mousedown', e => e.preventDefault());
 });
-document.getElementById('aiClose').addEventListener('click',function(){document.getElementById('aiModal').classList.remove('open')});
-document.getElementById('aiGo').addEventListener('click',aiCreate);
-document.querySelectorAll('#aiModal .chip').forEach(function(c){c.addEventListener('click',function(){document.getElementById('aiText').value=c.textContent;aiCreate()})});
 
-/* ================= ЧАТ-ВИДЖЕТ (добавлен к предметам) ================= */
-ITEMS.chat={n:'Чат',c:'smart',i:'💬',d:{},f:[],
- r:()=>'<div class="va-chat" data-chat><div class="va-chat-msgs"><div class="va-chat-msg bot">Здравствуйте! Чем помочь?</div></div><div class="va-chat-row"><input class="va-inp va-chat-in" placeholder="Сообщение…" style="flex:1"><button class="va-btn va-chat-go">➤</button></div></div>'};
+/* Активность Ж/К определяется по выделенному тексту, как в Word */
+function updateSelButtons() {
+  let bold = false, italic = false;
+  try {
+    bold = document.queryCommandState('bold');
+    italic = document.queryCommandState('italic');
+  } catch (e) {}
+  fnBold.classList.toggle('active', bold);
+  fnItalic.classList.toggle('active', italic);
+}
+document.addEventListener('selectionchange', () => {
+  if (mode !== 'edit') return;
+  const w = windows[current];
+  const div = w && document.getElementById(w.name);
+  const sel = document.getSelection();
+  if (div && sel && sel.anchorNode && div.contains(sel.anchorNode)) updateSelButtons();
+});
 
-/* ================= СТАРТ ================= */
-load();
-renderAll();
+function curWindow() { return windows[current]; }
+
+/* Запоминаем HTML окна после каждого действия */
+function syncHtml() {
+  const w = curWindow(); if (!w) return;
+  const div = document.getElementById(w.name);
+  if (div) {
+    const clone = div.cloneNode(true);
+    clone.querySelectorAll('.wb').forEach(b => b.remove()); // кнопки — не часть текста
+    w.html = sanitizeHtml(clone.innerHTML).replace(/\u200B/g, '');
+  }
+  save();
+}
+
+
+
+fnText.addEventListener('change', () => {
+  const w = curWindow(); if (!w) return;
+  w.textMode = fnText.checked;
+  save(); renderMain(); renderPanel2();
+});
+
+fnBold.addEventListener('click', () => { document.execCommand('bold'); syncHtml(); updateSelButtons(); });
+fnItalic.addEventListener('click', () => { document.execCommand('italic'); syncHtml(); updateSelButtons(); });
+
+/* Размер как в Word: есть выделение — меняем выделенное,
+   курсор стоит — с этого места дальше печатаешь этим размером */
+function applySize(px) {
+  const w = curWindow(); if (!w) return;
+  const div = document.getElementById(w.name);
+  if (!div) return;
+  const sel = window.getSelection();
+  const inDiv = !!(sel && sel.rangeCount && div.contains(sel.anchorNode));
+  w.textSize = px;
+  if (inDiv) {
+    if (sel.isCollapsed) {
+      // Курсор без выделения: вставляем невидимый якорь с новым размером,
+      // курсор остаётся внутри него — всё, что ты дальше напечатаешь, выйдет этим размером
+      const range = sel.getRangeAt(0);
+      const span = document.createElement('span');
+      span.style.fontSize = px + 'px';
+      span.appendChild(document.createTextNode('\u200B')); // нулевой пробел-якорь
+      range.insertNode(span);
+      const r2 = document.createRange();
+      r2.setStart(span.firstChild, 1);
+      r2.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r2);
+    } else {
+      // Есть выделение: оборачиваем выделенный кусок в span с размером,
+      // даже если он проходит посреди жирного/курсивного куска
+      const range = sel.getRangeAt(0);
+      const frag = range.extractContents();
+      const span = document.createElement('span');
+      span.style.fontSize = px + 'px';
+      span.appendChild(frag);
+      range.insertNode(span);
+      sel.removeAllRanges();
+      const r2 = document.createRange();
+      r2.selectNodeContents(span);
+      sel.addRange(r2);
+    }
+    syncHtml();
+  }
+  renderPanel2();
+}
+
+document.getElementById('fnSizeUp').addEventListener('click', () =>
+  applySize(Math.min(72, (curWindow().textSize || 16) + 2)));
+document.getElementById('fnSizeDown').addEventListener('click', () =>
+  applySize(Math.max(8, (curWindow().textSize || 16) - 2)));
+
+/* Заголовки H1-H4 и обычный текст — действуют на абзац, где стоит курсор или выделение */
+document.querySelectorAll('.hbtn2').forEach(b => b.addEventListener('click', () => {
+  const block = b.dataset.h === '0' ? 'P' : 'H' + b.dataset.h;
+  document.execCommand('formatBlock', false, block);
+  syncHtml();
+  document.querySelectorAll('.hbtn2').forEach(x => x.classList.toggle('active', x === b));
+}));
+
+/* Цвет из поля 2 меняет цвет текущего окна — через ту же палитру */
+document.getElementById('fnColor').addEventListener('click', () => {
+  if (current < 0 || !windows[current]) return;
+  settingsIndex = current;
+  openColor(windows[current].color);
+});
+
+/* ===== Кнопки внутри окна ===== */
+document.getElementById('insButton').addEventListener('click', () => {
+  const w = curWindow(); if (!w) return;
+  w.btns = w.btns || [];
+  w.btns.push({ id: Date.now(), x: 35, y: 80, label: 'Кнопка', go: null });
+  selBtn = w.btns.length - 1;
+  save();
+  setP2Tab('func');
+  renderMain(); renderPanel2();
+});
+
+document.getElementById('btnGo').addEventListener('click', () => {
+  if (selBtn === -1) return;
+  const inp = document.getElementById('goInput');
+  const go = windows[current].btns[selBtn].go;
+  inp.value = go ? go.value : '';
+  document.getElementById('goField').style.display = 'flex';
+  inp.focus();
+});
+
+function applyGo() {
+  if (selBtn === -1 || !windows[current]) return;
+  const v = document.getElementById('goInput').value.trim();
+  const b = windows[current].btns[selBtn];
+  if (!v) { b.go = null; } // пустое поле — убрать действие
+  else if (/^(https?:\/\/|www\.)/i.test(v)) {
+    b.go = { type: 'link', value: /^www\./i.test(v) ? 'https://' + v : v };
+  } else {
+    const found = windows.find(x => x.name.toLowerCase() === v.toLowerCase());
+    if (!found) { flash('Окна с именем «' + v + '» нет'); return; }
+    b.go = { type: 'window', value: found.name };
+  }
+  save(); renderPanel2(); renderMain();
+}
+document.getElementById('goOk').addEventListener('click', applyGo);
+document.getElementById('goInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') applyGo();
+});
+
+
+/* ================= ПАНЕЛЬ 3 ================= */
+
+let panelOpen = false; // теперь по умолчанию скрыто
+document.getElementById('panelToggle').addEventListener('click', () => {
+  panelOpen = !panelOpen;
+  document.getElementById('panel3').classList.toggle('open', panelOpen);
+});
+
+document.getElementById('addWindow').addEventListener('click', () => {
+  let name;
+  while (true) {
+    name = prompt('Название окна (одно слово из букв и цифр, как id в HTML):');
+    if (name === null) return;
+    name = name.trim();
+    if (!name) continue;
+    if (!/^[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*$/.test(name)) {
+      alert('Название должно быть одним словом из букв и цифр, без пробелов — оно станет id окна.');
+      continue;
+    }
+    if (windows.some(w => w.name.toLowerCase() === name.toLowerCase())) {
+      alert('Такое название уже есть. Придумайте другое.');
+      continue;
+    }
+    break;
+  }
+  const palette = ['#ff9d2e','#3f6cff','#33c26b','#e74c4c','#9b59d0','#20b8c9','#f2c94c','#ec7fb0'];
+  windows.push({ id: Date.now(), name, color: palette[windows.length % palette.length], ...newWindowDefaults() });
+  
+  current = windows.length - 1;
+  save(); renderEditor();
+});
+
+/* ================= НАСТРОЙКИ ОКНА И УДАЛЕНИЕ ================= */
+let settingsIndex = -1;
+const settingsModal = document.getElementById('settingsModal');
+
+function openSettings(i) {
+  settingsIndex = i;
+  document.getElementById('settingsTitle').textContent = windows[i].name;
+  settingsModal.classList.add('open');
+}
+document.getElementById('settingsClose').addEventListener('click', () => settingsModal.classList.remove('open'));
+settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+
+document.getElementById('btnColor').addEventListener('click', () => {
+  openColor(windows[settingsIndex].color);
+});
+
+// Кнопка «Удалить окно»
+document.getElementById('btnDelete').addEventListener('click', () => {
+  if (settingsIndex < 0 || settingsIndex >= windows.length) return;
+  // Если удаляем текущее окно — выбираем другое
+  if (current === settingsIndex) {
+    current = settingsIndex > 0 ? settingsIndex - 1 : 0;
+    // Если остался только один — current всё равно 0
+    if (current >= windows.length) current = windows.length - 1;
+  } else if (current > settingsIndex) {
+    current--;
+  }
+  windows.splice(settingsIndex, 1);
+  settingsIndex = -1;
+  save();
+  renderEditor();
+  renderViewIfVisible();
+  settingsModal.classList.remove('open');
+});
+
+/* ================= ВЫБОР ЦВЕТА ================= */
+const colorModal = document.getElementById('colorModal');
+const canvas = document.getElementById('colorWheel');
+const ctx = canvas.getContext('2d');
+const C = 140;           // центр
+const R_RING_OUT = 138;  // внешний радиус колеса
+const R_RING_IN  = 112;  // внутренний
+const R_PICKER   = 98;   // радиус области S/L
+let hue = 30, sat = 100, lig = 55;
+
+const PRESETS = ['#ff9d2e','#3f6cff','#33c26b','#e74c4c','#9b59d0','#20b8c9','#f2c94c','#ec7fb0','#ffffff','#8a8f9e','#1c1f28','#000000'];
+const swatchesEl = document.getElementById('swatches');
+PRESETS.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'swatch'; d.style.background = c;
+  d.addEventListener('click', () => applyColor(c, true));
+  swatchesEl.appendChild(d);
+});
+
+function drawWheel() {
+  ctx.clearRect(0, 0, 280, 280);
+
+  // внешнее кольцо оттенков — неподвижное
+  const step = 1.2;
+  for (let a = -90; a < 270; a += step) {
+    ctx.beginPath();
+    ctx.arc(C, C, R_RING_OUT, a * Math.PI / 180, (a + step + 0.6) * Math.PI / 180);
+    ctx.arc(C, C, R_RING_IN, (a + step + 0.6) * Math.PI / 180, a * Math.PI / 180, true);
+    ctx.closePath();
+    ctx.fillStyle = `hsl(${(a + 90 + 360) % 360}, 100%, 50%)`;
+    ctx.fill();
+  }
+
+  // риски на кольце
+  for (let t = 0; t < 12; t++) {
+    const ang = (-90 + t * 30) * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(C + Math.cos(ang) * R_RING_IN, C + Math.sin(ang) * R_RING_IN);
+    ctx.lineTo(C + Math.cos(ang) * R_RING_OUT, C + Math.sin(ang) * R_RING_OUT);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  
+  // внутренний круг: насыщенность и светлота
+  ctx.save();
+  ctx.beginPath(); ctx.arc(C, C, R_PICKER, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = `hsl(${hue},100%,50%)`;
+  ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
+  let g1 = ctx.createLinearGradient(C - R_PICKER, 0, C + R_PICKER, 0);
+  g1.addColorStop(0, 'rgba(255,255,255,1)');
+  g1.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g1; ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
+  let g2 = ctx.createLinearGradient(0, C - R_PICKER, 0, C + R_PICKER);
+  g2.addColorStop(0, 'rgba(0,0,0,0)');
+  g2.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = g2; ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
+  ctx.restore();
+
+  // метка оттенка — ездит по кольцу
+  const mAng = (hue - 90) * Math.PI / 180;
+  const mr = (R_RING_IN + R_RING_OUT) / 2;
+  ctx.beginPath();
+  ctx.arc(C + Math.cos(mAng) * mr, C + Math.sin(mAng) * mr, 8, 0, Math.PI * 2);
+  ctx.fillStyle = `hsl(${hue},100%,50%)`;
+  ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(C + Math.cos(mAng) * mr, C + Math.sin(mAng) * mr, 10, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  
+  // метка S/L
+  const px = C - R_PICKER + (sat / 100) * R_PICKER * 2;
+  const py = C + R_PICKER - (lig / 100) * R_PICKER * 2;
+  ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  document.getElementById('colorHex').textContent = hslToHex(hue, sat, lig);
+}
+
+function openColor(hex) {
+  [hue, sat, lig] = hexToHsl(hex);
+  colorModal.classList.add('open');
+  drawWheel();
+}
+function applyColor(hex, close) {
+  if (settingsIndex >= 0 && windows[settingsIndex]) {
+    windows[settingsIndex].color = hex;
+    save(); renderEditor(); renderViewIfVisible();
+  }
+  if (close) colorModal.classList.remove('open');
+}
+document.getElementById('colorDone').addEventListener('click', () => {
+  applyColor(hslToHex(hue, sat, lig), true);
+});
+colorModal.addEventListener('click', e => { if (e.target === colorModal) colorModal.classList.remove('open'); });
+
+colorModal.addEventListener('wheel', e => {
+  if (!colorModal.classList.contains('open')) return;
+  e.preventDefault();
+  hue = ((hue - e.deltaY * 0.35) % 360 + 360) % 360;
+  drawWheel();
+}, { passive: false });
+
+let dragZone = null;
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * 280 / r.width, y: (e.clientY - r.top) * 280 / r.height };
+}
+canvas.addEventListener('pointerdown', e => {
+  const { x, y } = canvasPos(e);
+  const d = Math.hypot(x - C, y - C);
+  dragZone = d >= R_RING_IN ? 'ring' : 'sl';
+  canvas.setPointerCapture(e.pointerId);
+  handleDrag(e);
+});
+canvas.addEventListener('pointermove', e => { if (dragZone) handleDrag(e); });
+canvas.addEventListener('pointerup', () => dragZone = null);
+canvas.addEventListener('pointercancel', () => dragZone = null);
+function handleDrag(e) {
+  const { x, y } = canvasPos(e);
+  if (dragZone === 'ring') {
+    hue = (Math.atan2(y - C, x - C) * 180 / Math.PI + 90 + 360) % 360;
+  } else {
+    sat = Math.max(0, Math.min(100, ((x - (C - R_PICKER)) / (R_PICKER * 2)) * 100));
+    lig = Math.max(0, Math.min(100, 100 - ((y - (C - R_PICKER)) / (R_PICKER * 2)) * 100));
+  }
+  drawWheel();
+}
+
+/* ================= КОД ================= */
+const codeArea = document.getElementById('codeArea');
+
+function genCode() {
+  return windows.map(w => {
+    const color = isLight(w.color) ? '#1c1f28' : '#fff';
+    const btns = (w.btns || []).map(b => {
+      const go = b.go
+        ? (b.go.type === 'link'
+          ? ` data-go-link="${escapeHtml(b.go.value)}"`
+          : ` data-go-window="${escapeHtml(b.go.value)}"`)
+        : '';
+      return `<div class="wb" style="position: absolute; left: ${b.x}%; top: ${b.y}%;"${go}>${escapeHtml(b.label || 'Кнопка')}</div>`;
+    }).join('\n    ');
+    return `<div id="${escapeHtml(w.name)}" style="position: relative; width: 100%; height: 100%; background: ${w.color}; color: ${color}; font-size: ${w.textSize || 16}px; display: flex; align-items: center; justify-content: center;">\n    ${w.html || ''}\n    ${btns}\n  </div>`;
+  }).join('\n');
+}
+
+document.getElementById('copyCode').addEventListener('click', async () => {
+  const text = codeArea.value;
+  try { await navigator.clipboard.writeText(text); flash('Скопировано'); }
+  catch (e) {
+    codeArea.select(); document.execCommand('copy');
+    window.getSelection().removeAllRanges(); flash('Скопировано');
+  }
+});
+
+document.getElementById('applyCode').addEventListener('click', () => {
+  const doc = new DOMParser().parseFromString(codeArea.value, 'text/html');
+  const nodes = [...doc.querySelectorAll('div[id]')];
+  if (!nodes.length) { alert('В коде нет ни одного <div id="...">'); return; }
+
+  const parsed = [];
+  const seen = new Set();
+  for (const n of nodes) {
+    const name = (n.getAttribute('id') || '').trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    const st = n.getAttribute('style') || '';
+    const m = /background(?:-color)?\s*:\s*([^;"]+)/i.exec(st);
+    const mSize = /font-size\s*:\s*(\d+(?:\.\d+)?)\s*px/i.exec(st);
+    parsed.push({
+      id: Date.now() + Math.random(), name, color: (m ? m[1].trim() : '#1c1f28'),
+      html: sanitizeHtml(n.innerHTML || ''),
+      textMode: !!(n.textContent || '').trim(),
+      textSize: mSize ? Math.round(parseFloat(mSize[1])) : 16
+    });
+    
+    
+  }
+  if (!parsed.length) { alert('Не удалось прочитать окна из кода.'); return; }
+
+  windows = parsed;
+  if (current >= windows.length) current = windows.length - 1;
+  if (current < 0) current = 0;
+  save(); renderEditor(); renderViewIfVisible();
+  flash('Применено');
+});
+
+function renderViewIfVisible() { if (mode === 'view') renderView(); }
+
+/* ================= ВСПОМОГАТЕЛЬНОЕ ================= */
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+/* Светлый ли цвет — чтобы текст на нём был тёмным, а на тёмном белым */
+function isLight(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
+  const n = parseInt(hex.slice(1), 16);
+  const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+}
+
+/* Оставляем только нужные теги и атрибуты — остальное выбрасываем */
+function sanitizeHtml(dirty) {
+  const doc = new DOMParser().parseFromString('<div>' + (dirty || '') + '</div>', 'text/html');
+  const root = doc.body.firstChild;
+  const allowed = ['B', 'I', 'U', 'SPAN', 'FONT', 'H1', 'H2', 'H3', 'H4', 'P', 'BR', 'DIV'];
+  const walk = node => {
+    [...node.children].forEach(ch => {
+      if (!allowed.includes(ch.tagName)) {
+        ch.replaceWith(...ch.childNodes);
+      } else {
+        [...ch.attributes].forEach(a => {
+          if (ch.tagName === 'SPAN' && a.name === 'style' && /font-size/i.test(a.value)) return;
+          if (ch.tagName === 'FONT' && a.name === 'size') return;
+          ch.removeAttribute(a.name);
+        });
+        walk(ch);
+      }
+    });
+  };
+  walk(root);
+  return root.innerHTML;
+}
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const to = x => Math.round(x * 255).toString(16).padStart(2, '0');
+  return '#' + to(f(0)) + to(f(8)) + to(f(4));
+}
+function hexToHsl(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return [30, 100, 55];
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+
+  const r1 = r / 255, g1 = g / 255, b1 = b / 255;
+  const max = Math.max(r1, g1, b1);
+  const min = Math.min(r1, g1, b1);
+  let h = 0, s = 0, l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r1: h = (g1 - b1) / d + (g1 < b1 ? 6 : 0); break;
+      case g1: h = (b1 - r1) / d + 2; break;
+      case b1: h = (r1 - g1) / d + 4; break;
+    }
+    h = Math.round(h * 60);
+  } else {
+    h = 0; s = 0;
+  }
+
+  return [h, Math.round(s * 100), Math.round(l * 100)];
+}
+
+/* мини-тост */
+let toastTimer = null;
+function flash(text) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:#3f6cff;color:#fff;font-size:14px;z-index:200;transition:opacity .3s;';
+    document.body.appendChild(t);
+  }
+  t.textContent = text; t.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.opacity = 0, 1500);
+}
+
+/* старт */
+setMode('edit');
 </script>
 </body>
 </html>
