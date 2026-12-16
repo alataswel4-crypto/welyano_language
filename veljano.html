@@ -190,6 +190,26 @@
     display: none;
   }
 
+  /* кнопка просмотра кода вэльянского ИИ */
+  #aiCodeBtn {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 6;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(46,125,50,.92);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3);
+    display: none;
+  }
+  #aiCodeBtn:active { filter: brightness(1.15); }
+  
+
 
   .empty-screen {
     flex: 1;
@@ -262,7 +282,9 @@
         <iframe id="bigScreen" class="big-screen" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-top-navigation-by-user-activation"></iframe>
       <div id="panOverlay"></div>
       <button id="panModeBtn">✋</button>
+      <button id="aiCodeBtn">📄</button>
     </div>
+    
 
 
 
@@ -583,8 +605,137 @@ function showEmptyError(msg) {
   bigScreen.srcdoc = '';
 }
 
+/* ================= ВЭЛЬЯНСКИЙ ИИ ================= */
+const AI_URL = 'https://functions.yandexcloud.net/d4e59hhukbvbdgn5mhvr';
+
+let aiAppHtml = '';        /* код аппа, который вернул ИИ */
+let aiShowingCode = false; /* сейчас на экране код, а не сам апп */
+
+async function runAI(prompt) {
+  const codeBtn = document.getElementById('aiCodeBtn');
+  try {
+    emptyScreen.style.display = 'flex';
+    emptyScreen.innerHTML =
+      '<div class="cmd-title">Вэльянский ИИ думает…</div>' +
+      '<div class="cmd-hint">Этап 1 из 2: делаю простой интерфейс</div>';
+      
+    document.getElementById('backBtn').style.display = 'inline-flex';
+
+    /* text/plain вместо application/json: запрос становится «простым»,
+       WebView не шлёт предзапрос OPTIONS и не падает на нём.
+       Функция всё равно прочитает тело как JSON — она читает
+       сам текст запроса, а не заголовок */
+    /* GET вместо POST: текст запроса едет в адресе,
+       никаких заголовков и предзапросов, которые режет WebView */
+    /* ---- Проход 1: самый простой интерфейс ---- */
+    const url1 = AI_URL + '?prompt=' + encodeURIComponent(
+      'сделай самый простой интерфейс по запросу "' + prompt + '"');
+    const res1 = await fetch(url1);
+    const data1 = await res1.json();
+    const base = data1 && typeof data1.html === 'string' ? data1.html : '';
+    if (!base) {
+      throw new Error('ИИ не вернул код (этап 1): ' +
+        (data1 && data1.error ? data1.error :
+         JSON.stringify(data1).slice(0, 200)));
+    }
+
+    /* сразу показываем простой апп — не заставляем ждать оба этапа */
+    aiAppHtml = base;
+    aiShowingCode = false;
+    codeBtn.textContent = '📄';
+    bigScreen.removeAttribute('src');
+    bigScreen.srcdoc = aiAppHtml;
+    emptyScreen.style.display = 'none';
+    bigScreen.classList.add('show');
+    codeBtn.style.display = 'block';
+
+    /* ---- Проход 2: дополнение, вставим его перед </body> ---- */
+    const url2 = AI_URL + '?prompt=' + encodeURIComponent(
+      'Вот код аппа:\n' + base +
+      '\n\nДобавь к этому интерфейсу улучшения, не переписывая код, а именно ' +
+      'напиши только дополнение: HTML-фрагмент, при необходимости с тегами ' +
+      '<style> и <script>, БЕЗ <html>, <head> и <body>. Я вставлю его перед </body>.');
+    const res2 = await fetch(url2);
+    const data2 = await res2.json();
+    const add = data2 && typeof data2.html === 'string' ? data2.html : '';
+    if (!add) {
+      /* первый апп уже на экране и работает — просто оставляем его */
+      return;
+    }
+
+    /* страховка: если ДипСик всё-таки вернул полный документ —
+       берём его целиком, ничего не приклеиваем */
+    if (add.toLowerCase().includes('</html>')) {
+      aiAppHtml = add;
+    } else {
+      /* вставка строго перед </body>, а если его нет — перед </html>,
+         а если и его нет — просто в конец */
+      const low = base.toLowerCase();
+      const atBody = low.lastIndexOf('</body>');
+      const atHtml = low.lastIndexOf('</html>');
+      const at = atBody !== -1 ? atBody : (atHtml !== -1 ? atHtml : base.length);
+      aiAppHtml = base.slice(0, at) + '\n' + add + '\n' + base.slice(at);
+    }
+    
+    aiShowingCode = false;
+    codeBtn.textContent = '📄';
+
+    bigScreen.removeAttribute('src');
+    bigScreen.srcdoc = aiAppHtml;
+    emptyScreen.style.display = 'none';
+    bigScreen.classList.add('show');
+    codeBtn.style.display = 'block';
+  } catch (e) {
+    document.getElementById('backBtn').style.display = 'none';
+    /* прячем iframe — иначе рамка делит ширину между ним
+       и ошибкой, и текст сжимается в узкий столбик */
+    try {
+      bigScreen.classList.remove('show');
+      bigScreen.srcdoc = '';
+      bigScreen.removeAttribute('src');
+    } catch (err) {}
+    /* показываем сырую ошибку напрямую, минуя общий экран «Нет
+       подключения к сети»: CORS больше не маскируется под пропажу сети */
+    emptyScreen.style.display = 'flex';
+    
+    emptyScreen.innerHTML =
+      '<div class="veljano-screen-error">' +
+        '<div class="vs-emoji">⚠️</div>' +
+        '<div class="vs-title">Вэльянский ИИ не смог ответить</div>' +
+        '<div class="vs-text" style="word-break:break-all;">' +
+          escapeHtml(String(e && e.message ? e.message : e)) +
+        '</div>' +
+      '</div>';
+  }
+  
+}
+
+/* переключение: апп ↔ код */
+const aiCodeBtn = document.getElementById('aiCodeBtn');
+aiCodeBtn.addEventListener('click', function () {
+  if (!aiAppHtml) return;
+  aiShowingCode = !aiShowingCode;
+  if (aiShowingCode) {
+    bigScreen.srcdoc = codeToHtml(aiAppHtml, 'Код вэлья-аппа от Вэльянского ИИ');
+    aiCodeBtn.textContent = '🖥️';
+  } else {
+    bigScreen.srcdoc = aiAppHtml;
+    aiCodeBtn.textContent = '📄';
+  }
+});
+
+/* апп закрыли — прячем кнопку и сбрасываем режим просмотра кода */
+new MutationObserver(function () {
+  if (!bigScreen.classList.contains('show')) {
+    aiCodeBtn.style.display = 'none';
+    aiShowingCode = false;
+    aiCodeBtn.textContent = '📄';
+  }
+}).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
+
 /* ================= ОБРАБОТКА КОМАНДЫ ================= */
 async function executeCommand(raw) {
+  
   let query = raw.trim().replace(/^>\s*/, '').replace(/^run\s+/i, '').trim();
   if (!query) return;
 
@@ -709,8 +860,17 @@ function renderSearchResults(query, apps, results, typos = []) {
     cardsHtml += '</div></div>';
   }
 
-  cardsHtml += '<div style="font-size:15px;font-weight:800;margin:14px 0 8px;color:#1a1a1a;">' + veljanoTr('Википедия') + '</div>';
+  /* раздел: ответ от Вэльянского ИИ */
+  cardsHtml += '<div style="font-size:15px;font-weight:800;margin:14px 0 8px;color:#1a1a1a;">' + veljanoTr('Ответ от Вэльянского ИИ') + '</div>';
+  cardsHtml += `
+    <button class="card-btn" onclick="openAIAnswer()">
+      <div class="badge">${escapeHtml(veljanoTr('сгенерировать вэлья-апп'))}</div>
+      <div class="title">${escapeHtml(veljanoTr('Создать мини-апп по запросу «' + query + '»'))}</div>
+      <div class="desc">${escapeHtml(veljanoTr('Вэльянский ИИ напишет код и запустит приложение'))}</div>
+    </button>`;
 
+  cardsHtml += '<div style="font-size:15px;font-weight:800;margin:14px 0 8px;color:#1a1a1a;">' + veljanoTr('Википедия') + '</div>';
+  
   cardsHtml += `
     <button class="card-btn" onclick="toggleWikiList()">
       <div class="badge">${escapeHtml(veljanoTr('нажмите, чтобы открыть'))}</div>
@@ -910,7 +1070,16 @@ function renderSearchResults(query, apps, results, typos = []) {
       var APPS = ${JSON.stringify(apps)};
       const RESULTS = ${JSON.stringify(results)};
       const TYPOS = ${JSON.stringify(typos)};
+      var QUERY = ${JSON.stringify(query)};
 
+      /* кнопка «Ответ от Вэльянского ИИ»: просим родительское окно
+         отправить запрос нейросети и запустить её ответ */
+      function openAIAnswer() {
+        if (window.parent && window.parent.runAI) {
+          window.parent.runAI(QUERY);
+        }
+      }
+      
       /* клик по подсказке опечатки: подставляем правильный запрос
          в поиск главного окна и сразу запускаем новый поиск */
       document.querySelectorAll('.typo-btn').forEach(function (b) {
@@ -1225,7 +1394,16 @@ searchInput.addEventListener('keydown', e => {
   }
   .veljano-screen-error .vs-emoji { font-size: 64px; }
   .veljano-screen-error .vs-title { font-size: 22px; font-weight: 800; }
-  .veljano-screen-error .vs-text  { font-size: 16px; color: #555; max-width: 420px; line-height: 1.5; }
+  .veljano-screen-error .vs-text  {
+    font-size: 16px;
+    color: #555;
+    width: 100%;
+    max-width: 420px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+  
   .veljano-screen-error .vs-btn {
     margin-top: 6px;
     padding: 11px 28px;
