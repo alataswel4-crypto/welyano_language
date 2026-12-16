@@ -6,140 +6,171 @@
 <title>Что значит «автономный»</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
   body {
-    min-height: 100vh;
+    min-height: 100%;
     font-family: 'Segoe UI', system-ui, sans-serif;
     background:
-      radial-gradient(circle at 15% 15%, #ff9a3c 0%, transparent 45%),
-      radial-gradient(circle at 85% 30%, #ff4d6d 0%, transparent 50%),
-      radial-gradient(circle at 50% 90%, #7b2cbf 0%, transparent 55%),
+      radial-gradient(circle at 15% 12%, #ff9a3c 0%, transparent 42%),
+      radial-gradient(circle at 85% 28%, #ff4d6d 0%, transparent 46%),
+      radial-gradient(circle at 50% 92%, #7b2cbf 0%, transparent 52%),
       linear-gradient(160deg, #1a0b2e, #2d1b4e 55%, #0f0524);
+    background-attachment: fixed;
     color: #fdf3ff;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 28px 18px;
+    padding: 16px 12px 24px;
   }
   .card {
-    max-width: 860px;
-    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
     background: rgba(20, 8, 40, 0.62);
     border: 1px solid rgba(255, 180, 220, 0.28);
-    border-radius: 24px;
-    padding: 34px;
+    border-radius: 20px;
+    padding: clamp(16px, 4vw, 30px);
     backdrop-filter: blur(14px);
-    box-shadow: 0 24px 70px rgba(0,0,0,0.55);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.5);
   }
   h1 {
-    font-size: 2rem;
+    font-size: clamp(1.4rem, 5vw, 1.9rem);
     line-height: 1.15;
     margin-bottom: 8px;
     background: linear-gradient(90deg, #ffb347, #ff5c8a, #b388ff);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    display: inline-block;
   }
   .lead {
     color: #d6c2ee;
-    font-size: 1.05rem;
-    margin-bottom: 22px;
+    font-size: clamp(.9rem, 3vw, 1.02rem);
+    line-height: 1.55;
+    margin-bottom: 18px;
   }
   .lead strong { color: #ffd28a; }
+
+  /* ---------- аккордеон смыслов ---------- */
+  .sense {
+    border: 1px solid rgba(255,180,220,.18);
+    border-radius: 16px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    background: rgba(255,255,255,.04);
+    transition: border-color .3s;
+  }
+  .sense.open { border-color: rgba(255,92,138,.55); }
+  .sense-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .sense-head .ico { font-size: 1.5rem; }
+  .sense-head .t { flex: 1; }
+  .sense-head .t b { display: block; font-size: clamp(.95rem, 3.4vw, 1.05rem); color: #ffc9e0; }
+  .sense-head .t small { color: #b9a4d6; font-size: .8rem; }
+  .sense-head .arr {
+    font-size: .85rem;
+    color: #ffd28a;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+  }
+  .sense.open .sense-head .arr { transform: rotate(180deg); }
+  .sense-body {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height .6s cubic-bezier(.22, 1, .36, 1), opacity .4s;
+  }
+  .sense.open .sense-body { max-height: 260px; opacity: 1; }
+  .sense-body-in { padding: 2px 16px 15px; font-size: .93rem; line-height: 1.55; color: #f3e6ff; }
+  .sense-body-in b { color: #ffd28a; }
+  .sense-body-in .ex {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: rgba(255,179,71,.09);
+    border-radius: 12px;
+    color: #ffe7c2;
+    font-size: .88rem;
+  }
+
+  /* ---------- таблица сравнения ---------- */
   h2 {
-    font-size: 1.15rem;
-    margin: 26px 0 10px;
+    font-size: clamp(1rem, 3.6vw, 1.12rem);
+    margin: 22px 0 10px;
     color: #ffc9e0;
-    letter-spacing: 0.3px;
+    letter-spacing: .3px;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 10px 0 8px;
-    border-radius: 16px;
+    font-size: clamp(.82rem, 3vw, .93rem);
+    border-radius: 14px;
     overflow: hidden;
-    font-size: 0.96rem;
   }
   th, td {
-    padding: 12px 14px;
+    padding: 9px 12px;
     text-align: left;
-    border-bottom: 1px solid rgba(255,255,255,0.10);
+    border-bottom: 1px solid rgba(255,255,255,.1);
     vertical-align: top;
   }
-  th {
-    background: rgba(255, 179, 71, 0.14);
-    color: #ffd28a;
-    font-weight: 600;
-  }
+  th { background: rgba(255,179,71,.14); color: #ffd28a; font-weight: 600; }
   tr:last-child td { border-bottom: none; }
-  tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
-  .emoji { font-size: 1.15rem; }
+  tr:nth-child(even) td { background: rgba(255,255,255,.03); }
 
-  .choices {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-  .choice {
-    flex: 1 1 170px;
-    text-align: center;
-    cursor: pointer;
-    border-radius: 18px;
-    padding: 12px;
-    background: rgba(255,255,255,0.05);
-    border: 2px solid transparent;
-    transition: 0.25s;
-  }
-  .choice:hover {
-    border-color: #ff5c8a;
-    transform: translateY(-4px);
-    box-shadow: 0 12px 26px rgba(255,92,138,0.22);
-  }
-  .choice img {
-    width: 100%;
-    height: 100px;
-    object-fit: cover;
-    border-radius: 12px;
-    margin-bottom: 9px;
-    display: block;
-  }
-  .choice span { font-size: 0.93rem; color: #f3e6ff; }
-  .choice small { display: block; color: #b9a4d6; font-size: 0.8rem; margin-top: 3px; }
-
-  .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
-  button {
-    flex: 1 1 200px;
-    padding: 14px 18px;
-    font-size: 0.98rem;
-    font-weight: 600;
-    border: none;
-    border-radius: 14px;
-    cursor: pointer;
-    background: linear-gradient(135deg, #ffb347, #ff5c8a);
-    color: #24001a;
-    transition: 0.25s;
-  }
-  button:hover { filter: brightness(1.1); transform: translateY(-2px); }
-  button.ghost {
-    background: transparent;
-    border: 1px solid rgba(255,200,230,0.4);
-    color: #fdf3ff;
-  }
-  .note {
-    margin-top: 20px;
-    font-size: 0.88rem;
-    color: #b9a4d6;
-    line-height: 1.55;
-  }
   .quote {
     margin-top: 18px;
-    padding: 14px 18px;
+    padding: 13px 16px;
     border-left: 3px solid #ffb347;
-    background: rgba(255,179,71,0.08);
+    background: rgba(255,179,71,.08);
     border-radius: 0 12px 12px 0;
     color: #ffe7c2;
     font-style: italic;
+    font-size: .92rem;
+    line-height: 1.5;
   }
+
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  button {
+    flex: 1 1 180px;
+    padding: 12px 16px;
+    font-size: .95rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 13px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ffb347, #ff5c8a);
+    color: #24001a;
+    transition: .25s;
+  }
+  button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+  button:active { transform: translateY(1px); }
+  button.ghost {
+    background: transparent;
+    border: 1px solid rgba(255,200,230,.4);
+    color: #fdf3ff;
+  }
+
+  /* плашка-подсказка вместо alert */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) translateY(16px);
+    max-width: 88vw;
+    background: rgba(20,8,40,.94);
+    border: 1px solid rgba(255,180,220,.4);
+    color: #fdf3ff;
+    padding: 11px 18px;
+    border-radius: 14px;
+    font-size: .9rem;
+    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s, transform .5s cubic-bezier(.22, 1, .36, 1);
+    z-index: 50;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
@@ -147,37 +178,47 @@
     <h1>Автономный — это какой?</h1>
     <p class="lead">
       <strong>Автономный</strong> (от греч. <em>autos</em> — «сам» и <em>nomos</em> — «закон») —
-      значит <strong>самостоятельный, действующий по своему закону</strong>, не зависящий
-      от внешнего управления и чужих источников питания или решений.
+      значит <strong>самостоятельный, действующий по своему закону</strong>: не зависит
+      от внешнего управления, чужих решений или внешнего питания.
     </p>
 
-    <h2>Коротко — три главных смысла</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Смысл</th>
-          <th>Что значит</th>
-          <th>Пример</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><span class="emoji">⚙️</span> Техника</td>
-          <td>Работает сам, без подключения к сети и без постоянного вмешательства человека</td>
-          <td>Автономный генератор, автономный дрон, автономный робот-пылесос</td>
-        </tr>
-        <tr>
-          <td><span class="emoji">🏛️</span> Право и управление</td>
-          <td>Обладает самостоятельностью в принятии решений внутри общих рамок</td>
-          <td>Автономная область, автономный округ, автономия университета</td>
-        </tr>
-        <tr>
-          <td><span class="emoji">🔋</span> Энергия и связь</td>
-          <td>Имеет собственный источник питания или канал связи</td>
-          <td>Автономное энергоснабжение дома, автономный режим телефона</td>
-        </tr>
-      </tbody>
-    </table>
+    <h2>Три главных смысла — нажми, чтобы открыть</h2>
+
+    <div class="sense" data-i="0">
+      <div class="sense-head">
+        <span class="ico">⚙️</span>
+        <span class="t"><b>Техника</b><small>роботы, дроны, генераторы</small></span>
+        <span class="arr">▼</span>
+      </div>
+      <div class="sense-body"><div class="sense-body-in">
+        Работает сам, без подключения к сети и без постоянного вмешательства человека.
+        <div class="ex"><b>Пример:</b> автономный дрон сам летит по маршруту без оператора и провода, робот-пылесос сам строит маршрут и возвращается на зарядку.</div>
+      </div></div>
+    </div>
+
+    <div class="sense" data-i="1">
+      <div class="sense-head">
+        <span class="ico">🏛️</span>
+        <span class="t"><b>Право и управление</b><small>регионы, автономия</small></span>
+        <span class="arr">▼</span>
+      </div>
+      <div class="sense-body"><div class="sense-body-in">
+        Обладает самостоятельностью в принятии решений внутри общих рамок.
+        <div class="ex"><b>Пример:</b> автономный округ сам решает местные вопросы, автономия университета — сам управляет своей учёбой и внутренней жизнью.</div>
+      </div></div>
+    </div>
+
+    <div class="sense" data-i="2">
+      <div class="sense-head">
+        <span class="ico">🔋</span>
+        <span class="t"><b>Энергия и связь</b><small>питание, связь без сети</small></span>
+        <span class="arr">▼</span>
+      </div>
+      <div class="sense-body"><div class="sense-body-in">
+        Имеет собственный источник питания или канал связи.
+        <div class="ex"><b>Пример:</b> автономный дом со своей солнечной станцией и аккумуляторами; автономный режим телефона — работает без сети.</div>
+      </div></div>
+    </div>
 
     <h2>Чем отличается от похожих слов</h2>
     <table>
@@ -187,7 +228,7 @@
       <tbody>
         <tr><td>Автономный</td><td>Сам управляет собой, сам себя обеспечивает</td></tr>
         <tr><td>Независимый</td><td>Не подчинён другому — чаще про людей и государства</td></tr>
-        <tr><td>Автоматический</td><td>Работает по заданной программе, но может не быть самостоятельным</td></tr>
+        <tr><td>Автоматический</td><td>Работает по заданной программе, но самостоятельным может не быть</td></tr>
         <tr><td>Беспроводной</td><td>Без проводов, но питание может быть от сети</td></tr>
       </tbody>
     </table>
@@ -197,34 +238,34 @@
       когда внешний «поводок» отключили, — оно автономно.
     </div>
 
-    <h2>Выберите, о каком смысле рассказать подробнее</h2>
-    <div class="choices">
-      <div class="choice" onclick="alert('Техника: автономный робот сам строит маршрут и сам заряжается.')">
-        <img src="https://picsum.photos/id/180/300/140" alt="Техника">
-        <span>Техника</span>
-        <small>роботы, дроны, генераторы</small>
-      </div>
-      <div class="choice" onclick="alert('Право: автономный округ сам решает местные вопросы в рамках закона.')">
-        <img src="https://picsum.photos/id/1048/300/140" alt="Право">
-        <span>Право и управление</span>
-        <small>регионы, автономия</small>
-      </div>
-      <div class="choice" onclick="alert('Энергия: автономное снабжение — своя солнечная станция и аккумуляторы.')">
-        <img src="https://picsum.photos/id/1071/300/140" alt="Энергия">
-        <span>Энергия</span>
-        <small>питание и связь</small>
-      </div>
-    </div>
-
     <div class="btns">
-      <button onclick="alert('Автономный = самостоятельный, сам себя обеспечивает и сам решает.')">Запомнить суть</button>
-      <button class="ghost" onclick="alert('Пример: автономный дрон летит по маршруту без оператора и без провода.')">Пример</button>
+      <button onclick="toast('Автономный = самостоятельный: сам себя обеспечивает и сам решает.')">Запомнить суть</button>
+      <button class="ghost" onclick="toast('Пример: автономный дрон летит без оператора и без провода.')">Пример</button>
     </div>
-
-    <p class="note">
-      Нажмите на картинку-карточку выше, чтобы получить короткий пример по нужному смыслу.
-      Следующий ответ снова будет отдельным HTML-кодом с другим фоном.
-    </p>
   </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* аккордеон: открыл один — остальные закрываются */
+    var senses = document.querySelectorAll('.sense');
+    senses.forEach(function (s) {
+      s.querySelector('.sense-head').addEventListener('click', function () {
+        var wasOpen = s.classList.contains('open');
+        senses.forEach(function (x) { x.classList.remove('open'); });
+        if (!wasOpen) s.classList.add('open');
+      });
+    });
+
+    /* тихая плашка вместо всплывающих окон */
+    var toastEl = document.getElementById('toast');
+    var toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3000);
+    }
+  </script>
 </body>
 </html>
