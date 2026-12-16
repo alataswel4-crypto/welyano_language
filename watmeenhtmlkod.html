@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Что такое HTML-код</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, #00e5ff 0%, transparent 40%),
+      radial-gradient(circle at 88% 18%, #00ffa3 0%, transparent 42%),
+      radial-gradient(circle at 50% 100%, #7b5cff 0%, transparent 55%),
+      linear-gradient(160deg, #020d1a, #04203c 55%, #01070f);
+    background-attachment: fixed;
+    color: #e6fbff;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 28px 16px;
+  }
+
+  .card {
+    max-width: 900px;
+    width: 100%;
+    background: rgba(4, 24, 44, 0.66);
+    border: 1px solid rgba(0, 255, 200, 0.28);
+    border-radius: 24px;
+    padding: 34px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.6);
+  }
+
+  h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #00e5ff, #00ffa3, #7aa2ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .lead {
+    color: #a9d6e8;
+    font-size: 1.03rem;
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+  .lead strong { color: #00ffc8; }
+
+  h2 {
+    font-size: 1.12rem;
+    margin: 26px 0 10px;
+    color: #9ff5ff;
+    letter-spacing: 0.3px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 8px;
+    border-radius: 16px;
+    overflow: hidden;
+    font-size: 0.95rem;
+  }
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    vertical-align: top;
+  }
+  th {
+    background: rgba(0, 229, 255, 0.14);
+    color: #7df9ff;
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+  code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    color: #ffd166;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: rgba(0, 12, 24, 0.85);
+    border: 1px solid rgba(0, 255, 200, 0.22);
+    border-radius: 14px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #c7f9ff;
+    margin: 10px 0 6px;
+    white-space: pre;
+  }
+
+  /* ---------- Карточки выбора ---------- */
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 18px;
+    padding: 12px 12px 14px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.10);
+    color: inherit;
+    font: inherit;
+    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    outline: none;
+  }
+  .choice img {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 12px;
+    display: block;
+    transition: transform 0.35s;
+  }
+  .choice .label { font-size: 0.95rem; font-weight: 600; }
+  .choice .hint { font-size: 0.8rem; color: #8ab4c8; }
+
+  .choice:hover,
+  .choice:focus-visible {
+    transform: translateY(-4px);
+    border-color: rgba(0,255,200,0.55);
+    box-shadow: 0 12px 26px rgba(0,255,200,0.18);
+  }
+  .choice:hover img { transform: scale(1.04); }
+
+  .choice.active {
+    background: rgba(0,255,200,0.10);
+    border-color: #00ffc8;
+    box-shadow: 0 0 0 3px rgba(0,255,200,0.12), 0 14px 30px rgba(0,255,200,0.20);
+  }
+  .choice.active::after {
+    content: "✓";
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #00ffc8;
+    color: #00212a;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    animation: pop 0.3s ease;
+  }
+  @keyframes pop {
+    0%   { transform: scale(0.3); opacity: 0; }
+    70%  { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Панель с подробностями ---------- */
+  .panel {
+    margin-top: 22px;
+    border-radius: 18px;
+    border: 1px solid rgba(0,255,200,0.22);
+    background: linear-gradient(180deg, rgba(0,255,200,0.07), rgba(0,60,90,0.10));
+    padding: 20px 22px;
+    min-height: 120px;
+  }
+  .panel .panel-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #00ffc8;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel .panel-text {
+    color: #cfeef8;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .panel .panel-text ol,
+  .panel .panel-text ul {
+    margin: 8px 0 0 20px;
+    line-height: 1.7;
+  }
+  .panel .fade {
+    animation: fadeIn 0.35s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel.empty .panel-title { color: #7df9ff; }
+  .panel.empty .panel-text { color: #8ab4c8; }
+
+  /* ---------- Кнопки ---------- */
+  .btns {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  button {
+    flex: 1 1 200px;
+    padding: 14px 18px;
+    font-size: 0.97rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #00e5ff, #00ffa3);
+    color: #00212a;
+    transition: filter 0.25s, transform 0.25s, box-shadow 0.25s;
+    font-family: inherit;
+  }
+  button:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,255,200,0.25); }
+  button:active { transform: translateY(0); }
+  button.ghost {
+    background: transparent;
+    border: 1px solid rgba(0,255,200,0.40);
+    color: #e6fbff;
+  }
+  button.ghost:hover { background: rgba(0,255,200,0.08); }
+
+  .note {
+    margin-top: 18px;
+    font-size: 0.86rem;
+    color: #8ab4c8;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 560px) {
+    .card { padding: 24px 18px; border-radius: 18px; }
+    h1 { font-size: 1.55rem; }
+    .choice img { height: 84px; }
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>HTML-код — это разметка страницы</h1>
+    <p class="lead">
+      <strong>HTML</strong> (HyperText Markup Language — «язык разметки гипертекста») —
+      это не язык программирования, а <strong>язык описания структуры</strong> веб-страницы.
+      Он говорит браузеру: здесь заголовок, здесь таблица, здесь картинка, а здесь кнопка.
+    </p>
+
+    <h2>Что делает HTML</h2>
+    <table>
+      <thead>
+        <tr><th>Задача</th><th>Как решается</th><th>Пример тега</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>📰 Структура</td>
+          <td>Задаёт «скелет» страницы: заголовки, абзацы, списки</td>
+          <td><code>&lt;h1&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;ul&gt;</code></td>
+        </tr>
+        <tr>
+          <td>📊 Данные</td>
+          <td>Таблицы, формы, поля ввода, кнопки</td>
+          <td><code>&lt;table&gt;</code>, <code>&lt;form&gt;</code>, <code>&lt;button&gt;</code></td>
+        </tr>
+        <tr>
+          <td>🖼️ Содержимое</td>
+          <td>Картинки, видео, ссылки, звук</td>
+          <td><code>&lt;img&gt;</code>, <code>&lt;video&gt;</code>, <code>&lt;a&gt;</code></td>
+        </tr>
+        <tr>
+          <td>🎨 Основа для стилей</td>
+          <td>Даёт элементы, к которым применяют CSS и JavaScript</td>
+          <td><code>&lt;div&gt;</code>, <code>&lt;span&gt;</code>, <code>class</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Пример HTML-кода</h2>
+    <pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;title&gt;Моя страница&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Привет, мир!&lt;/h1&gt;
+  &lt;p&gt;Это мой первый сайт.&lt;/p&gt;
+  &lt;img src="photo.jpg" alt="Фото"&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+
+    <h2>Выберите, что изучить подробнее</h2>
+
+    <div class="choices" id="choices">
+      <button class="choice" data-topic="tags">
+        <img src="https://picsum.photos/id/119/300/140" alt="Теги">
+        <span class="label">Теги</span>
+        <span class="hint">основа HTML</span>
+      </button>
+
+      <button class="choice" data-topic="attrs">
+        <img src="https://picsum.photos/id/160/300/140" alt="Атрибуты">
+        <span class="label">Атрибуты</span>
+        <span class="hint">настройки элементов</span>
+      </button>
+
+      <button class="choice" data-topic="structure">
+        <img src="https://picsum.photos/id/1073/300/140" alt="Структура">
+        <span class="label">Структура</span>
+        <span class="hint">вложенность тегов</span>
+      </button>
+    </div>
+
+    <div class="panel empty" id="panel">
+      <div class="panel-title">💡 Подсказка</div>
+      <div class="panel-text">Нажмите на любую карточку выше — здесь появится подробное объяснение с примером кода.</div>
+    </div>
+
+    <div class="btns">
+      <button type="button" data-topic="summary">Запомнить суть</button>
+      <button type="button" class="ghost" data-topic="howto">Как попробовать</button>
+    </div>
+
+    <p class="note">
+      Всё работает без всплывающих окон: выбранная карточка подсвечивается,
+      а пояснение открывается в панели ниже.
+    </p>
+  </div>
+
+<script>
+  const topics = {
+    tags: {
+      title: '🏷️ Теги',
+      text: 'Тег — это команда в угловых скобках. Большинство тегов парные: открывающий и закрывающий. Всё, что между ними, — содержимое элемента.',
+      code: '&lt;h1&gt;Заголовок&lt;/h1&gt;\n&lt;p&gt;Абзац текста&lt;/p&gt;\n&lt;br&gt;  &lt;!-- одиночный тег, закрывать не нужно --&gt;'
+    },
+    attrs: {
+      title: '⚙️ Атрибуты',
+      text: 'Атрибут — это настройка тега. Он пишется внутри открывающего тега в виде имя="значение". У одного тега может быть несколько атрибутов.',
+      code: '&lt;img src="photo.jpg" alt="Фото" width="300"&gt;\n&lt;a href="https://example.ru" target="_blank"&gt;Ссылка&lt;/a&gt;'
+    },
+    structure: {
+      title: '🌳 Структура и вложенность',
+      text: 'Одни теги вкладываются в другие — получается дерево страницы. Важно соблюдать порядок: закрывающий тег идёт после всех вложенных элементов.',
+      code: '&lt;body&gt;\n  &lt;div class="card"&gt;\n    &lt;h2&gt;Заголовок&lt;/h2&gt;\n    &lt;p&gt;Текст&lt;/p&gt;\n  &lt;/div&gt;\n&lt;/body&gt;'
+    },
+    summary: {
+      title: '✅ Коротко',
+      text: 'HTML — язык разметки, который описывает структуру веб-страницы. Он отвечает на вопрос «что здесь находится», а не «как это выглядит». За внешний вид отвечает CSS, за поведение — JavaScript.',
+      code: null
+    },
+    howto: {
+      title: '🚀 Как попробовать',
+      text: 'Создайте файл и откройте его в браузере — этого достаточно, чтобы увидеть результат:',
+      html: '<ol>' +
+            '<li>Откройте «Блокнот» (или любой текстовый редактор).</li>' +
+            '<li>Вставьте пример кода со страницы выше.</li>' +
+            '<li>Сохраните файл с именем <code>index.html</code> и кодировкой UTF-8.</li>' +
+            '<li>Дважды щёлкните по файлу — он откроется в браузере.</li>' +
+            '</ol>',
+      code: null
+    }
+  };
+
+  const panel = document.getElementById('panel');
+  const choices = document.querySelectorAll('.choice');
+
+  function render(topicKey) {
+    const t = topics[topicKey];
+    if (!t) return;
+
+    let html = '<div class="fade">';
+    html += '<div class="panel-title">' + t.title + '</div>';
+    html += '<div class="panel-text">' + t.text + '</div>';
+    if (t.html) html += '<div class="panel-text">' + t.html + '</div>';
+    if (t.code) html += '<pre>' + t.code + '</pre>';
+    html += '</div>';
+
+    panel.classList.remove('empty');
+    panel.innerHTML = html;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  choices.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      choices.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      render(btn.dataset.topic);
+    });
+  });
+
+  document.querySelectorAll('.btns button[data-topic]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      render(btn.dataset.topic);
+      // мягко снимаем подсветку с карточек, если открыт общий раздел
+      if (!topics[btn.dataset.topic] || btn.dataset.topic === 'summary' || btn.dataset.topic === 'howto') {
+        choices.forEach(function (b) { b.classList.remove('active'); });
+      }
+    });
+  });
+</script>
+</body>
+</html>
