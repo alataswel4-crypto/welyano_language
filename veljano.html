@@ -1,129 +1,145 @@
-<div class="maintenance-wrapper">
-  <div class="maintenance-box">
-    <div class="maintenance-icon">⚡</div>
-    <h2>Технический перерыв</h2>
-    <p class="maintenance-text">
-      До 22:00<br>
-      Из-за проблем с нейросетью<br>
-      Просим извинить
-    </p>
-
-    <!-- Мини-игра -->
-    <div class="game-area" id="gameArea">
-      <div class="catch-target" id="catchTarget">⚡</div>
-      <p class="game-info">Поймай молнию, пока ждём!</p>
-    </div>
-  </div>
-</div>
-
-<style>
-  .maintenance-wrapper {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-    color: #f8fafc;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  .maintenance-box {
-    text-align: center;
-    max-width: 500px;
-    width: 100%;
-    padding: 2rem;
-    background: rgba(30, 41, 59, 0.7);
-    backdrop-filter: blur(8px);
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  }
-
-  .maintenance-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    animation: pulse 2s infinite;
-    color: #ef4444;
-  }
-
-  h2 {
-    margin: 0 0 0.5rem 0;
-    font-size: 1.8rem;
-    letter-spacing: 0.05em;
-  }
-
-  .maintenance-text {
-    font-size: 1.1rem;
-    line-height: 1.5;
-    color: #cbd5e1;
-    margin-bottom: 2rem;
-  }
-
-  /* Игра */
-  .game-area {
-    position: relative;
-    height: 200px;
-    background: rgba(15, 23, 42, 0.4);
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px dashed rgba(255, 255, 255, 0.2);
-  }
-
-  .catch-target {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    font-size: 2rem;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-    user-select: none;
-  }
-
-  .catch-target:active {
-    transform: scale(0.9);
-  }
-
-  .game-info {
-    margin-top: 1rem;
-    font-size: 0.9rem;
-    color: #94a3b8;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; }
-  }
-</style>
-
-<script>
-  (function() {
-    'use strict';
-
-    const target = document.getElementById('catchTarget');
-    const gameArea = document.getElementById('gameArea');
-    let score = 0;
-
-    function placeRandom() {
-      const areaRect = gameArea.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-
-      // оставляем небольшой отступ, чтобы не прилипало к краям
-      const maxX = areaRect.width - targetRect.width - 10;
-      const maxY = areaRect.height - targetRect.height - 10;
-
-      const x = Math.max(0, Math.min(maxX, Math.random() * areaRect.width));
-      const y = Math.max(0, Math.min(maxY, Math.random() * areaRect.height));
-
-      target.style.left = x + 'px';
-      target.style.top = y + 'px';
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Технический перерыв до 22:00</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    target.addEventListener('click', () => {
-      score++;
-      placeRandom();
-    });
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
 
-    // первый раз ставим в случайное место
-    placeRandom();
-  })();
-</script>
+    .card {
+      background-color: #ffffff;
+      max-width: 440px;
+      width: 100%;
+      padding: 36px 28px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      text-align: center;
+    }
+
+    .icon {
+      font-size: 52px;
+      margin-bottom: 16px;
+      display: inline-block;
+      animation: spin 6s linear infinite;
+    }
+
+    @keyframes spin {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #111827;
+    }
+
+    p {
+      font-size: 16px;
+      line-height: 1.5;
+      color: #4b5563;
+      margin-bottom: 20px;
+    }
+
+    .time-badge {
+      display: inline-block;
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .countdown {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #111827;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: inline-block;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #1d4ed8;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="icon">⚙️</div>
+    <h1>Технический перерыв</h1>
+    <p>Мы обновляем систему и улучшаем работу сервиса. Скоро всё снова заработает.</p>
+    <div class="time-badge">До 22:00 (МСК)</div>
+    <div class="countdown" id="timer">00:00:00</div>
+    <button class="btn" onclick="location.reload()">Обновить страницу</button>
+  </div>
+
+  <script>
+    function updateTimer() {
+      const now = new Date();
+      // Расчёт времени по часовому поясу Москвы (UTC+3)
+      const mskOffset = 3 * 60 * 60 * 1000;
+      const nowMsk = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + mskOffset);
+
+      const targetMsk = new Date(nowMsk);
+      targetMsk.setHours(22, 0, 0, 0);
+
+      const diff = targetMsk - nowMsk;
+      const timerEl = document.getElementById('timer');
+
+      if (diff <= 0) {
+        timerEl.textContent = 'Работы завершаются...';
+        return;
+      }
+
+      const hours = String(Math.floor(diff / (1000 * 60 * 60))).padStart(2, '0');
+      const minutes = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+      const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+
+      timerEl.textContent = `Осталось: ${hours}:${minutes}:${seconds}`;
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  </script>
+
+</body>
+</html>
