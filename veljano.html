@@ -1,145 +1,282 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Технический перерыв до 22:00</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veljano NÜ — технический перерыв</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background-color: #f3f4f6;
-      color: #1f2937;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-    }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
 
-    .card {
-      background-color: #ffffff;
-      max-width: 440px;
-      width: 100%;
-      padding: 36px 28px;
-      border-radius: 20px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
-      text-align: center;
-    }
+  /* ===== Экран техперерыва ===== */
+  #breakScreen { text-align: center; padding: 20px; }
 
-    .icon {
-      font-size: 52px;
-      margin-bottom: 16px;
-      display: inline-block;
-      animation: spin 6s linear infinite;
-    }
+  .card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 40px 30px;
+    max-width: 420px;
+    width: 100%;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    animation: fadeUp 0.6s ease;
+  }
 
-    @keyframes spin {
-      100% {
-        transform: rotate(360deg);
-      }
-    }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(25px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
 
-    h1 {
-      font-size: 24px;
-      font-weight: 700;
-      margin-bottom: 12px;
-      color: #111827;
-    }
+  .icon { font-size: 56px; margin-bottom: 15px; }
 
-    p {
-      font-size: 16px;
-      line-height: 1.5;
-      color: #4b5563;
-      margin-bottom: 20px;
-    }
+  .card h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
 
-    .time-badge {
-      display: inline-block;
-      background-color: #fef3c7;
-      color: #92400e;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 8px 18px;
-      border-radius: 999px;
-      margin-bottom: 14px;
-    }
+  .card p {
+    font-size: 16px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+  }
 
-    .countdown {
-      font-size: 22px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: #111827;
-      margin-bottom: 24px;
-    }
+  #timer {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffd86b;
+    margin: 18px 0 25px;
+    letter-spacing: 1px;
+  }
 
-    .btn {
-      display: inline-block;
-      background-color: #2563eb;
-      color: #ffffff;
-      border: none;
-      padding: 12px 24px;
-      font-size: 16px;
-      font-weight: 600;
-      border-radius: 12px;
-      cursor: pointer;
-      width: 100%;
-      transition: background-color 0.2s;
-    }
+  /* ===== Кнопки ===== */
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    color: #fff;
+  }
 
-    .btn:hover {
-      background-color: #1d4ed8;
-    }
+  .btn:active { transform: scale(0.96); }
 
-    .btn:active {
-      transform: scale(0.98);
-    }
-  </style>
+  .btn-search {
+    background: linear-gradient(135deg, #7f5af0, #5a3fd4);
+    box-shadow: 0 4px 18px rgba(127, 90, 240, 0.45);
+  }
+
+  .btn-back {
+    background: rgba(255, 255, 255, 0.12);
+    margin-top: 20px;
+  }
+
+  /* ===== Панель поиска ===== */
+  #searchPanel {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px;
+  }
+
+  #searchPanel.open { display: flex; }
+
+  #searchInput {
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 17px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    outline: none;
+    margin-bottom: 6px;
+  }
+
+  #searchInput::placeholder { color: rgba(255, 255, 255, 0.5); }
+  #searchInput:focus { border-color: #7f5af0; }
+
+  #hint {
+    font-size: 13px;
+    opacity: 0.6;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  #results {
+    width: 100%;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .app-item {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+    text-align: left;
+    color: #fff;
+    font-size: 16px;
+    font-family: inherit;
+    width: 100%;
+  }
+
+  .app-item:hover {
+    background: rgba(127, 90, 240, 0.35);
+    transform: translateX(4px);
+  }
+
+  .app-item .name { font-weight: 700; display: block; }
+  .app-item .url  {
+    font-size: 12px;
+    opacity: 0.55;
+    margin-top: 4px;
+    word-break: break-all;
+    display: block;
+  }
+
+  #nothing {
+    opacity: 0.65;
+    font-size: 15px;
+    padding: 20px;
+    text-align: center;
+  }
+</style>
 </head>
 <body>
 
-  <div class="card">
-    <div class="icon">⚙️</div>
-    <h1>Технический перерыв</h1>
-    <p>Мы обновляем систему и улучшаем работу сервиса. Скоро всё снова заработает.</p>
-    <div class="time-badge">До 22:00 (МСК)</div>
-    <div class="countdown" id="timer">00:00:00</div>
-    <button class="btn" onclick="location.reload()">Обновить страницу</button>
+  <!-- Экран техперерыва -->
+  <div id="breakScreen">
+    <div class="card">
+      <div class="icon">🛠️</div>
+      <h1>Технический перерыв до 22:00</h1>
+      <p>Из-за проблем с нейросетью</p>
+      <p>Просим извинить</p>
+      <div id="timer">—</div>
+      <button class="btn btn-search" id="searchBtn">🔍 Поиск вэлья-аппов</button>
+    </div>
   </div>
 
-  <script>
-    function updateTimer() {
-      const now = new Date();
-      // Расчёт времени по часовому поясу Москвы (UTC+3)
-      const mskOffset = 3 * 60 * 60 * 1000;
-      const nowMsk = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + mskOffset);
+  <!-- Панель поиска -->
+  <div id="searchPanel">
+    <input id="searchInput" type="text" placeholder="Что ищем? Например: пельмени, тетрис, голуби..." autocomplete="off">
+    <div id="hint">Нажми на вэлья-апп, чтобы запустить его</div>
+    <div id="results"></div>
+    <button class="btn btn-back" id="backBtn">← Назад</button>
+  </div>
 
-      const targetMsk = new Date(nowMsk);
-      targetMsk.setHours(22, 0, 0, 0);
+<script>
+  /* ---------- Запасной список (используется, если GitHub недоступен) ---------- */
+  const FALLBACK_APPS = [
+    { name: 'что такое вэльяно NÜ', url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/veljanonu.htlm' },
+    { name: 'голуби',               url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/holubi.html' },
+    { name: 'как приготовить пельмени', url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/pelimeny.html' },
+    { name: 'ФИПИ ЕГЭ',             url: 'https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege' },
+    { name: 'тетрис Алатаса',       url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/tetris.html' }
+  ];
 
-      const diff = targetMsk - nowMsk;
-      const timerEl = document.getElementById('timer');
+  let apps = [];
+  const $ = id => document.getElementById(id);
 
-      if (diff <= 0) {
-        timerEl.textContent = 'Работы завершаются...';
-        return;
-      }
-
-      const hours = String(Math.floor(diff / (1000 * 60 * 60))).padStart(2, '0');
-      const minutes = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
-      const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
-
-      timerEl.textContent = `Осталось: ${hours}:${minutes}:${seconds}`;
+  /* ---------- Превращаем ссылку github/blob в рабочую для запуска ---------- */
+  function toRunnable(url) {
+    if (url.includes('github.com') && url.includes('/blob/')) {
+      const raw = url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+      // htmlpreview рендерит HTML с raw-сервера прямо в браузере
+      return 'https://htmlpreview.github.io/?' + raw;
     }
+    return url; // внешние ссылки (например, ФИПИ) открываем как есть
+  }
 
-    updateTimer();
-    setInterval(updateTimer, 1000);
-  </script>
+  /* ---------- Загружаем список из index.html на GitHub ---------- */
+  async function loadApps() {
+    try {
+      const res = await fetch('https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/index.html', { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      const text = await res.text();
+      const re = /\[([^\]]+)\]\s*:\s*(\S+)/g; // формат: [название]: ссылка
+      const list = [];
+      let m;
+      while ((m = re.exec(text)) !== null) list.push({ name: m[1].trim(), url: m[2].trim() });
+      apps = list.length ? list : FALLBACK_APPS;
+    } catch (e) {
+      apps = FALLBACK_APPS; // GitHub недоступен — работаем на запасном списке
+    }
+    renderResults($('searchInput').value);
+  }
 
+  /* ---------- Поиск и вывод результатов ---------- */
+  function renderResults(query) {
+    const box = $('results');
+    const q = (query || '').trim().toLowerCase();
+    const found = q ? apps.filter(a => a.name.toLowerCase().includes(q)) : apps;
+
+    box.innerHTML = '';
+    if (!found.length) {
+      box.innerHTML = '<div id="nothing">Ничего не нашлось 🤷 Попробуй другое слово.</div>';
+      return;
+    }
+    found.forEach(app => {
+      const item = document.createElement('button');
+      item.className = 'app-item';
+      item.innerHTML = '<span class="name">' + app.name + '</span><span class="url">' + app.url + '</span>';
+      item.addEventListener('click', () => window.open(toRunnable(app.url), '_blank'));
+      box.appendChild(item);
+    });
+  }
+
+  /* ---------- Обратный отсчёт до 22:00 ---------- */
+  function updateTimer() {
+    const now = new Date();
+    const target = new Date(now);
+    target.setHours(22, 0, 0, 0);
+    let diff = target - now;
+    if (diff < 0) diff = 0; // после 22:00
+
+    const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+    const m = String(Math.floor(diff % 3600000 / 60000)).padStart(2, '0');
+    const s = String(Math.floor(diff % 60000 / 1000)).padStart(2, '0');
+    $('timer').textContent = '⏳ Время до запуска: ' + h + ':' + m + ':' + s;
+  }
+  setInterval(updateTimer, 1000);
+  updateTimer();
+
+  /* ---------- Переключение экранов ---------- */
+  $('searchBtn').addEventListener('click', () => {
+    $('breakScreen').style.display = 'none';
+    $('searchPanel').classList.add('open');
+    loadApps();
+    $('searchInput').focus();
+  });
+
+  $('backBtn').addEventListener('click', () => {
+    $('searchPanel').classList.remove('open');
+    $('breakScreen').style.display = '';
+  });
+
+  /* ---------- Живой поиск при вводе ---------- */
+  $('searchInput').addEventListener('input', e => renderResults(e.target.value));
+</script>
 </body>
 </html>
