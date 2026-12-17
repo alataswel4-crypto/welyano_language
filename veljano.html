@@ -608,19 +608,127 @@ function showEmptyError(msg) {
 /* ================= ВЭЛЬЯНСКИЙ ИИ ================= */
 const AI_URL = 'https://functions.yandexcloud.net/d4e59hhukbvbdgn5mhvr';
 
+/* ===== Экран загрузки со случайными фактами ===== */
+(function () {
+  const VJ_FACTS = [
+    "Сердце кита голубого весит около 400 кг — это самое большое сердце на планете.",
+    "Мёд не портится: археологи находили съедобный мёд возрастом более 3000 лет.",
+    "На Венере день длиннее года — планета вращается вокруг оси медленнее, чем летит по орбите.",
+    "Осьминоги имеют три сердца и голубую кровь.",
+    "Самая длинная река в мире — Нил, её длина около 6650 км.",
+    "Молния разогревает воздух вокруг себя до ~30 000 °C — это в 5 раз горячее поверхности Солнца.",
+    "Банан — это ягода, а клубника — нет: с точки зрения ботаники всё наоборот.",
+    "Человеческий мозг генерирует около 12 Вт электричества — хватит для слабой лампочки.",
+    "Африка — единственный континент, который пересекают и экватор, и оба тропика.",
+    "Самое глубокое место на Земле — Марианская впадина, глубже 10 900 м.",
+    "Улитка может спать до трёх лет подряд.",
+    "Свет от Солнца идёт до Земли около 8 минут 20 секунд.",
+    "У муравьёв нет лёгких — они дышат через маленькие отверстия на теле.",
+    "Эйфелева башня летом становится выше на 15 см — металл расширяется от жары.",
+    "В океане живёт более 80% всех видов живых существ Земли."
+  ];
+
+  const st = document.createElement('style');
+  st.textContent = [
+    '#veljanoAiLoader { position:fixed; inset:0; z-index:99999; display:none;',
+      'flex-direction:column; align-items:center; justify-content:center; gap:24px;',
+      'background:#0d0d12; color:#fff; font-family:\'Segoe UI\',sans-serif;',
+      'opacity:0; transition:opacity .35s ease; }',
+    '#veljanoAiLoader.on { opacity:1; }',
+    '#veljanoAiLoader .vj-rings { position:relative; width:90px; height:90px; }',
+    '#veljanoAiLoader .vj-r { position:absolute; inset:0; border-radius:50%; border:3px solid transparent; }',
+    '#veljanoAiLoader .vj-r:nth-child(1) { border-top-color:#7c5cff; animation:vjspin 1.2s linear infinite; }',
+    '#veljanoAiLoader .vj-r:nth-child(2) { inset:10px; border-bottom-color:#00d4ff; animation:vjspin 1.6s linear infinite reverse; }',
+    '#veljanoAiLoader .vj-r:nth-child(3) { inset:20px; border-top-color:#ff5cae; animation:vjspin 2s linear infinite; }',
+    '@keyframes vjspin { to { transform:rotate(360deg); } }',
+    '#veljanoAiLoader .vj-core { position:absolute; inset:34px; border-radius:50%; background:#fff;',
+      'animation:vjpulse 1.2s ease-in-out infinite; box-shadow:0 0 20px #7c5cff, 0 0 40px #00d4ff; }',
+    '@keyframes vjpulse { 0%,100% { transform:scale(0.7); opacity:0.6; } 50% { transform:scale(1); opacity:1; } }',
+    '#veljanoAiLoader .vj-title { font-size:26px; letter-spacing:6px; font-weight:600;',
+      'background:linear-gradient(90deg,#7c5cff,#00d4ff,#ff5cae,#7c5cff); background-size:300% 100%;',
+      '-webkit-background-clip:text; background-clip:text; color:transparent; animation:vjshim 3s linear infinite; }',
+    '@keyframes vjshim { to { background-position:300% 0; } }',
+    '#veljanoAiLoader .vj-bar { width:220px; height:4px; border-radius:4px; background:rgba(255,255,255,0.12); overflow:hidden; }',
+    '#veljanoAiLoader .vj-fill { height:100%; width:0%; border-radius:4px;',
+      'background:linear-gradient(90deg,#7c5cff,#00d4ff); transition:width .25s ease; }',
+    '#veljanoAiLoader .vj-msg { font-size:13px; color:rgba(255,255,255,0.55); letter-spacing:1px; min-height:18px; }',
+    '#veljanoAiLoader .vj-factbox { width:280px; min-height:84px; padding:14px 18px; box-sizing:border-box;',
+      'border-radius:14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);',
+      'text-align:center; transition:opacity .5s ease; }',
+    '#veljanoAiLoader .vj-flabel { font-size:11px; letter-spacing:3px; text-transform:uppercase; color:#00d4ff; margin-bottom:6px; }',
+    '#veljanoAiLoader .vj-ftext { font-size:14px; line-height:1.45; color:rgba(255,255,255,0.85); }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'veljanoAiLoader';
+  overlay.innerHTML =
+    '<div class="vj-rings"><div class="vj-r"></div><div class="vj-r"></div><div class="vj-r"></div>' +
+    '<div class="vj-core"></div></div>' +
+    '<div class="vj-title">VELJANO</div>' +
+    '<div class="vj-bar"><div class="vj-fill"></div></div>' +
+    '<div class="vj-msg">Вэльянский ИИ думает…</div>' +
+    '<div class="vj-factbox"><div class="vj-flabel">Знаете ли вы?</div>' +
+    '<div class="vj-ftext">…</div></div>' +
+    '<div style="font-size:11px; color:rgba(255,255,255,0.4); max-width:280px; text-align:center; line-height:1.4;">' +
+    'Вэльянский ИИ может ошибаться — проверяйте результат работы аппа</div>';
+    
+  overlay.style.display = 'none';
+  document.body.appendChild(overlay);
+
+  let factTimer = null, barTimer = null, shownAt = 0;
+
+  function pickFact() {
+    overlay.querySelector('.vj-ftext').textContent =
+      VJ_FACTS[Math.floor(Math.random() * VJ_FACTS.length)];
+  }
+
+  window.veljanoShowFacts = function (text) {
+    overlay.querySelector('.vj-msg').textContent = text || 'Вэльянский ИИ думает…';
+    pickFact();
+    shownAt = Date.now();
+    overlay.style.display = 'flex';
+    requestAnimationFrame(function () { overlay.classList.add('on'); });
+    clearInterval(factTimer);
+    factTimer = setInterval(pickFact, 4000);
+    let f = 0;
+    clearInterval(barTimer);
+    barTimer = setInterval(function () {
+      f = Math.min(f + Math.random() * 4, 90);
+      overlay.querySelector('.vj-fill').style.width = f + '%';
+    }, 200);
+  };
+
+  window.veljanoUpdateMsg = function (text) {
+    overlay.querySelector('.vj-msg').textContent = text || '';
+  };
+
+  window.veljanoHideFacts = function () {
+    
+    /* экран живёт минимум 5 секунд: факты успевают почитать */
+    const wait = Math.max(0, 5000 - (Date.now() - shownAt));
+    clearInterval(factTimer);
+    clearInterval(barTimer);
+    overlay.querySelector('.vj-fill').style.width = '100%';
+    overlay.querySelector('.vj-msg').textContent = 'Готово!';
+    setTimeout(function () {
+      overlay.classList.remove('on');
+      setTimeout(function () { overlay.style.display = 'none'; }, 350);
+    }, wait);
+  };
+})();
+
 let aiAppHtml = '';        /* код аппа, который вернул ИИ */
 let aiShowingCode = false; /* сейчас на экране код, а не сам апп */
 
-async function runAI(prompt) {
+async function runAI(prompt, wikiContext) {
+  
   const codeBtn = document.getElementById('aiCodeBtn');
   try {
-    emptyScreen.style.display = 'flex';
-    emptyScreen.innerHTML =
-      '<div class="cmd-title">Вэльянский ИИ думает…</div>' +
-      '<div class="cmd-hint">Этап 1 из 2: делаю простой интерфейс</div>';
-      
-    document.getElementById('backBtn').style.display = 'inline-flex';
+    veljanoShowFacts('Вэльянский ИИ думает…');
 
+    document.getElementById('backBtn').style.display = 'inline-flex';
+    
     /* text/plain вместо application/json: запрос становится «простым»,
        WebView не шлёт предзапрос OPTIONS и не падает на нём.
        Функция всё равно прочитает тело как JSON — она читает
@@ -628,8 +736,12 @@ async function runAI(prompt) {
     /* GET вместо POST: текст запроса едет в адресе,
        никаких заголовков и предзапросов, которые режет WebView */
     /* ---- Проход 1: самый простой интерфейс ---- */
+    const wikiPart = wikiContext
+      ? ' Опирайся на проверенные факты из Википедии по этой теме: "' + wikiContext + '"'
+      : '';
     const url1 = AI_URL + '?prompt=' + encodeURIComponent(
-      'сделай самый простой интерфейс по запросу "' + prompt + '"');
+      'сделай самый простой интерфейс по запросу "' + prompt + '".' + wikiPart);
+      
     const res1 = await fetch(url1);
     const data1 = await res1.json();
     const base = data1 && typeof data1.html === 'string' ? data1.html : '';
@@ -639,17 +751,15 @@ async function runAI(prompt) {
          JSON.stringify(data1).slice(0, 200)));
     }
 
-    /* сразу показываем простой апп — не заставляем ждать оба этапа */
+    /* запоминаем простой апп, но на экран не показываем:
+       экран с фактами работает, пока не придёт улучшенная версия */
     aiAppHtml = base;
     aiShowingCode = false;
     codeBtn.textContent = '📄';
-    bigScreen.removeAttribute('src');
-    bigScreen.srcdoc = aiAppHtml;
-    emptyScreen.style.display = 'none';
-    bigScreen.classList.add('show');
-    codeBtn.style.display = 'block';
+    if (window.veljanoUpdateMsg) veljanoUpdateMsg('Улучшаю интерфейс…');
 
     /* ---- Проход 2: дополнение, вставим его перед </body> ---- */
+    
     const url2 = AI_URL + '?prompt=' + encodeURIComponent(
       'Вот код аппа:\n' + base +
       '\n\nДобавь к этому интерфейсу улучшения, не переписывая код, а именно ' +
@@ -659,9 +769,11 @@ async function runAI(prompt) {
     const data2 = await res2.json();
     const add = data2 && typeof data2.html === 'string' ? data2.html : '';
     if (!add) {
-      /* первый апп уже на экране и работает — просто оставляем его */
+      /* второй проход не дал дополнения — апп уже работает, экран гасим */
+      veljanoHideFacts();
       return;
     }
+    
 
     /* страховка: если ДипСик всё-таки вернул полный документ —
        берём его целиком, ничего не приклеиваем */
@@ -685,8 +797,23 @@ async function runAI(prompt) {
     emptyScreen.style.display = 'none';
     bigScreen.classList.add('show');
     codeBtn.style.display = 'block';
+    /* второй проход пришёл — только теперь убираем экран с фактами */
+    veljanoHideFacts();
   } catch (e) {
+    /* если простой апп уже сгенерировался — показываем его,
+       а не сообщение об ошибке */
+    if (aiAppHtml) {
+      bigScreen.removeAttribute('src');
+      bigScreen.srcdoc = aiAppHtml;
+      emptyScreen.style.display = 'none';
+      bigScreen.classList.add('show');
+      codeBtn.style.display = 'block';
+      veljanoHideFacts();
+      return;
+    }
+    veljanoHideFacts();
     document.getElementById('backBtn').style.display = 'none';
+    
     /* прячем iframe — иначе рамка делит ширину между ним
        и ошибкой, и текст сжимается в узкий столбик */
     try {
@@ -866,8 +993,9 @@ function renderSearchResults(query, apps, results, typos = []) {
     <button class="card-btn" onclick="openAIAnswer()">
       <div class="badge">${escapeHtml(veljanoTr('сгенерировать вэлья-апп'))}</div>
       <div class="title">${escapeHtml(veljanoTr('Создать мини-апп по запросу «' + query + '»'))}</div>
-      <div class="desc">${escapeHtml(veljanoTr('Вэльянский ИИ напишет код и запустит приложение'))}</div>
+      <div class="desc">${escapeHtml(veljanoTr('Вэльянский ИИ напишет код и запустит приложение. ИИ может ошибаться — проверяйте результат.'))}</div>
     </button>`;
+    
 
   cardsHtml += '<div style="font-size:15px;font-weight:800;margin:14px 0 8px;color:#1a1a1a;">' + veljanoTr('Википедия') + '</div>';
   
@@ -1074,11 +1202,28 @@ function renderSearchResults(query, apps, results, typos = []) {
 
       /* кнопка «Ответ от Вэльянского ИИ»: просим родительское окно
          отправить запрос нейросети и запустить её ответ */
-      function openAIAnswer() {
+      async function openAIAnswer() {
+        /* экран с фактами поднимаем сразу, пока ходим в Википедию */
+        if (window.parent && window.parent.veljanoShowFacts) {
+          window.parent.veljanoShowFacts('Ищу факты в Википедии…');
+        }
+        var wikiText = '';
+        try {
+          var url = 'https://ru.wikipedia.org/w/api.php?action=query&format=json&prop=extracts&explaintext=1&exintro=1&exchars=2000&titles=' +
+            encodeURIComponent(QUERY) + '&origin=*';
+          var res = await fetch(url);
+          var data = await res.json();
+          var pages = data.query && data.query.pages;
+          if (pages) {
+            var first = pages[Object.keys(pages)[0]];
+            if (first && first.extract) wikiText = first.extract;
+          }
+        } catch (e) {}
         if (window.parent && window.parent.runAI) {
-          window.parent.runAI(QUERY);
+          window.parent.runAI(QUERY, wikiText);
         }
       }
+      
       
       /* клик по подсказке опечатки: подставляем правильный запрос
          в поиск главного окна и сразу запускаем новый поиск */
