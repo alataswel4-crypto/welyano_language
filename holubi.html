@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Голуби</title></head>
+<body>
+<h1>Голуби</h1>
+<p>Го́луби, или настоя́щие го́луби (лат. Columba), — род птиц из семейства голубиных.</p>
+<button onclick="show()">Показать виды</button>
+<div id="out"></div>
+<script>
+const facts=[
+"Сизый голубь (Columba livia) — предок домашних голубей.",
+"Вяхирь (Columba palumbus) — самый крупный голубь Европы.",
+"Клинтух (Columba oenas) — гнездится в дуплах деревьев.",
+"Белогрудый голубь (Columba leuconota) — обитает в горах Азии.",
+"Крапчатый голубь (Columba guinea) — распространён в Африке.",
+"Род Columba включает около 35 видов."
+];
+function show(){document.getElementById('out').innerHTML='<ul>'+facts.map(f=>'<li>'+f+'</li>').join('')+'</ul>';}
+</script>
+
+<style>
+body{font-family:Georgia,serif;background:linear-gradient(135deg,#e8f0fe,#f7f9fc);color:#1a2b4a;margin:0;padding:24px;transition:background .4s}
+h1{text-align:center;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,.12)}
+p{max-width:640px;margin:0 auto 18px;line-height:1.6;text-align:center}
+button{display:block;margin:10px auto;padding:10px 22px;border:none;border-radius:24px;background:#3b6fd4;color:#fff;font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(59,111,212,.35);transition:transform .15s,background .3s}
+button:hover{transform:translateY(-2px);background:#2a56ad}
+#out{max-width:640px;margin:18px auto;background:#fff;border-radius:14px;padding:6px 18px;box-shadow:0 6px 20px rgba(0,0,0,.08);animation:fade .5s ease}
+#out ul{padding-left:20px}
+#out li{margin:8px 0;line-height:1.5;animation:slide .4s ease both}
+#out li:nth-child(2){animation-delay:.05s}#out li:nth-child(3){animation-delay:.1s}#out li:nth-child(4){animation-delay:.15s}#out li:nth-child(5){animation-delay:.2s}#out li:nth-child(6){animation-delay:.25s}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.dark{background:linear-gradient(135deg,#0f1a2e,#1c2b45);color:#e6edf7}
+.dark #out{background:#16233a;color:#e6edf7}
+</style>
+<button id="themeBtn" onclick="document.body.classList.toggle('dark')">🌓 Сменить тему</button>
+<script>
+const extra=[
+"Голуби способны узнавать себя в зеркале — редкая черта среди птиц.",
+"Скорость полёта сизого голубя достигает 100 км/ч.",
+"Голуби видят ультрафиолет и ориентируются по магнитному полю Земли.",
+"Пара голубей обычно сохраняется на всю жизнь.",
+"В мире около 300 видов семейства голубиных."
+];
+const oldShow=window.show;
+window.show=function(){
+  oldShow();
+  const out=document.getElementById('out');
+  const h=document.createElement('h3');
+  h.textContent='Интересные факты';
+  h.style.textAlign='center';
+  const ul=document.createElement('ul');
+  ul.innerHTML=extra.map(f=>'<li>'+f+'</li>').join('');
+  out.appendChild(h);out.appendChild(ul);
+};
+</script>
+</body>
+</html>
