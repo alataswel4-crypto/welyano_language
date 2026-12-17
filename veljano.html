@@ -1,282 +1,129 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Veljano NÜ — технический перерыв</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+<div class="maintenance-wrapper">
+  <div class="maintenance-box">
+    <div class="maintenance-icon">⚡</div>
+    <h2>Технический перерыв</h2>
+    <p class="maintenance-text">
+      До 22:00<br>
+      Из-за проблем с нейросетью<br>
+      Просим извинить
+    </p>
 
-  body {
-    font-family: 'Segoe UI', Arial, sans-serif;
-    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-  }
-
-  /* ===== Экран техперерыва ===== */
-  #breakScreen { text-align: center; padding: 20px; }
-
-  .card {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
-    padding: 40px 30px;
-    max-width: 420px;
-    width: 100%;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-    animation: fadeUp 0.6s ease;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(25px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .icon { font-size: 56px; margin-bottom: 15px; }
-
-  .card h1 {
-    font-size: 26px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    line-height: 1.3;
-  }
-
-  .card p {
-    font-size: 16px;
-    opacity: 0.85;
-    margin-bottom: 6px;
-  }
-
-  #timer {
-    font-size: 22px;
-    font-weight: 700;
-    color: #ffd86b;
-    margin: 18px 0 25px;
-    letter-spacing: 1px;
-  }
-
-  /* ===== Кнопки ===== */
-  .btn {
-    display: inline-block;
-    border: none;
-    border-radius: 12px;
-    padding: 14px 28px;
-    font-size: 17px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-    color: #fff;
-  }
-
-  .btn:active { transform: scale(0.96); }
-
-  .btn-search {
-    background: linear-gradient(135deg, #7f5af0, #5a3fd4);
-    box-shadow: 0 4px 18px rgba(127, 90, 240, 0.45);
-  }
-
-  .btn-back {
-    background: rgba(255, 255, 255, 0.12);
-    margin-top: 20px;
-  }
-
-  /* ===== Панель поиска ===== */
-  #searchPanel {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-width: 520px;
-    padding: 20px;
-  }
-
-  #searchPanel.open { display: flex; }
-
-  #searchInput {
-    width: 100%;
-    padding: 15px 20px;
-    font-size: 17px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    outline: none;
-    margin-bottom: 6px;
-  }
-
-  #searchInput::placeholder { color: rgba(255, 255, 255, 0.5); }
-  #searchInput:focus { border-color: #7f5af0; }
-
-  #hint {
-    font-size: 13px;
-    opacity: 0.6;
-    margin-bottom: 14px;
-    text-align: center;
-  }
-
-  #results {
-    width: 100%;
-    max-height: 55vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .app-item {
-    background: rgba(255, 255, 255, 0.09);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 14px;
-    padding: 14px 18px;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.15s;
-    text-align: left;
-    color: #fff;
-    font-size: 16px;
-    font-family: inherit;
-    width: 100%;
-  }
-
-  .app-item:hover {
-    background: rgba(127, 90, 240, 0.35);
-    transform: translateX(4px);
-  }
-
-  .app-item .name { font-weight: 700; display: block; }
-  .app-item .url  {
-    font-size: 12px;
-    opacity: 0.55;
-    margin-top: 4px;
-    word-break: break-all;
-    display: block;
-  }
-
-  #nothing {
-    opacity: 0.65;
-    font-size: 15px;
-    padding: 20px;
-    text-align: center;
-  }
-</style>
-</head>
-<body>
-
-  <!-- Экран техперерыва -->
-  <div id="breakScreen">
-    <div class="card">
-      <div class="icon">🛠️</div>
-      <h1>Технический перерыв до 22:00</h1>
-      <p>Из-за проблем с нейросетью</p>
-      <p>Просим извинить</p>
-      <div id="timer">—</div>
-      <button class="btn btn-search" id="searchBtn">🔍 Поиск вэлья-аппов</button>
+    <!-- Мини-игра -->
+    <div class="game-area" id="gameArea">
+      <div class="catch-target" id="catchTarget">⚡</div>
+      <p class="game-info">Поймай молнию, пока ждём!</p>
     </div>
   </div>
+</div>
 
-  <!-- Панель поиска -->
-  <div id="searchPanel">
-    <input id="searchInput" type="text" placeholder="Что ищем? Например: пельмени, тетрис, голуби..." autocomplete="off">
-    <div id="hint">Нажми на вэлья-апп, чтобы запустить его</div>
-    <div id="results"></div>
-    <button class="btn btn-back" id="backBtn">← Назад</button>
-  </div>
+<style>
+  .maintenance-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .maintenance-box {
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    padding: 2rem;
+    background: rgba(30, 41, 59, 0.7);
+    backdrop-filter: blur(8px);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  }
+
+  .maintenance-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: pulse 2s infinite;
+    color: #ef4444;
+  }
+
+  h2 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  .maintenance-text {
+    font-size: 1.1rem;
+    line-height: 1.5;
+    color: #cbd5e1;
+    margin-bottom: 2rem;
+  }
+
+  /* Игра */
+  .game-area {
+    position: relative;
+    height: 200px;
+    background: rgba(15, 23, 42, 0.4);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+  }
+
+  .catch-target {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    font-size: 2rem;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+    user-select: none;
+  }
+
+  .catch-target:active {
+    transform: scale(0.9);
+  }
+
+  .game-info {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: #94a3b8;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+</style>
 
 <script>
-  /* ---------- Запасной список (используется, если GitHub недоступен) ---------- */
-  const FALLBACK_APPS = [
-    { name: 'что такое вэльяно NÜ', url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/veljanonu.htlm' },
-    { name: 'голуби',               url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/holubi.html' },
-    { name: 'как приготовить пельмени', url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/pelimeny.html' },
-    { name: 'ФИПИ ЕГЭ',             url: 'https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege' },
-    { name: 'тетрис Алатаса',       url: 'https://github.com/alataswel4-crypto/welyano_language/blob/main/tetris.html' }
-  ];
+  (function() {
+    'use strict';
 
-  let apps = [];
-  const $ = id => document.getElementById(id);
+    const target = document.getElementById('catchTarget');
+    const gameArea = document.getElementById('gameArea');
+    let score = 0;
 
-  /* ---------- Превращаем ссылку github/blob в рабочую для запуска ---------- */
-  function toRunnable(url) {
-    if (url.includes('github.com') && url.includes('/blob/')) {
-      const raw = url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
-      // htmlpreview рендерит HTML с raw-сервера прямо в браузере
-      return 'https://htmlpreview.github.io/?' + raw;
+    function placeRandom() {
+      const areaRect = gameArea.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+
+      // оставляем небольшой отступ, чтобы не прилипало к краям
+      const maxX = areaRect.width - targetRect.width - 10;
+      const maxY = areaRect.height - targetRect.height - 10;
+
+      const x = Math.max(0, Math.min(maxX, Math.random() * areaRect.width));
+      const y = Math.max(0, Math.min(maxY, Math.random() * areaRect.height));
+
+      target.style.left = x + 'px';
+      target.style.top = y + 'px';
     }
-    return url; // внешние ссылки (например, ФИПИ) открываем как есть
-  }
 
-  /* ---------- Загружаем список из index.html на GitHub ---------- */
-  async function loadApps() {
-    try {
-      const res = await fetch('https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/index.html', { cache: 'no-store' });
-      if (!res.ok) throw new Error(res.status);
-      const text = await res.text();
-      const re = /\[([^\]]+)\]\s*:\s*(\S+)/g; // формат: [название]: ссылка
-      const list = [];
-      let m;
-      while ((m = re.exec(text)) !== null) list.push({ name: m[1].trim(), url: m[2].trim() });
-      apps = list.length ? list : FALLBACK_APPS;
-    } catch (e) {
-      apps = FALLBACK_APPS; // GitHub недоступен — работаем на запасном списке
-    }
-    renderResults($('searchInput').value);
-  }
-
-  /* ---------- Поиск и вывод результатов ---------- */
-  function renderResults(query) {
-    const box = $('results');
-    const q = (query || '').trim().toLowerCase();
-    const found = q ? apps.filter(a => a.name.toLowerCase().includes(q)) : apps;
-
-    box.innerHTML = '';
-    if (!found.length) {
-      box.innerHTML = '<div id="nothing">Ничего не нашлось 🤷 Попробуй другое слово.</div>';
-      return;
-    }
-    found.forEach(app => {
-      const item = document.createElement('button');
-      item.className = 'app-item';
-      item.innerHTML = '<span class="name">' + app.name + '</span><span class="url">' + app.url + '</span>';
-      item.addEventListener('click', () => window.open(toRunnable(app.url), '_blank'));
-      box.appendChild(item);
+    target.addEventListener('click', () => {
+      score++;
+      placeRandom();
     });
-  }
 
-  /* ---------- Обратный отсчёт до 22:00 ---------- */
-  function updateTimer() {
-    const now = new Date();
-    const target = new Date(now);
-    target.setHours(22, 0, 0, 0);
-    let diff = target - now;
-    if (diff < 0) diff = 0; // после 22:00
-
-    const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
-    const m = String(Math.floor(diff % 3600000 / 60000)).padStart(2, '0');
-    const s = String(Math.floor(diff % 60000 / 1000)).padStart(2, '0');
-    $('timer').textContent = '⏳ Время до запуска: ' + h + ':' + m + ':' + s;
-  }
-  setInterval(updateTimer, 1000);
-  updateTimer();
-
-  /* ---------- Переключение экранов ---------- */
-  $('searchBtn').addEventListener('click', () => {
-    $('breakScreen').style.display = 'none';
-    $('searchPanel').classList.add('open');
-    loadApps();
-    $('searchInput').focus();
-  });
-
-  $('backBtn').addEventListener('click', () => {
-    $('searchPanel').classList.remove('open');
-    $('breakScreen').style.display = '';
-  });
-
-  /* ---------- Живой поиск при вводе ---------- */
-  $('searchInput').addEventListener('input', e => renderResults(e.target.value));
+    // первый раз ставим в случайное место
+    placeRandom();
+  })();
 </script>
-</body>
-</html>
