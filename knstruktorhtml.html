@@ -101,7 +101,7 @@
     .tool-btn:hover { background: #d5d5d5; }
     .tool-btn:active { background: #4a90d9; color: #fff; }
 
-    /* Окно настроек кнопки */
+    /* Окно настроек */
     .settings-panel {
         display: none;
         flex-shrink: 0;
@@ -119,6 +119,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         padding: 8px 12px;
         background: #eef3fa;
         border-bottom: 1px solid #dde3ec;
@@ -127,16 +128,36 @@
         font-size: 14px;
     }
 
+    .settings-head .head-buttons {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
     .settings-head button {
         border: none;
         background: none;
-        font-size: 16px;
+        font-size: 14px;
         cursor: pointer;
         color: #666;
+        padding: 2px 6px;
+        border-radius: 4px;
     }
+
+    .settings-head button:hover { background: #dde3ec; }
 
     .settings-body { padding: 10px 12px; }
 
+    /* Сообщение о загрузке внешнего файла */
+    .settings-message {
+        font-size: 13px;
+        color: #888;
+        padding: 10px;
+    }
+
+    .settings-message.error { color: #c0392b; }
+
+    /* Стили блоков настроек */
     .settings-body details {
         border: 1px solid #e0e0e0;
         border-radius: 6px;
@@ -185,7 +206,7 @@
 
     .row input[type=range] { flex: 1; }
 
-    /* Поле в карандашиике — здесь показывается код */
+    /* Поле в карандашике — здесь показывается код */
     .field {
         flex: 1;
         border: 1px solid #ccc;
@@ -196,7 +217,7 @@
         min-height: 0;
     }
 
-    /* Выделение редактируемой кнопки на экране */
+    /* Выделение редактируемого элемента на экране */
     .field .editor-selected {
         outline: 2px dashed #4a90d9;
         outline-offset: 2px;
@@ -234,144 +255,17 @@
             <button class="tool-btn" onclick="insertButton()">Кнопка</button>
         </div>
 
-        <!-- Окно настроек CSS -->
+        <!-- Окно настроек: разделы загружаются из csskonstruktor.html -->
         <div class="settings-panel" id="settingsPanel">
             <div class="settings-head">
-                <span>Настройки кнопки: <b id="settingsBtnName">—</b></span>
-                <button onclick="closeSettings()" title="Закрыть">✕</button>
+                <span>Настройки: <b id="settingsBtnName">—</b></span>
+                <div class="head-buttons">
+                    <button onclick="loadSettingsPanel()" title="Заново загрузить настройки с GitHub">↻ Обновить</button>
+                    <button onclick="closeSettings()" title="Закрыть">✕</button>
+                </div>
             </div>
             <div class="settings-body" id="settingsBody">
-
-                <details open>
-                    <summary>Позиция</summary>
-                    <div class="pblock">
-                        <div class="row">
-                            <label>Позиционирование</label>
-                            <select id="pos-select">
-                                <option value="static">в потоке</option>
-                                <option value="relative">relative</option>
-                                <option value="absolute">absolute</option>
-                                <option value="fixed">fixed</option>
-                            </select>
-                        </div>
-                        <div class="row"><label>Слева (px)</label><input type="number" id="pos-left"></div>
-                        <div class="row"><label>Сверху (px)</label><input type="number" id="pos-top"></div>
-                        <div class="row"><label>Справа (px)</label><input type="number" id="pos-right"></div>
-                        <div class="row"><label>Снизу (px)</label><input type="number" id="pos-bottom"></div>
-                        <div class="row">
-                            <label>Отображение</label>
-                            <select id="display-select">
-                                <option value="default">по умолчанию</option>
-                                <option value="inline-block">inline-block</option>
-                                <option value="block">block</option>
-                                <option value="none">скрыть</option>
-                            </select>
-                        </div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Размеры</summary>
-                    <div class="pblock">
-                        <div class="row"><label>Ширина (px)</label><input type="number" id="size-width"></div>
-                        <div class="row"><label>Высота (px)</label><input type="number" id="size-height"></div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Цвета и прозрачность</summary>
-                    <div class="pblock">
-                        <div class="row"><label>Фон</label><input type="color" id="bg-color"></div>
-                        <div class="row"><label>Цвет текста</label><input type="color" id="text-color"></div>
-                        <div class="row">
-                            <label>Прозрачность</label>
-                            <input type="range" id="opacity-range" min="0" max="100" value="100">
-                            <span id="opacity-value">100%</span>
-                        </div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Текст</summary>
-                    <div class="pblock">
-                        <div class="row"><label>Надпись</label><input type="text" id="text-content" placeholder="Текст на кнопке"></div>
-                        <div class="row"><label>Размер шрифта (px)</label><input type="number" id="font-size"></div>
-                        <div class="row">
-                            <label>Шрифт</label>
-                            <select id="font-family">
-                                <option value="default">по умолчанию</option>
-                                <option value="Arial">Arial</option>
-                                <option value="Georgia">Georgia</option>
-                                <option value="Verdana">Verdana</option>
-                                <option value="monospace">моноширинный</option>
-                            </select>
-                        </div>
-                        <div class="row">
-                            <label>Жирность</label>
-                            <select id="font-weight">
-                                <option value="normal">обычный</option>
-                                <option value="bold">жирный</option>
-                                <option value="lighter">тонкий</option>
-                            </select>
-                        </div>
-                        <div class="row">
-                            <label>Выравнивание</label>
-                            <select id="text-align">
-                                <option value="left">по левому краю</option>
-                                <option value="center">по центру</option>
-                                <option value="right">по правому краю</option>
-                            </select>
-                        </div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Окантовка</summary>
-                    <div class="pblock">
-                        <div class="row"><label>Толщина (px)</label><input type="number" id="border-width" min="0"></div>
-                        <div class="row">
-                            <label>Стиль</label>
-                            <select id="border-style">
-                                <option value="solid">сплошная</option>
-                                <option value="dashed">пунктирная</option>
-                                <option value="dotted">точками</option>
-                                <option value="double">двойная</option>
-                            </select>
-                        </div>
-                        <div class="row"><label>Цвет рамки</label><input type="color" id="border-color" value="#000000"></div>
-                        <div class="row"><label>Скругление (px)</label><input type="number" id="border-radius" min="0"></div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Отступы</summary>
-                    <div class="pblock">
-                        <div class="row"><label>Внутренние (px)</label><input type="number" id="padding" min="0"></div>
-                        <div class="row"><label>Внешние (px)</label><input type="number" id="margin"></div>
-                    </div>
-                </details>
-
-                <details>
-                    <summary>Эффекты</summary>
-                    <div class="pblock">
-                        <div class="row">
-                            <label>Тень</label>
-                            <input type="checkbox" id="shadow-toggle">
-                            <span>Размытие (px)</span>
-                            <input type="number" id="shadow-blur" value="10" style="max-width:60px">
-                            <input type="color" id="shadow-color" value="#000000">
-                        </div>
-                        <div class="row">
-                            <label>Курсор</label>
-                            <select id="cursor-select">
-                                <option value="default">обычный</option>
-                                <option value="pointer">палец</option>
-                                <option value="not-allowed">запрещено</option>
-                            </select>
-                        </div>
-                    </div>
-                </details>
-
+                <div class="settings-message" id="settingsMessage">Загружаю панель настроек…</div>
             </div>
         </div>
 
@@ -400,6 +294,9 @@
 </body>
 </html>`;
 
+    // Файл с разделами и полями настроек (панель CSS-конструктора)
+    const SETTINGS_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/csskonstruktor.html';
+
     const codeArea = document.getElementById('codeArea');
     const previewField = document.getElementById('previewField');
     const copyBtn = document.getElementById('copyBtn');
@@ -409,7 +306,11 @@
     const INDENT = '    ';
     let buttonCounter = 0; // счётчик кнопок
     let divCounter = 0;    // счётчик экранов
-    let currentId = null;  // какая кнопка сейчас редактируется
+    let currentId = null;  // какой элемент сейчас редактируется
+    let loadCounter = 0;   // защита от наложения двух загрузок
+
+    // Поля, которые не являются CSS-свойствами и в style не пишутся
+    const NON_CSS_IDS = new Set(['text-content']);
 
     // Записываем код по умолчанию
     codeArea.value = defaultCode;
@@ -423,9 +324,60 @@
     codeArea.addEventListener('input', updatePreview);
     updatePreview();
 
+    // ===== Загрузка панели настроек из внешнего файла =====
+
+    // Перезагружает панель с GitHub. Можно вызывать сколько угодно раз
+    async function loadSettingsPanel() {
+        loadCounter++;
+        const myLoad = loadCounter; // номер этой загрузки
+
+        // Показываем сообщение
+        settingsBody.innerHTML = '<div class="settings-message">Загружаю панель настроек с GitHub…</div>';
+
+        try {
+            // Метка времени + no-store — браузер не берёт старую копию из кэша
+            const res = await fetch(SETTINGS_URL + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+
+            // Если за это время нажали «Обновить» ещё раз — эта загрузка уже не актуальна
+            if (myLoad !== loadCounter) return;
+
+            const tpl = document.createElement('div');
+            tpl.innerHTML = html;
+
+            // Берём содержимое контейнера id="csskonstruktor",
+            // а если его нет — весь файл целиком
+            const parts = tpl.querySelector('#csskonstruktor') || tpl;
+            settingsBody.innerHTML = '';
+            settingsBody.appendChild(parts.cloneNode(true));
+
+            // Если сейчас открыт какой-то элемент — заполняем поля его значениями
+            if (currentId) {
+                resetControls();
+                const el = previewField.querySelector('#' + currentId);
+                if (el) {
+                    const s = el.getAttribute('style');
+                    if (s) parseStyleToControls(s);
+                    const tc = document.getElementById('text-content');
+                    if (tc) tc.value = el.textContent.trim();
+                }
+            }
+        } catch (err) {
+            if (myLoad !== loadCounter) return;
+            const message = settingsBody.querySelector('.settings-message');
+            if (message) {
+                message.textContent = 'Не удалось загрузить csskonstruktor.html (' + err.message + '). Проверь, что файл опубликован в репозитории, или нажми «Обновить» позже.';
+                message.classList.add('error');
+            }
+            console.error('Ошибка загрузки панели настроек:', err);
+        }
+    }
+
+    loadSettingsPanel();
+
     // ===== Поиск места для вставки =====
 
-    // Последнее открытие тега с id вида editor-<tag>-N
     function findLastOpen(value, tag) {
         const re = new RegExp('<' + tag + '\\b[^>]*\\bid="editor-' + tag + '-\\d+"[^>]*>', 'gi');
         let m, last = null;
@@ -433,7 +385,6 @@
         return last;
     }
 
-    // Закрывающий тег с учётом вложенности таких же тегов
     function findMatchingClose(value, fromPos, tag) {
         const re = new RegExp('<' + tag + '\\b|</' + tag + '\\s*>', 'gi');
         re.lastIndex = fromPos;
@@ -449,14 +400,12 @@
         return -1;
     }
 
-    // Отступ строки, в которой находится позиция
     function indentAt(value, pos) {
         const lineStart = value.lastIndexOf('\n', pos) + 1;
         const m = value.slice(lineStart, pos).match(/^[ \t]*/);
         return m ? m[0] : '';
     }
 
-    // Вставка блока внутрь последнего элемента tag (или null, если его нет)
     function insertInsideElement(value, tag, markup) {
         const open = findLastOpen(value, tag);
         if (!open) return null;
@@ -469,7 +418,6 @@
         return value.slice(0, closeIdx) + ins + value.slice(closeIdx);
     }
 
-    // Вставка перед </body> (или в конец, если body нет)
     function insertBeforeBodyEnd(value, insert) {
         const bodyEnd = value.search(/<\/body>/i);
         if (bodyEnd !== -1) {
@@ -480,7 +428,6 @@
 
     // ===== Кнопки инструментов =====
 
-    // Экран: <div> создаётся внутри последней кнопки, если она есть
     function insertScreen() {
         divCounter++;
         const id = 'editor-div-' + divCounter;
@@ -495,7 +442,6 @@
         updatePreview();
     }
 
-    // Кнопка: <button> создаётся внутри последнего экрана, если он есть
     function insertButton() {
         buttonCounter++;
         const id = 'editor-btn-' + buttonCounter;
@@ -508,18 +454,17 @@
         }
         codeArea.value = newValue;
         updatePreview();
-        openSettingsFor(id); // сразу открываем окно настроек
+        openSettingsFor(id);
     }
 
     // ===== Окно настроек =====
 
-    // Клик по кнопке на экране открывает её настройки
     previewField.addEventListener('click', function(e) {
         const btn = e.target.closest('button[id^="editor-btn-"]');
         if (btn) openSettingsFor(btn.id);
     });
 
-    // Любое изменение в окне настроек → обновляем код
+    // Любое изменение в загруженных полях → обновляем код
     settingsBody.addEventListener('input', applyChanges);
     settingsBody.addEventListener('change', applyChanges);
 
@@ -532,7 +477,8 @@
         if (el) {
             const s = el.getAttribute('style');
             if (s) parseStyleToControls(s);
-            document.getElementById('text-content').value = el.textContent.trim();
+            const tc = document.getElementById('text-content');
+            if (tc) tc.value = el.textContent.trim();
         }
 
         settingsPanel.classList.add('open');
@@ -545,73 +491,79 @@
         markSelection();
     }
 
+    // Сбрасываем значения у всех полей, которые сейчас есть в панели
     function resetControls() {
-        const g = id => document.getElementById(id);
-        g('pos-select').value = 'static';
-        ['pos-left','pos-top','pos-right','pos-bottom'].forEach(i => g(i).value = '');
-        g('display-select').value = 'default';
-        g('size-width').value = '';
-        g('size-height').value = '';
-        g('bg-color').value = '';
-        g('text-color').value = '';
-        g('opacity-range').value = 100;
-        g('opacity-value').textContent = '100%';
-        g('text-content').value = '';
-        g('font-size').value = '';
-        g('font-family').value = 'default';
-        g('font-weight').value = 'normal';
-        g('text-align').value = 'left';
-        g('border-width').value = '';
-        g('border-style').value = 'solid';
-        g('border-color').value = '#000000';
-        g('border-radius').value = '';
-        g('padding').value = '';
-        g('margin').value = '';
-        g('shadow-toggle').checked = false;
-        g('shadow-blur').value = 10;
-        g('shadow-color').value = '#000000';
-        g('cursor-select').value = 'default';
+        const inputs = settingsBody.querySelectorAll('input, select');
+        inputs.forEach(el => {
+            if (!el.id) return;
+            const type = (el.getAttribute('type') || '').toLowerCase();
+            if (el.tagName === 'SELECT') {
+                el.selectedIndex = 0;
+            } else if (type === 'checkbox') {
+                el.checked = false;
+            } else if (type === 'range') {
+                el.value = el.max || 100;
+            } else if (type === 'color') {
+                el.value = el.dataset.default || '#000000';
+            } else {
+                el.value = '';
+            }
+        });
+        const ov = document.getElementById('opacity-value');
+        if (ov) ov.textContent = '100%';
     }
 
-    // Собираем строку style="..." из значений окна настроек
+    // Собираем строку style="..." из значений полей панели.
+    // Правило: id поля = CSS-свойство. Числам дописывается px
     function buildStyleFromControls() {
-        const g = id => document.getElementById(id);
         const props = [];
 
-        const pos = g('pos-select').value;
-        if (pos !== 'static') props.push('position:' + pos);
-        ['left','top','right','bottom'].forEach(p => {
-            const v = g('pos-' + p).value;
-            if (v !== '') props.push(p + ':' + v + 'px');
+        const inputs = settingsBody.querySelectorAll('input, select');
+        inputs.forEach(el => {
+            if (!el.id) return;
+
+            // Не CSS-свойства (надпись и служебные поля) в style не пишем
+            if (NON_CSS_IDS.has(el.id)) return;
+
+            // Поля тени собираются отдельно в box-shadow
+            if (el.id.startsWith('shadow-')) return;
+
+            const type = (el.getAttribute('type') || '').toLowerCase();
+
+            if (el.tagName === 'SELECT') {
+                const v = el.value;
+                if (v && v !== 'default' && v !== 'static') props.push(el.id + ':' + v);
+                return;
+            }
+            if (type === 'checkbox') return;
+
+            // Ползунок прозрачности пишется как opacity от 0 до 1
+            if (type === 'range') {
+                const n = parseInt(el.value);
+                if (el.id === 'opacity-range') {
+                    if (n < 100) props.push('opacity:' + (n / 100));
+                } else if (n < 100) {
+                    props.push(el.id + ':' + (n / 100));
+                }
+                return;
+            }
+
+            const v = el.value;
+            if (v === '' || v === null) return;
+            if (type === 'number' || el.dataset.unit === 'px') {
+                props.push(el.id + ':' + v + 'px');
+            } else {
+                props.push(el.id + ':' + v);
+            }
         });
-        if (g('display-select').value !== 'default') props.push('display:' + g('display-select').value);
 
-        if (g('size-width').value !== '') props.push('width:' + g('size-width').value + 'px');
-        if (g('size-height').value !== '') props.push('height:' + g('size-height').value + 'px');
-
-        if (g('bg-color').value) props.push('background-color:' + g('bg-color').value);
-        if (g('text-color').value) props.push('color:' + g('text-color').value);
-        const op = parseInt(g('opacity-range').value);
-        if (op < 100) props.push('opacity:' + (op / 100));
-
-        if (g('font-size').value !== '') props.push('font-size:' + g('font-size').value + 'px');
-        if (g('font-family').value !== 'default') props.push('font-family:' + g('font-family').value);
-        if (g('font-weight').value !== 'normal') props.push('font-weight:' + g('font-weight').value);
-        if (g('text-align').value !== 'left') props.push('text-align:' + g('text-align').value);
-
-        const bw = g('border-width').value;
-        if (bw !== '' && parseFloat(bw) > 0) {
-            props.push('border:' + bw + 'px ' + g('border-style').value + ' ' + g('border-color').value);
+        // Тень: чекбокс включает, поля задают параметры
+        const shadowToggle = document.getElementById('shadow-toggle');
+        if (shadowToggle && shadowToggle.checked) {
+            const blur = document.getElementById('shadow-blur');
+            const color = document.getElementById('shadow-color');
+            props.push('box-shadow:0 4px ' + (blur && blur.value ? blur.value : 10) + 'px ' + (color && color.value ? color.value : '#000000'));
         }
-        if (g('border-radius').value !== '') props.push('border-radius:' + g('border-radius').value + 'px');
-
-        if (g('padding').value !== '') props.push('padding:' + g('padding').value + 'px');
-        if (g('margin').value !== '') props.push('margin:' + g('margin').value + 'px');
-
-        if (g('shadow-toggle').checked) {
-            props.push('box-shadow:0 4px ' + (g('shadow-blur').value || 10) + 'px ' + g('shadow-color').value);
-        }
-        if (g('cursor-select').value !== 'default') props.push('cursor:' + g('cursor-select').value);
 
         return props.join('; ');
     }
@@ -619,15 +571,17 @@
     // Записываем style в тег кнопки внутри кода
     function applyChanges() {
         if (!currentId) return;
-        document.getElementById('opacity-value').textContent = document.getElementById('opacity-range').value + '%';
+
+        const opRange = document.getElementById('opacity-range');
+        const opValue = document.getElementById('opacity-value');
+        if (opRange && opValue) opValue.textContent = opRange.value + '%';
 
         const styleStr = buildStyleFromControls();
-        const text = document.getElementById('text-content').value;
 
         const value = codeArea.value;
         const tagRe = new RegExp('<button\\b[^>]*\\bid=["\']' + currentId + '["\'][^>]*>', 'i');
         const m = value.match(tagRe);
-        if (!m) return; // кнопку удалили из кода — просто не пишем
+        if (!m) return;
 
         // Сохраняем прочие атрибуты тега, кроме style и id
         let others = '';
@@ -638,27 +592,26 @@
         const styleAttr = styleStr ? ' style="' + styleStr + '"' : '';
         const newTag = '<button id="' + currentId + '"' + others + styleAttr + '>';
 
+        // Обновляем текст между тегами, если есть поле надписи
+        const tc = document.getElementById('text-content');
         let result = value;
-
-        // Обновляем текст между тегами, если нужно
-        if (text !== m[0].textContent) {
+        if (tc && tc.value !== m[0].textContent) {
             const endTag = m.index + m[0].length;
             const closeIdx = value.indexOf('</button>', endTag);
             if (closeIdx !== -1) {
-                result = result.slice(0, endTag) + text + result.slice(closeIdx);
+                result = result.slice(0, endTag) + tc.value + result.slice(closeIdx);
             }
         }
 
-        // Заменяем открывающий тег
         result = result.replace(tagRe, () => newTag);
 
         codeArea.value = result;
         updatePreview();
     }
 
-    // Разбор существующего style обратно в контролы окна
+    // Разбор существующего style обратно в поля панели
     function parseStyleToControls(styleStr) {
-        const g = id => document.getElementById(id);
+        const byId = id => settingsBody.querySelector('#' + id);
 
         styleStr.split(';').forEach(pair => {
             const idx = pair.indexOf(':');
@@ -666,53 +619,56 @@
             const prop = pair.slice(0, idx).trim().toLowerCase();
             const val = pair.slice(idx + 1).trim();
 
-            switch (prop) {
-                case 'position': g('pos-select').value = val; break;
-                case 'left': case 'top': case 'right': case 'bottom':
-                    g('pos-' + prop).value = parseInt(val) || ''; break;
-                case 'display': g('display-select').value = val; break;
-                case 'width': g('size-width').value = parseInt(val) || ''; break;
-                case 'height': g('size-height').value = parseInt(val) || ''; break;
-                case 'background-color': g('bg-color').value = anyToHex(val); break;
-                case 'color': g('text-color').value = anyToHex(val); break;
-                case 'opacity': {
-                    const o = Math.round(parseFloat(val) * 100);
-                    g('opacity-range').value = o;
-                    g('opacity-value').textContent = o + '%';
-                    break;
+            if (prop === 'box-shadow') {
+                const st = byId('shadow-toggle');
+                if (st) st.checked = true;
+                const blur = byId('shadow-blur');
+                const nums = val.match(/-?\d+px/g);
+                if (blur && nums && nums.length >= 3) blur.value = parseInt(nums[2]);
+                const color = byId('shadow-color');
+                const cm = val.match(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|\b\w+\b)$/);
+                if (color && cm) color.value = anyToHex(cm[1]);
+                return;
+            }
+            if (prop === 'opacity') {
+                const o = Math.round(parseFloat(val) * 100);
+                const r = byId('opacity-range');
+                if (r) r.value = o;
+                const ov = byId('opacity-value');
+                if (ov) ov.textContent = o + '%';
+                return;
+            }
+            if (prop === 'border') {
+                const m = val.match(/^(\d+(?:\.\d+)?)px\s+(\w+)\s+(.+)$/);
+                if (m) {
+                    const w = byId('border-width');
+                    const s = byId('border-style');
+                    const c = byId('border-color');
+                    if (w) w.value = m[1];
+                    if (s) s.value = m[2];
+                    if (c) c.value = anyToHex(m[3]);
                 }
-                case 'font-size': g('font-size').value = parseInt(val) || ''; break;
-                case 'font-family': g('font-family').value = val; break;
-                case 'font-weight': g('font-weight').value = val; break;
-                case 'text-align': g('text-align').value = val; break;
-                case 'border': {
-                    const m = val.match(/^(\d+(?:\.\d+)?)px\s+(\w+)\s+(.+)$/);
-                    if (m) {
-                        g('border-width').value = m[1];
-                        g('border-style').value = m[2];
-                        g('border-color').value = anyToHex(m[3]);
-                    }
-                    break;
-                }
-                case 'border-radius': g('border-radius').value = parseInt(val) || ''; break;
-                case 'padding': g('padding').value = parseInt(val) || ''; break;
-                case 'margin': g('margin').value = parseInt(val) || ''; break;
-                case 'box-shadow': {
-                    g('shadow-toggle').checked = true;
-                    const nums = val.match(/-?\d+px/g);
-                    if (nums && nums.length >= 3) g('shadow-blur').value = parseInt(nums[2]);
-                    const colorMatch = val.match(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|\b\w+\b)$/);
-                    if (colorMatch) g('shadow-color').value = anyToHex(colorMatch[1]);
-                    break;
-                }
-                case 'cursor': g('cursor-select').value = val; break;
+                return;
+            }
+
+            const el = byId(prop);
+            if (!el) return; // свойства, которых нет в панели, не показываем
+
+            if (el.tagName === 'SELECT') {
+                const has = Array.from(el.options).some(o => o.value === val);
+                if (has) el.value = val;
+            } else if (el.getAttribute('type') === 'number') {
+                el.value = parseFloat(val) || '';
+            } else if (el.getAttribute('type') === 'color') {
+                el.value = anyToHex(val);
+            } else {
+                el.value = val;
             }
         });
     }
 
-    // Преобразование rgb(...) или имени в hex для color-инпута
     function anyToHex(val) {
-        val = val.trim();
+        val = (val || '').trim();
         if (val.startsWith('#')) return val;
         const m = val.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
         if (m) {
@@ -722,7 +678,6 @@
         return '';
     }
 
-    // Подсветка редактируемой кнопки на экране
     function markSelection() {
         previewField.querySelectorAll('.editor-selected').forEach(el => el.classList.remove('editor-selected'));
         if (currentId) {
