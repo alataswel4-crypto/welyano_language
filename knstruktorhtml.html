@@ -3,1113 +3,751 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Veljano NÜ — конструктор окон</title>
+<title>Редактор</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; overflow: hidden; }
-  body { background: #14161c; color: #e8eaf0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ===== Шапка ===== */
-  header {
-    position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; background: #1c1f28; border-bottom: 1px solid #2b2f3c;
-  }
-  .hbtn {
-    width: 42px; height: 42px; border: none; border-radius: 12px; cursor: pointer;
-    background: #262a36; color: #e8eaf0; font-size: 18px; font-weight: 700;
-    display: flex; align-items: center; justify-content: center; transition: background .15s;
-  }
-  .hbtn:hover { background: #333849; }
-  .hbtn.active { background: #3f6cff; }
-  #panelToggle { display: none; }
-  body.mode-edit #panelToggle { display: flex; }
-  .mode-buttons { display: flex; gap: 8px; }
+    body {
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #f5f5f5;
+    }
 
-  /* ===== Редактор ===== */
-  #editorScreen {
-    position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none;
-    flex-direction: column; padding: 10px; gap: 10px;
-  }
-  body.mode-edit #editorScreen { display: flex; }
+    /* Верхняя панель с кнопками режимов */
+    .mode-bar {
+        display: flex; 
+        gap: 10px;
+        padding: 10px;
+        background: #2d2d2d;
+    }
 
-  #panel2 {
-    min-height: 56px; border-radius: 14px; padding: 8px;
-    background: #1c1f28; border: 1px solid #2b2f3c;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .p2-tabs { display: flex; gap: 8px; }
-  .p2-tab {
-    padding: 8px 16px; border: none; border-radius: 10px; cursor: pointer;
-    background: #262a36; color: #9aa0b4; font-size: 13px; font-weight: 600;
-  }
-  .p2-tab.active { background: #3f6cff; color: #fff; }
-  .p2-section { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .fbtn {
-    padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer;
-    background: #262a36; color: #e8eaf0; font-size: 13px;
-  }
-  .fbtn:hover { background: #333849; }
-  .fbtn.active { background: #3f6cff; color: #fff; }
-  .fcheck { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-  .frow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .fsize { font-size: 13px; color: #9aa0b4; min-width: 28px; text-align: center; }
-  .hgroup { display: flex; gap: 4px; }
-  .hbtn2 { padding: 8px; }
-  .app-window[contenteditable="true"] { cursor: text; outline: none; }
-  .app-window h1 { font-size: 32px; margin: 6px 0; font-weight: bold; }
-  .app-window h2 { font-size: 28px; margin: 5px 0; font-weight: bold; }
-  .app-window h3 { font-size: 24px; margin: 4px 0; font-weight: bold; }
-  .app-window h4 { font-size: 20px; margin: 4px 0; font-weight: bold; }
+    .mode-btn {
+        width: 46px;
+        height: 46px;
+        font-size: 20px;
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        background: #444;
+        color: #ddd;
+    }
 
-  /* Кнопка внутри окна */
-  #field1 > div.app-window { position: relative; }
-  .wb {
-    position: absolute; padding: 10px 20px; border-radius: 10px;
-    background: #3f6cff; color: #fff; font-size: 14px; cursor: pointer;
-    user-select: none; -webkit-user-select: none; touch-action: none;
-    box-shadow: 0 3px 8px rgba(0,0,0,.35); white-space: nowrap;
-  }
-  .wb:active { filter: brightness(1.15); }
-  .wb-sel { outline: 2px dashed #fff; outline-offset: 2px; }
-  .wb-drag { opacity: .85; z-index: 20; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
-  #goInput {
-    flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 8px;
-    border: 1px solid #2b2f3c; background: #262a36; color: #e8eaf0;
-    font-size: 13px; outline: none;
-  }
-  #goInput:focus { border-color: #3f6cff; }
-  
+    .mode-btn.active {
+        background: #4a90d9;
+        color: #fff;
+    }
 
-  .editor-body { display: flex; flex: 1; gap: 10px; min-height: 0; }
+    /* Общая область */
+    .panel {
+        flex: 1;
+        display: none;
+        flex-direction: column;
+        padding: 10px;
+        min-height: 0;
+    }
 
-  #panel3 {  /* поле 3 — список окон */
-    width: 240px; flex-shrink: 0; border-radius: 14px; padding: 10px;
-    background: #1c1f28; border: 1px solid #2b2f3c;
-    display: none; flex-direction: column; gap: 10px; overflow-y: auto;
-  }
-  #panel3.open { display: flex; }
-  body:not(.mode-edit) #panel3 { display: none !important; }
+    .panel.active { display: flex; }
 
-  #addWindow {
-    padding: 12px; border: none; border-radius: 10px; cursor: pointer;
-    background: #3f6cff; color: #fff; font-size: 14px; font-weight: 600;
-  }
-  #addWindow:hover { background: #5580ff; }
+    /* Панель инструментов внутри режима кода */
+    .code-tools {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
 
-  #windowList { display: flex; flex-direction: column; gap: 8px; }
-  .win-item {
-    display: flex; align-items: center; gap: 10px; padding: 8px;
-    border-radius: 10px; cursor: pointer; background: #262a36;
-    border: 2px solid transparent; user-select: none; -webkit-user-select: none;
-    touch-action: none; will-change: transform;
-    transition: border .15s, background .15s, transform .18s ease;
-  }
-  
-  .win-item:active { background: #333849; }
-  .win-item.dragging {
-    background: #46507a; z-index: 10;
-    box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 0 0 0 2px #3f6cff;
-    opacity: .85; cursor: grabbing;
-    transition: none; /* тянущаяся кнопка следует за пальцем без задержки */
-  }
-  
-  .win-item.current { border-color: #3f6cff; }
-  .win-num { font-size: 12px; color: #9aa0b4; min-width: 18px; text-align: center; }
-  .win-thumb { width: 46px; height: 34px; border-radius: 6px; flex-shrink: 0; border: 1px solid #3a3f50; }
-  .win-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .code-tools .action-btn {
+        height: 32px;
+        font-size: 13px;
+        cursor: pointer;
+        border: none;
+        border-radius: 6px;
+        background: #333;
+        color: #fff;
+        padding: 0 12px;
+    }
 
-  #field1 {  /* главное поле — живые окна */
-    flex: 1; min-width: 0; border-radius: 14px; overflow: hidden;
-    background: #1c1f28; border: 1px solid #2b2f3c; position: relative;
-  }
-  #field1 > div.app-window { width: 100%; height: 100%; }
+    .code-tools .action-btn:hover { background: #555; }
+    .code-tools .action-btn:active { background: #4a90d9; }
+    .code-tools .copy-btn { margin-left: auto; }
 
-  /* ===== Просмотр ===== */
-  #viewScreen { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none; }
-  body.mode-view #viewScreen { display: block; }
-  #viewScreen > div.app-window { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    /* Панель под кнопки (в режиме карандаша) */
+    .tools-bar {
+        height: 50px;
+        flex-shrink: 0;
+        border: 2px dashed #aaa;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        margin-bottom: 10px;
+        background: #fff;
+    }
 
-  /* ===== Код ===== */
-  #codeScreen {
-    position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: none;
-    flex-direction: column; padding: 10px; gap: 10px;
-  }
-  body.mode-code #codeScreen { display: flex; }
-  #codeArea {
-    flex: 1; resize: none; border-radius: 14px; border: 1px solid #2b2f3c;
-    background: #1c1f28; color: #d7e2ff; padding: 14px;
-    font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.5;
-    outline: none;
-  }
-  #codeArea:focus { border-color: #3f6cff; }
-  .code-actions { display: flex; gap: 10px; }
-  .code-actions button {
-    flex: 1; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
-    font-size: 14px; font-weight: 600;
-  }
-  #copyCode { background: #262a36; color: #e8eaf0; }
-  #copyCode:hover { background: #333849; }
-  #applyCode { background: #3f6cff; color: #fff; }
-  #applyCode:hover { background: #5580ff; }
+    /* Кнопки инструментов */
+    .tool-btn {
+        height: 32px;
+        font-size: 13px;
+        cursor: pointer;
+        border: none;
+        border-radius: 6px;
+        background: #e8e8e8;
+        color: #333;
+        padding: 0 12px;
+    }
 
-  /* ===== Модальные окна ===== */
-  .modal-bg {
-    position: fixed; inset: 0; z-index: 100; display: none;
-    align-items: center; justify-content: center; background: rgba(0,0,0,.55);
-  }
-  .modal-bg.open { display: flex; }
-  .modal {
-    width: min(340px, 92vw); border-radius: 16px; padding: 20px;
-    background: #1c1f28; border: 1px solid #2b2f3c;
-    display: flex; flex-direction: column; gap: 14px; align-items: center;
-  }
-  .modal h3 { font-size: 16px; }
-  .modal button.btn {
-    width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
-    background: #262a36; color: #e8eaf0; font-size: 14px; font-weight: 600;
-  }
-  .modal button.btn:hover { background: #333849; }
-  .modal button.btn.danger {
-    background: #e74c4c; color: #fff;
-  }
-  .modal button.btn.danger:hover {
-    background: #c0392b;
-  }
+    .tool-btn:hover { background: #d5d5d5; }
+    .tool-btn:active { background: #4a90d9; color: #fff; }
 
-#colorWheel { border-radius: 50%; cursor: crosshair; touch-action: none; }
+    /* Окно настроек кнопки */
+    .settings-panel {
+        display: none;
+        flex-shrink: 0;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        background: #fff;
+        margin-bottom: 10px;
+        max-height: 45%;
+        overflow: auto;
+    }
 
+    .settings-panel.open { display: block; }
 
-  #swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .swatch { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
-  .swatch:hover { border-color: #fff; }
-  #colorHex { font-family: monospace; font-size: 14px; color: #9aa0b4; }
+    .settings-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        background: #eef3fa;
+        border-bottom: 1px solid #dde3ec;
+        position: sticky;
+        top: 0;
+        font-size: 14px;
+    }
+
+    .settings-head button {
+        border: none;
+        background: none;
+        font-size: 16px;
+        cursor: pointer;
+        color: #666;
+    }
+
+    .settings-body { padding: 10px 12px; }
+
+    .settings-body details {
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        overflow: hidden;
+    }
+
+    .settings-body summary {
+        padding: 8px 10px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 13px;
+        background: #f7f7f7;
+        user-select: none;
+    }
+
+    .pblock { padding: 8px 10px; }
+
+    .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+        font-size: 13px;
+    }
+
+    .row label { min-width: 130px; color: #555; }
+
+    .row input[type=number], .row select, .row input[type=text] {
+        flex: 1;
+        padding: 4px 6px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 13px;
+        min-width: 50px;
+    }
+
+    .row input[type=color] {
+        width: 42px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: none;
+    }
+
+    .row input[type=range] { flex: 1; }
+
+    /* Поле в карандашике — здесь показывается код */
+    .field {
+        flex: 1;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        background: #fff;
+        padding: 10px;
+        overflow: auto;
+        min-height: 0;
+    }
+
+    /* Выделение редактируемой кнопки на экране */
+    .field .editor-selected {
+        outline: 2px dashed #4a90d9;
+        outline-offset: 2px;
+    }
+
+    /* Область кода */
+    #codeArea {
+        flex: 1;
+        width: 100%;
+        resize: none;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 14px;
+        line-height: 1.5;
+        outline: none;
+        white-space: pre;
+        overflow: auto;
+    }
 </style>
 </head>
-<body class="mode-edit">
+<body>
 
-<header>
-  <button id="panelToggle" class="hbtn" title="Панель окон">☰</button>
-  <div class="mode-buttons">
-    <button class="hbtn" data-mode="view" title="Просмотр">👁</button>
-    <button class="hbtn" data-mode="edit" title="Редактор">✏️</button>
-    <button class="hbtn" data-mode="code" title="Конвертировать в код">&lt;/&gt;</button>
-  </div>
-</header>
-
-<!-- РЕЖИМ ПРОСМОТРА -->
-<div id="viewScreen"></div>
-
-<!-- РЕДАКТОР -->
-<div id="editorScreen">
-  <div id="panel2">
-    <div class="p2-tabs">
-      <button class="p2-tab active" data-tab="insert">Вставка</button>
-      <button class="p2-tab" data-tab="func">Функция</button>
+    <!-- Кнопки переключения режимов -->
+    <div class="mode-bar">
+        <button class="mode-btn active" id="btnPencil" onclick="switchMode('pencil')" title="Экран">✏️</button>
+        <button class="mode-btn" id="btnCode" onclick="switchMode('code')" title="Код">&lt;/&gt;</button>
     </div>
-    <div class="p2-section" id="p2Insert">
-      <button class="fbtn" id="insButton">🔘 Кнопка</button>
-    </div>
-    <div class="p2-section" id="p2Func" style="display:none;">
-      <button class="fbtn" id="fnColor">Цвет</button>
-      <label class="fcheck"><input type="checkbox" id="fnText"> Текст</label>
-      <div class="frow" id="textTools" style="display:none;">
-        <button class="fbtn" id="fnBold" title="Полужирный"><b>Ж</b></button>
-        <button class="fbtn" id="fnItalic" title="Курсив"><i>К</i></button>
-        <button class="fbtn" id="fnSizeDown">A−</button>
-        <button class="fbtn" id="fnSizeUp">A+</button>
-        <span class="fsize" id="fnSizeVal">16</span>
-        <div class="hgroup">
-          <button class="fbtn hbtn2" data-h="1">H1</button>
-          <button class="fbtn hbtn2" data-h="2">H2</button>
-          <button class="fbtn hbtn2" data-h="3">H3</button>
-          <button class="fbtn hbtn2" data-h="4">H4</button>
-          <button class="fbtn hbtn2" data-h="0">Обычн</button>
+
+    <!-- Режим карандаша -->
+    <div class="panel active" id="panelPencil">
+        <div class="tools-bar">
+            <button class="tool-btn" onclick="insertScreen()">Экран</button>
+            <button class="tool-btn" onclick="insertButton()">Кнопка</button>
         </div>
-      </div>
-      <!-- Инструменты выделенной кнопки окна -->
-      <div class="frow" id="btnTools" style="display:none;">
-        <button class="fbtn" id="btnGo">Перейти</button>
-        <span class="fsize" id="btnGoVal"></span>
-      </div>
-      <div class="frow" id="goField" style="display:none;">
-        <input type="text" id="goInput" placeholder="Ссылка https://… или имя окна">
-        <button class="fbtn" id="goOk">ОК</button>
-      </div>
+
+        <!-- Окно настроек CSS -->
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-head">
+                <span>Настройки кнопки: <b id="settingsBtnName">—</b></span>
+                <button onclick="closeSettings()" title="Закрыть">✕</button>
+            </div>
+            <div class="settings-body" id="settingsBody">
+
+                <details open>
+                    <summary>Позиция</summary>
+                    <div class="pblock">
+                        <div class="row">
+                            <label>Позиционирование</label>
+                            <select id="pos-select">
+                                <option value="static">в потоке</option>
+                                <option value="relative">relative</option>
+                                <option value="absolute">absolute</option>
+                                <option value="fixed">fixed</option>
+                            </select>
+                        </div>
+                        <div class="row"><label>Слева (px)</label><input type="number" id="pos-left"></div>
+                        <div class="row"><label>Сверху (px)</label><input type="number" id="pos-top"></div>
+                        <div class="row"><label>Справа (px)</label><input type="number" id="pos-right"></div>
+                        <div class="row"><label>Снизу (px)</label><input type="number" id="pos-bottom"></div>
+                        <div class="row">
+                            <label>Отображение</label>
+                            <select id="display-select">
+                                <option value="default">по умолчанию</option>
+                                <option value="inline-block">inline-block</option>
+                                <option value="block">block</option>
+                                <option value="none">скрыть</option>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Размеры</summary>
+                    <div class="pblock">
+                        <div class="row"><label>Ширина (px)</label><input type="number" id="size-width"></div>
+                        <div class="row"><label>Высота (px)</label><input type="number" id="size-height"></div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Цвета и прозрачность</summary>
+                    <div class="pblock">
+                        <div class="row"><label>Фон</label><input type="color" id="bg-color"></div>
+                        <div class="row"><label>Цвет текста</label><input type="color" id="text-color"></div>
+                        <div class="row">
+                            <label>Прозрачность</label>
+                            <input type="range" id="opacity-range" min="0" max="100" value="100">
+                            <span id="opacity-value">100%</span>
+                        </div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Текст</summary>
+                    <div class="pblock">
+                        <div class="row"><label>Надпись</label><input type="text" id="text-content" placeholder="Текст на кнопке"></div>
+                        <div class="row"><label>Размер шрифта (px)</label><input type="number" id="font-size"></div>
+                        <div class="row">
+                            <label>Шрифт</label>
+                            <select id="font-family">
+                                <option value="default">по умолчанию</option>
+                                <option value="Arial">Arial</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Verdana">Verdana</option>
+                                <option value="monospace">моноширинный</option>
+                            </select>
+                        </div>
+                        <div class="row">
+                            <label>Жирность</label>
+                            <select id="font-weight">
+                                <option value="normal">обычный</option>
+                                <option value="bold">жирный</option>
+                                <option value="lighter">тонкий</option>
+                            </select>
+                        </div>
+                        <div class="row">
+                            <label>Выравнивание</label>
+                            <select id="text-align">
+                                <option value="left">по левому краю</option>
+                                <option value="center">по центру</option>
+                                <option value="right">по правому краю</option>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Окантовка</summary>
+                    <div class="pblock">
+                        <div class="row"><label>Толщина (px)</label><input type="number" id="border-width" min="0"></div>
+                        <div class="row">
+                            <label>Стиль</label>
+                            <select id="border-style">
+                                <option value="solid">сплошная</option>
+                                <option value="dashed">пунктирная</option>
+                                <option value="dotted">точками</option>
+                                <option value="double">двойная</option>
+                            </select>
+                        </div>
+                        <div class="row"><label>Цвет рамки</label><input type="color" id="border-color" value="#000000"></div>
+                        <div class="row"><label>Скругление (px)</label><input type="number" id="border-radius" min="0"></div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Отступы</summary>
+                    <div class="pblock">
+                        <div class="row"><label>Внутренние (px)</label><input type="number" id="padding" min="0"></div>
+                        <div class="row"><label>Внешние (px)</label><input type="number" id="margin"></div>
+                    </div>
+                </details>
+
+                <details>
+                    <summary>Эффекты</summary>
+                    <div class="pblock">
+                        <div class="row">
+                            <label>Тень</label>
+                            <input type="checkbox" id="shadow-toggle">
+                            <span>Размытие (px)</span>
+                            <input type="number" id="shadow-blur" value="10" style="max-width:60px">
+                            <input type="color" id="shadow-color" value="#000000">
+                        </div>
+                        <div class="row">
+                            <label>Курсор</label>
+                            <select id="cursor-select">
+                                <option value="default">обычный</option>
+                                <option value="pointer">палец</option>
+                                <option value="not-allowed">запрещено</option>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+
+            </div>
+        </div>
+
+        <div class="field" id="previewField"></div>
     </div>
-  </div>
-  
-  <div class="editor-body">
-    <!-- Поле 3 теперь скрыто по умолчанию -->
-    <div id="panel3">
-      <button id="addWindow">+ Добавить окно</button>
-      <div id="windowList"></div>
+
+    <!-- Режим кода -->
+    <div class="panel" id="panelCode">
+        <div class="code-tools">
+            <button class="action-btn" onclick="indentLines(-1)" title="Убрать отступ (Shift+Tab)">⇤ Убрать</button>
+            <button class="action-btn" onclick="indentLines(1)" title="Добавить отступ (Tab)">⇥ Отступ</button>
+            <button class="action-btn copy-btn" id="copyBtn" onclick="copyCode()" title="Копировать код">Копировать</button>
+        </div>
+        <textarea id="codeArea" spellcheck="false"></textarea>
     </div>
-    <div id="field1"></div>
-  </div>
-</div>
-
-<!-- РЕЖИМ КОДА -->
-<div id="codeScreen">
-  <textarea id="codeArea" spellcheck="false"></textarea>
-  <div class="code-actions">
-    <button id="copyCode">Копировать</button>
-    <button id="applyCode">Применить</button>
-  </div>
-</div>
-
-<!-- Настройки окна (по зажатию) -->
-<div class="modal-bg" id="settingsModal">
-  <div class="modal">
-    <h3 id="settingsTitle">Окно</h3>
-    <button class="btn" id="btnColor">Цвет</button>
-    <!-- Кнопка Удалить -->
-    <button class="btn danger" id="btnDelete">Удалить окно</button>
-    <button class="btn" id="settingsClose">Закрыть</button>
-  </div>
-</div>
-
-<!-- Выбор цвета -->
-<div class="modal-bg" id="colorModal">
-  <div class="modal">
-    <h3>Выбор цвета</h3>
-    <canvas id="colorWheel" width="280" height="280"></canvas>
-    <div id="swatches"></div>
-    <div id="colorHex">#ff9d2e</div>
-    <button class="btn" id="colorDone">Готово</button>
-  </div>
-</div>
 
 <script>
-/* ================= СОСТОЯНИЕ ================= */
-function newWindowDefaults() {
-  return { html: '', textMode: false, textSize: 16, btns: [] };
-}
-let windows = [{ id: 1, name: 'Окно1', color: '#ff9d2e', ...newWindowDefaults() }];
+    // Код по умолчанию
+    const defaultCode = `<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
 
-let current = 0;
-let mode = 'edit';
+</body>
+</html>`;
 
-try {
-  const s = JSON.parse(localStorage.getItem('vn_state') || 'null');
-  if (s && Array.isArray(s.windows) && s.windows.length) {
-    windows = s.windows;
-    current = s.current || 0;
-    windows.forEach(w => {
-      if (w.text && !w.html) w.html = escapeHtml(w.text); // перенос старых сохранений
-      w.html = w.html || ''; w.textMode = !!w.textMode; w.textSize = w.textSize || 16;
-      w.btns = Array.isArray(w.btns) ? w.btns : [];
-      delete w.text; delete w.bold; delete w.italic; delete w.heading;
-    });
-    
-  }
-} catch (e) {}
+    const codeArea = document.getElementById('codeArea');
+    const previewField = document.getElementById('previewField');
+    const copyBtn = document.getElementById('copyBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const settingsBody = document.getElementById('settingsBody');
 
-function save() {
-  try { localStorage.setItem('vn_state', JSON.stringify({ windows, current })); } catch (e) {}
-}
+    const INDENT = '    ';
+    let buttonCounter = 0; // счётчик созданных кнопок
+    let currentId = null;  // какая кнопка сейчас редактируется
 
-/* ================= РЕЖИМЫ ================= */
-const modeBtns = document.querySelectorAll('.mode-buttons .hbtn');
-let viewCurrent = 0; // какое окно показывать в просмотре
-let selBtn = -1;     // какая кнопка внутри окна выделена в редакторе
-function setMode(m) {
-  mode = m;
-  selBtn = -1;
-  document.body.className = 'mode-' + m;
-  modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === m));
-  if (m === 'code') codeArea.value = genCode();
-  if (m === 'view') { viewCurrent = 0; renderView(); }
-  if (m === 'edit') renderEditor();
-}
+    // Записываем код по умолчанию
+    codeArea.value = defaultCode;
 
-modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    // Показываем код в поле карандашика
+    function updatePreview() {
+        previewField.innerHTML = codeArea.value;
+        markSelection();
+    }
 
-/* ================= РЕНДЕР ОКОН (настоящие div) ================= */
-const field1 = document.getElementById('field1');
-const viewScreen = document.getElementById('viewScreen');
-const windowList = document.getElementById('windowList');
+    codeArea.addEventListener('input', updatePreview);
+    updatePreview();
 
-function makeWindowDiv(w) {
-  const div = document.createElement('div');
-  div.id = w.name;
-  div.className = 'app-window';
-  div.style.width = '100%';
-  div.style.height = '100%';
-  div.style.background = w.color;
-  div.style.fontSize = (w.textSize || 16) + 'px'; // размер для нового текста
-  div.style.color = isLight(w.color) ? '#1c1f28' : '#fff';
-  div.innerHTML = w.html || '';
-  if (mode === 'edit' && w.textMode) {
-    div.contentEditable = 'true';
-    div.spellcheck = false;
-    div.addEventListener('input', () => {
-      const clone = div.cloneNode(true);
-      clone.querySelectorAll('.wb').forEach(b => b.remove()); // кнопки хранятся отдельно
-      w.html = sanitizeHtml(clone.innerHTML); save();
-    });
-  }
-  (w.btns || []).forEach((b, bi) => {
-    const bel = document.createElement('div');
-    bel.className = 'wb' + (mode === 'edit' && selBtn === bi ? ' wb-sel' : '');
-    bel.textContent = b.label || 'Кнопка';
-    bel.style.left = b.x + '%';
-    bel.style.top = b.y + '%';
-    if (mode === 'edit') {
-      attachWinButton(div, bel, w, bi);
-    } else {
-      bel.addEventListener('click', ev => {
-        ev.stopPropagation();
-        if (!b.go) return;
-        if (b.go.type === 'link') window.open(b.go.value, '_blank');
-        else {
-          const idx = windows.findIndex(x => x.name.toLowerCase() === b.go.value.toLowerCase());
-          if (idx >= 0) { viewCurrent = idx; renderView(); }
+    // ===== Вставка элементов =====
+
+    function insertBeforeBodyEnd(value, insert) {
+        const bodyEnd = value.search(/<\/body>/i);
+        if (bodyEnd !== -1) {
+            return value.slice(0, bodyEnd) + insert + value.slice(bodyEnd);
         }
-      });
+        return value + '\n' + insert;
     }
-    div.appendChild(bel);
-  });
-  // Клик по окну в редакторе снимает выделение с кнопки
-  if (mode === 'edit') {
-    div.addEventListener('pointerdown', () => {
-      if (selBtn !== -1) { selBtn = -1; renderPanel2(); renderMain(); }
+
+    function insertScreen() {
+        const insert = INDENT + '<div>\n' + INDENT + '\n' + INDENT + '</div>\n';
+        codeArea.value = insertBeforeBodyEnd(codeArea.value, insert);
+        updatePreview();
+    }
+
+    function insertButton() {
+        buttonCounter++;
+        const id = 'editor-btn-' + buttonCounter;
+        const insert = INDENT + '<button id="' + id + '"></button>\n';
+        codeArea.value = insertBeforeBodyEnd(codeArea.value, insert);
+        updatePreview();
+        openSettingsFor(id); // сразу открываем окно настроек
+    }
+
+    // ===== Окно настроек =====
+
+    // Клик по кнопке на экране открывает её настройки
+    previewField.addEventListener('click', function(e) {
+        const btn = e.target.closest('button[id^="editor-btn-"]');
+        if (btn) openSettingsFor(btn.id);
     });
-  }
-  return div;
-}
 
-/* Перетаскивание кнопки пальцем и клик по ней в редакторе */
-function attachWinButton(container, el, w, bi) {
-  let sx = 0, sy = 0, ox = 0, oy = 0, moved = false, pid = null;
-  el.addEventListener('mousedown', e => e.preventDefault()); // не тянем фокус из текста
-  el.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    if (e.button && e.button !== 0) return;
-    pid = e.pointerId;
-    sx = e.clientX; sy = e.clientY;
-    const cr = container.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    ox = r.left - cr.left; oy = r.top - cr.top;
-    moved = false;
-    try { el.setPointerCapture(pid); } catch (err) {}
-    el.classList.add('wb-drag');
-  });
-  el.addEventListener('pointermove', e => {
-    if (pid === null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
-    if (!moved) return;
-    e.preventDefault();
-    const cr = container.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    const nx = Math.max(0, Math.min(cr.width - r.width, ox + dx));
-    const ny = Math.max(0, Math.min(cr.height - r.height, oy + dy));
-    el.style.left = (nx / cr.width * 100) + '%';
-    el.style.top = (ny / cr.height * 100) + '%';
-  });
-  const finish = () => {
-    if (pid === null) return;
-    el.classList.remove('wb-drag');
-    pid = null;
-    if (moved) {
-      w.btns[bi].x = parseFloat(el.style.left);
-      w.btns[bi].y = parseFloat(el.style.top);
-      save();
-    } else {
-      // Клик — выбрать кнопку и открыть её функции
-      selBtn = bi;
-      setP2Tab('func');
-      renderMain(); renderPanel2();
+    // Любое изменение в окне настроек → обновляем код
+    settingsBody.addEventListener('input', applyChanges);
+    settingsBody.addEventListener('change', applyChanges);
+
+    function openSettingsFor(id) {
+        currentId = id;
+        document.getElementById('settingsBtnName').textContent = id;
+        resetControls();
+
+        const el = previewField.querySelector('#' + id);
+        if (el) {
+            const s = el.getAttribute('style');
+            if (s) parseStyleToControls(s);
+            document.getElementById('text-content').value = el.textContent.trim();
+        }
+
+        settingsPanel.classList.add('open');
+        markSelection();
     }
-  };
-  el.addEventListener('pointerup', finish);
-  el.addEventListener('pointercancel', finish);
-}
 
-function renderEditor() {
-  // Поле 3 скрыто по умолчанию — открываем только при клике на кнопку ☰
-  const p3 = document.getElementById('panel3');
-  p3.classList.toggle('open', panelOpen);
-  renderMain();
-  renderList();
-  renderPanel2();
-}
-
-
-/* Перерисовывает только главное поле — список при этом не трогаем */
-function renderMain() {
-  field1.innerHTML = '';
-  windows.forEach((w, i) => {
-    const div = makeWindowDiv(w);
-    if (i !== current) div.style.display = 'none';
-    field1.appendChild(div);
-  });
-}
-
-
-function renderView() {
-  viewScreen.innerHTML = '';
-  windows.forEach((w, i) => {
-    const div = makeWindowDiv(w);
-    // В просмотре видно одно окно — то, на которое перекинула кнопка
-    if (i !== viewCurrent) div.style.display = 'none';
-    viewScreen.appendChild(div);
-  });
-}
-
-function renderList() {
-  windowList.innerHTML = '';
-  windows.forEach((w, i) => {
-    const item = document.createElement('div');
-    item.className = 'win-item' + (i === current ? ' current' : '');
-    item.innerHTML = `<span class="win-num">${i + 1}</span>
-      <div class="win-thumb" style="background:${w.color}"></div>
-      <span class="win-name">${escapeHtml(w.name)}</span>`;
-    attachItem(item, i);
-    windowList.appendChild(item);
-  });
-}
-
-function attachItem(item, i) {
-  let timer = null, longFired = false, dragging = false;
-  let startX = 0, startY = 0, newIndex = i, pid = null;
-  let itemH = 0, itemGap = 8;
-
-  const cancelTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
-
-  /* Соседи расступаются: элементы между старым и новым местом сдвигаются на высоту кнопки */
-  const shiftOthers = () => {
-    [...windowList.children].forEach((el, j) => {
-      if (j === i) return;
-      let offset = 0;
-      if (i < newIndex && j > i && j <= newIndex) offset = itemH + itemGap;
-      else if (i > newIndex && j >= newIndex && j < i) offset = -(itemH + itemGap);
-      el.style.transform = offset ? `translateY(${offset}px)` : '';
-    });
-    refreshListNumbers();
-  };
-
-  /* Перестановка: меняем порядок в массиве и двигаем сам узел в DOM,
-     тогда после снятия transform кнопки плавно доезжают до новых мест */
-  const applyReorder = () => {
-    if (newIndex === i) return;
-    const [moved] = windows.splice(i, 1);
-    windows.splice(newIndex, 0, moved);
-    if (current === i) current = newIndex;
-    else if (i < current && newIndex >= current) current--;
-    else if (i > current && newIndex <= current) current++;
-    const children = [...windowList.children];
-    windowList.insertBefore(children[i], children[newIndex] || null);
-    save();
-  };
-
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    applyReorder();
-    item.classList.remove('dragging'); // вернуть transition ДО снятия transform
-    item.style.transform = '';
-    [...windowList.children].forEach(el => { if (el !== item) el.style.transform = ''; });
-    refreshListNumbers();
-    renderMain();
-  };
-
-  item.addEventListener('pointerdown', e => {
-    if (e.button && e.button !== 0) return;
-    longFired = false; dragging = false; newIndex = i;
-    startX = e.clientX; startY = e.clientY; pid = e.pointerId;
-    const r = item.getBoundingClientRect();
-    const prev = item.previousElementSibling;
-    itemH = r.height;
-    itemGap = prev ? r.top - prev.getBoundingClientRect().bottom : 8;
-    timer = setTimeout(() => { longFired = true; timer = null; openSettings(i); }, 450);
-  });
-
-  item.addEventListener('pointermove', e => {
-    if (!dragging) {
-      if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-        cancelTimer();
-        dragging = true;
-        settingsModal.classList.remove('open'); // если настройки успели открыться — убираем
-        item.classList.add('dragging');
-        try { item.setPointerCapture(pid); } catch (err) {}
-      }
-      return;
+    function closeSettings() {
+        currentId = null;
+        settingsPanel.classList.remove('open');
+        markSelection();
     }
-    e.preventDefault();
-    item.style.transform = `translateY(${e.clientY - startY}px) scale(1.03)`;
-    newIndex = Math.max(0, Math.min(windows.length - 1, countAbove(e.clientY, i)));
-    shiftOthers();
-    const lr = windowList.getBoundingClientRect();
-    if (e.clientY < lr.top + 30) windowList.scrollTop -= 10;
-    else if (e.clientY > lr.bottom - 30) windowList.scrollTop += 10;
-  });
 
-  item.addEventListener('pointerup', () => {
-    cancelTimer();
-    const wasLong = longFired, wasDrag = dragging;
-    longFired = false;
-    if (wasDrag) { endDrag(); return; }
-    if (!wasLong) { current = i; selBtn = -1; save(); renderEditor(); }
-    
-  });
-
-  item.addEventListener('pointercancel', () => { cancelTimer(); endDrag(); });
-  item.addEventListener('contextmenu', e => e.preventDefault());
-}
-
-
-function countAbove(pointerY, dragIndex) {
-  let above = 0;
-  [...windowList.children].forEach((el, j) => {
-    if (j === dragIndex) return;
-    const r = el.getBoundingClientRect();
-    if (pointerY > r.top + r.height / 2) above++;
-  });
-  return above;
-}
-
-/* Обновляет номера и подсветку, не пересоздавая кнопки — анимация не рвётся */
-function refreshListNumbers() {
-  [...windowList.children].forEach((el, j) => {
-    const num = el.querySelector('.win-num');
-    if (num) num.textContent = j + 1;
-    el.classList.toggle('current', j === current);
-  });
-}
-
-/* ================= ПОЛЕ 2: ВСТАВКА / ФУНКЦИЯ ================= */
-
-const fnText = document.getElementById('fnText');
-const fnBold = document.getElementById('fnBold');
-const fnItalic = document.getElementById('fnItalic');
-const fnSizeVal = document.getElementById('fnSizeVal');
-
-const p2Tabs = document.querySelectorAll('.p2-tab');
-function setP2Tab(name) {
-  p2Tabs.forEach(x => x.classList.toggle('active', x.dataset.tab === name));
-  document.getElementById('p2Insert').style.display = name === 'insert' ? 'flex' : 'none';
-  document.getElementById('p2Func').style.display = name === 'func' ? 'flex' : 'none';
-}
-p2Tabs.forEach(t => t.addEventListener('click', () => setP2Tab(t.dataset.tab)));
-
-function renderPanel2() {
-  const w = windows[current];
-  if (!w) return;
-  const isBtn = selBtn !== -1 && w.btns && w.btns[selBtn];
-  // Для кнопки — свои инструменты, для окна — свои
-  document.getElementById('fnColor').style.display = isBtn ? 'none' : '';
-  fnText.parentElement.style.display = isBtn ? 'none' : 'flex';
-  document.getElementById('textTools').style.display = (!isBtn && w.textMode) ? 'flex' : 'none';
-  document.getElementById('btnTools').style.display = isBtn ? 'flex' : 'none';
-  document.getElementById('goField').style.display = 'none';
-  fnSizeVal.textContent = w.textSize || 16;
-  if (isBtn) {
-    const go = w.btns[selBtn].go;
-    document.getElementById('btnGoVal').textContent =
-      go ? (go.type === 'link' ? '→ ссылка' : '→ окно ' + go.value) : '';
-  }
-  updateSelButtons();
-}
-
-
-/* Кнопки не забирают фокус при нажатии — выделение и курсор в окне сохраняются */
-document.querySelectorAll('#textTools .fbtn').forEach(el => {
-  el.addEventListener('mousedown', e => e.preventDefault());
-});
-
-/* Активность Ж/К определяется по выделенному тексту, как в Word */
-function updateSelButtons() {
-  let bold = false, italic = false;
-  try {
-    bold = document.queryCommandState('bold');
-    italic = document.queryCommandState('italic');
-  } catch (e) {}
-  fnBold.classList.toggle('active', bold);
-  fnItalic.classList.toggle('active', italic);
-}
-document.addEventListener('selectionchange', () => {
-  if (mode !== 'edit') return;
-  const w = windows[current];
-  const div = w && document.getElementById(w.name);
-  const sel = document.getSelection();
-  if (div && sel && sel.anchorNode && div.contains(sel.anchorNode)) updateSelButtons();
-});
-
-function curWindow() { return windows[current]; }
-
-/* Запоминаем HTML окна после каждого действия */
-function syncHtml() {
-  const w = curWindow(); if (!w) return;
-  const div = document.getElementById(w.name);
-  if (div) {
-    const clone = div.cloneNode(true);
-    clone.querySelectorAll('.wb').forEach(b => b.remove()); // кнопки — не часть текста
-    w.html = sanitizeHtml(clone.innerHTML).replace(/\u200B/g, '');
-  }
-  save();
-}
-
-
-
-fnText.addEventListener('change', () => {
-  const w = curWindow(); if (!w) return;
-  w.textMode = fnText.checked;
-  save(); renderMain(); renderPanel2();
-});
-
-fnBold.addEventListener('click', () => { document.execCommand('bold'); syncHtml(); updateSelButtons(); });
-fnItalic.addEventListener('click', () => { document.execCommand('italic'); syncHtml(); updateSelButtons(); });
-
-/* Размер как в Word: есть выделение — меняем выделенное,
-   курсор стоит — с этого места дальше печатаешь этим размером */
-function applySize(px) {
-  const w = curWindow(); if (!w) return;
-  const div = document.getElementById(w.name);
-  if (!div) return;
-  const sel = window.getSelection();
-  const inDiv = !!(sel && sel.rangeCount && div.contains(sel.anchorNode));
-  w.textSize = px;
-  if (inDiv) {
-    if (sel.isCollapsed) {
-      // Курсор без выделения: вставляем невидимый якорь с новым размером,
-      // курсор остаётся внутри него — всё, что ты дальше напечатаешь, выйдет этим размером
-      const range = sel.getRangeAt(0);
-      const span = document.createElement('span');
-      span.style.fontSize = px + 'px';
-      span.appendChild(document.createTextNode('\u200B')); // нулевой пробел-якорь
-      range.insertNode(span);
-      const r2 = document.createRange();
-      r2.setStart(span.firstChild, 1);
-      r2.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(r2);
-    } else {
-      // Есть выделение: оборачиваем выделенный кусок в span с размером,
-      // даже если он проходит посреди жирного/курсивного куска
-      const range = sel.getRangeAt(0);
-      const frag = range.extractContents();
-      const span = document.createElement('span');
-      span.style.fontSize = px + 'px';
-      span.appendChild(frag);
-      range.insertNode(span);
-      sel.removeAllRanges();
-      const r2 = document.createRange();
-      r2.selectNodeContents(span);
-      sel.addRange(r2);
+    function resetControls() {
+        const g = id => document.getElementById(id);
+        g('pos-select').value = 'static';
+        ['pos-left','pos-top','pos-right','pos-bottom'].forEach(i => g(i).value = '');
+        g('display-select').value = 'default';
+        g('size-width').value = '';
+        g('size-height').value = '';
+        g('bg-color').value = '';
+        g('text-color').value = '';
+        g('opacity-range').value = 100;
+        g('opacity-value').textContent = '100%';
+        g('text-content').value = '';
+        g('font-size').value = '';
+        g('font-family').value = 'default';
+        g('font-weight').value = 'normal';
+        g('text-align').value = 'left';
+        g('border-width').value = '';
+        g('border-style').value = 'solid';
+        g('border-color').value = '#000000';
+        g('border-radius').value = '';
+        g('padding').value = '';
+        g('margin').value = '';
+        g('shadow-toggle').checked = false;
+        g('shadow-blur').value = 10;
+        g('shadow-color').value = '#000000';
+        g('cursor-select').value = 'default';
     }
-    syncHtml();
-  }
-  renderPanel2();
-}
 
-document.getElementById('fnSizeUp').addEventListener('click', () =>
-  applySize(Math.min(72, (curWindow().textSize || 16) + 2)));
-document.getElementById('fnSizeDown').addEventListener('click', () =>
-  applySize(Math.max(8, (curWindow().textSize || 16) - 2)));
+    // Собираем строку style="..." из значений окна настроек
+    function buildStyleFromControls() {
+        const g = id => document.getElementById(id);
+        const props = [];
 
-/* Заголовки H1-H4 и обычный текст — действуют на абзац, где стоит курсор или выделение */
-document.querySelectorAll('.hbtn2').forEach(b => b.addEventListener('click', () => {
-  const block = b.dataset.h === '0' ? 'P' : 'H' + b.dataset.h;
-  document.execCommand('formatBlock', false, block);
-  syncHtml();
-  document.querySelectorAll('.hbtn2').forEach(x => x.classList.toggle('active', x === b));
-}));
-
-/* Цвет из поля 2 меняет цвет текущего окна — через ту же палитру */
-document.getElementById('fnColor').addEventListener('click', () => {
-  if (current < 0 || !windows[current]) return;
-  settingsIndex = current;
-  openColor(windows[current].color);
-});
-
-/* ===== Кнопки внутри окна ===== */
-document.getElementById('insButton').addEventListener('click', () => {
-  const w = curWindow(); if (!w) return;
-  w.btns = w.btns || [];
-  w.btns.push({ id: Date.now(), x: 35, y: 80, label: 'Кнопка', go: null });
-  selBtn = w.btns.length - 1;
-  save();
-  setP2Tab('func');
-  renderMain(); renderPanel2();
-});
-
-document.getElementById('btnGo').addEventListener('click', () => {
-  if (selBtn === -1) return;
-  const inp = document.getElementById('goInput');
-  const go = windows[current].btns[selBtn].go;
-  inp.value = go ? go.value : '';
-  document.getElementById('goField').style.display = 'flex';
-  inp.focus();
-});
-
-function applyGo() {
-  if (selBtn === -1 || !windows[current]) return;
-  const v = document.getElementById('goInput').value.trim();
-  const b = windows[current].btns[selBtn];
-  if (!v) { b.go = null; } // пустое поле — убрать действие
-  else if (/^(https?:\/\/|www\.)/i.test(v)) {
-    b.go = { type: 'link', value: /^www\./i.test(v) ? 'https://' + v : v };
-  } else {
-    const found = windows.find(x => x.name.toLowerCase() === v.toLowerCase());
-    if (!found) { flash('Окна с именем «' + v + '» нет'); return; }
-    b.go = { type: 'window', value: found.name };
-  }
-  save(); renderPanel2(); renderMain();
-}
-document.getElementById('goOk').addEventListener('click', applyGo);
-document.getElementById('goInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') applyGo();
-});
-
-
-/* ================= ПАНЕЛЬ 3 ================= */
-
-let panelOpen = false; // теперь по умолчанию скрыто
-document.getElementById('panelToggle').addEventListener('click', () => {
-  panelOpen = !panelOpen;
-  document.getElementById('panel3').classList.toggle('open', panelOpen);
-});
-
-document.getElementById('addWindow').addEventListener('click', () => {
-  let name;
-  while (true) {
-    name = prompt('Название окна (одно слово из букв и цифр, как id в HTML):');
-    if (name === null) return;
-    name = name.trim();
-    if (!name) continue;
-    if (!/^[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*$/.test(name)) {
-      alert('Название должно быть одним словом из букв и цифр, без пробелов — оно станет id окна.');
-      continue;
-    }
-    if (windows.some(w => w.name.toLowerCase() === name.toLowerCase())) {
-      alert('Такое название уже есть. Придумайте другое.');
-      continue;
-    }
-    break;
-  }
-  const palette = ['#ff9d2e','#3f6cff','#33c26b','#e74c4c','#9b59d0','#20b8c9','#f2c94c','#ec7fb0'];
-  windows.push({ id: Date.now(), name, color: palette[windows.length % palette.length], ...newWindowDefaults() });
-  
-  current = windows.length - 1;
-  save(); renderEditor();
-});
-
-/* ================= НАСТРОЙКИ ОКНА И УДАЛЕНИЕ ================= */
-let settingsIndex = -1;
-const settingsModal = document.getElementById('settingsModal');
-
-function openSettings(i) {
-  settingsIndex = i;
-  document.getElementById('settingsTitle').textContent = windows[i].name;
-  settingsModal.classList.add('open');
-}
-document.getElementById('settingsClose').addEventListener('click', () => settingsModal.classList.remove('open'));
-settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
-
-document.getElementById('btnColor').addEventListener('click', () => {
-  openColor(windows[settingsIndex].color);
-});
-
-// Кнопка «Удалить окно»
-document.getElementById('btnDelete').addEventListener('click', () => {
-  if (settingsIndex < 0 || settingsIndex >= windows.length) return;
-  // Если удаляем текущее окно — выбираем другое
-  if (current === settingsIndex) {
-    current = settingsIndex > 0 ? settingsIndex - 1 : 0;
-    // Если остался только один — current всё равно 0
-    if (current >= windows.length) current = windows.length - 1;
-  } else if (current > settingsIndex) {
-    current--;
-  }
-  windows.splice(settingsIndex, 1);
-  settingsIndex = -1;
-  save();
-  renderEditor();
-  renderViewIfVisible();
-  settingsModal.classList.remove('open');
-});
-
-/* ================= ВЫБОР ЦВЕТА ================= */
-const colorModal = document.getElementById('colorModal');
-const canvas = document.getElementById('colorWheel');
-const ctx = canvas.getContext('2d');
-const C = 140;           // центр
-const R_RING_OUT = 138;  // внешний радиус колеса
-const R_RING_IN  = 112;  // внутренний
-const R_PICKER   = 98;   // радиус области S/L
-let hue = 30, sat = 100, lig = 55;
-
-const PRESETS = ['#ff9d2e','#3f6cff','#33c26b','#e74c4c','#9b59d0','#20b8c9','#f2c94c','#ec7fb0','#ffffff','#8a8f9e','#1c1f28','#000000'];
-const swatchesEl = document.getElementById('swatches');
-PRESETS.forEach(c => {
-  const d = document.createElement('div');
-  d.className = 'swatch'; d.style.background = c;
-  d.addEventListener('click', () => applyColor(c, true));
-  swatchesEl.appendChild(d);
-});
-
-function drawWheel() {
-  ctx.clearRect(0, 0, 280, 280);
-
-  // внешнее кольцо оттенков — неподвижное
-  const step = 1.2;
-  for (let a = -90; a < 270; a += step) {
-    ctx.beginPath();
-    ctx.arc(C, C, R_RING_OUT, a * Math.PI / 180, (a + step + 0.6) * Math.PI / 180);
-    ctx.arc(C, C, R_RING_IN, (a + step + 0.6) * Math.PI / 180, a * Math.PI / 180, true);
-    ctx.closePath();
-    ctx.fillStyle = `hsl(${(a + 90 + 360) % 360}, 100%, 50%)`;
-    ctx.fill();
-  }
-
-  // риски на кольце
-  for (let t = 0; t < 12; t++) {
-    const ang = (-90 + t * 30) * Math.PI / 180;
-    ctx.beginPath();
-    ctx.moveTo(C + Math.cos(ang) * R_RING_IN, C + Math.sin(ang) * R_RING_IN);
-    ctx.lineTo(C + Math.cos(ang) * R_RING_OUT, C + Math.sin(ang) * R_RING_OUT);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  
-  // внутренний круг: насыщенность и светлота
-  ctx.save();
-  ctx.beginPath(); ctx.arc(C, C, R_PICKER, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = `hsl(${hue},100%,50%)`;
-  ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
-  let g1 = ctx.createLinearGradient(C - R_PICKER, 0, C + R_PICKER, 0);
-  g1.addColorStop(0, 'rgba(255,255,255,1)');
-  g1.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g1; ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
-  let g2 = ctx.createLinearGradient(0, C - R_PICKER, 0, C + R_PICKER);
-  g2.addColorStop(0, 'rgba(0,0,0,0)');
-  g2.addColorStop(1, 'rgba(0,0,0,1)');
-  ctx.fillStyle = g2; ctx.fillRect(C - R_PICKER, C - R_PICKER, R_PICKER * 2, R_PICKER * 2);
-  ctx.restore();
-
-  // метка оттенка — ездит по кольцу
-  const mAng = (hue - 90) * Math.PI / 180;
-  const mr = (R_RING_IN + R_RING_OUT) / 2;
-  ctx.beginPath();
-  ctx.arc(C + Math.cos(mAng) * mr, C + Math.sin(mAng) * mr, 8, 0, Math.PI * 2);
-  ctx.fillStyle = `hsl(${hue},100%,50%)`;
-  ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(C + Math.cos(mAng) * mr, C + Math.sin(mAng) * mr, 10, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
-  
-  // метка S/L
-  const px = C - R_PICKER + (sat / 100) * R_PICKER * 2;
-  const py = C + R_PICKER - (lig / 100) * R_PICKER * 2;
-  ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
-
-  document.getElementById('colorHex').textContent = hslToHex(hue, sat, lig);
-}
-
-function openColor(hex) {
-  [hue, sat, lig] = hexToHsl(hex);
-  colorModal.classList.add('open');
-  drawWheel();
-}
-function applyColor(hex, close) {
-  if (settingsIndex >= 0 && windows[settingsIndex]) {
-    windows[settingsIndex].color = hex;
-    save(); renderEditor(); renderViewIfVisible();
-  }
-  if (close) colorModal.classList.remove('open');
-}
-document.getElementById('colorDone').addEventListener('click', () => {
-  applyColor(hslToHex(hue, sat, lig), true);
-});
-colorModal.addEventListener('click', e => { if (e.target === colorModal) colorModal.classList.remove('open'); });
-
-colorModal.addEventListener('wheel', e => {
-  if (!colorModal.classList.contains('open')) return;
-  e.preventDefault();
-  hue = ((hue - e.deltaY * 0.35) % 360 + 360) % 360;
-  drawWheel();
-}, { passive: false });
-
-let dragZone = null;
-function canvasPos(e) {
-  const r = canvas.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * 280 / r.width, y: (e.clientY - r.top) * 280 / r.height };
-}
-canvas.addEventListener('pointerdown', e => {
-  const { x, y } = canvasPos(e);
-  const d = Math.hypot(x - C, y - C);
-  dragZone = d >= R_RING_IN ? 'ring' : 'sl';
-  canvas.setPointerCapture(e.pointerId);
-  handleDrag(e);
-});
-canvas.addEventListener('pointermove', e => { if (dragZone) handleDrag(e); });
-canvas.addEventListener('pointerup', () => dragZone = null);
-canvas.addEventListener('pointercancel', () => dragZone = null);
-function handleDrag(e) {
-  const { x, y } = canvasPos(e);
-  if (dragZone === 'ring') {
-    hue = (Math.atan2(y - C, x - C) * 180 / Math.PI + 90 + 360) % 360;
-  } else {
-    sat = Math.max(0, Math.min(100, ((x - (C - R_PICKER)) / (R_PICKER * 2)) * 100));
-    lig = Math.max(0, Math.min(100, 100 - ((y - (C - R_PICKER)) / (R_PICKER * 2)) * 100));
-  }
-  drawWheel();
-}
-
-/* ================= КОД ================= */
-const codeArea = document.getElementById('codeArea');
-
-function genCode() {
-  return windows.map(w => {
-    const color = isLight(w.color) ? '#1c1f28' : '#fff';
-    const btns = (w.btns || []).map(b => {
-      const go = b.go
-        ? (b.go.type === 'link'
-          ? ` data-go-link="${escapeHtml(b.go.value)}"`
-          : ` data-go-window="${escapeHtml(b.go.value)}"`)
-        : '';
-      return `<div class="wb" style="position: absolute; left: ${b.x}%; top: ${b.y}%;"${go}>${escapeHtml(b.label || 'Кнопка')}</div>`;
-    }).join('\n    ');
-    return `<div id="${escapeHtml(w.name)}" style="position: relative; width: 100%; height: 100%; background: ${w.color}; color: ${color}; font-size: ${w.textSize || 16}px; display: flex; align-items: center; justify-content: center;">\n    ${w.html || ''}\n    ${btns}\n  </div>`;
-  }).join('\n');
-}
-
-document.getElementById('copyCode').addEventListener('click', async () => {
-  const text = codeArea.value;
-  try { await navigator.clipboard.writeText(text); flash('Скопировано'); }
-  catch (e) {
-    codeArea.select(); document.execCommand('copy');
-    window.getSelection().removeAllRanges(); flash('Скопировано');
-  }
-});
-
-document.getElementById('applyCode').addEventListener('click', () => {
-  const doc = new DOMParser().parseFromString(codeArea.value, 'text/html');
-  const nodes = [...doc.querySelectorAll('div[id]')];
-  if (!nodes.length) { alert('В коде нет ни одного <div id="...">'); return; }
-
-  const parsed = [];
-  const seen = new Set();
-  for (const n of nodes) {
-    const name = (n.getAttribute('id') || '').trim();
-    if (!name || seen.has(name.toLowerCase())) continue;
-    seen.add(name.toLowerCase());
-    const st = n.getAttribute('style') || '';
-    const m = /background(?:-color)?\s*:\s*([^;"]+)/i.exec(st);
-    const mSize = /font-size\s*:\s*(\d+(?:\.\d+)?)\s*px/i.exec(st);
-    parsed.push({
-      id: Date.now() + Math.random(), name, color: (m ? m[1].trim() : '#1c1f28'),
-      html: sanitizeHtml(n.innerHTML || ''),
-      textMode: !!(n.textContent || '').trim(),
-      textSize: mSize ? Math.round(parseFloat(mSize[1])) : 16
-    });
-    
-    
-  }
-  if (!parsed.length) { alert('Не удалось прочитать окна из кода.'); return; }
-
-  windows = parsed;
-  if (current >= windows.length) current = windows.length - 1;
-  if (current < 0) current = 0;
-  save(); renderEditor(); renderViewIfVisible();
-  flash('Применено');
-});
-
-function renderViewIfVisible() { if (mode === 'view') renderView(); }
-
-/* ================= ВСПОМОГАТЕЛЬНОЕ ================= */
-function escapeHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-/* Светлый ли цвет — чтобы текст на нём был тёмным, а на тёмном белым */
-function isLight(hex) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
-  const n = parseInt(hex.slice(1), 16);
-  const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
-}
-
-/* Оставляем только нужные теги и атрибуты — остальное выбрасываем */
-function sanitizeHtml(dirty) {
-  const doc = new DOMParser().parseFromString('<div>' + (dirty || '') + '</div>', 'text/html');
-  const root = doc.body.firstChild;
-  const allowed = ['B', 'I', 'U', 'SPAN', 'FONT', 'H1', 'H2', 'H3', 'H4', 'P', 'BR', 'DIV'];
-  const walk = node => {
-    [...node.children].forEach(ch => {
-      if (!allowed.includes(ch.tagName)) {
-        ch.replaceWith(...ch.childNodes);
-      } else {
-        [...ch.attributes].forEach(a => {
-          if (ch.tagName === 'SPAN' && a.name === 'style' && /font-size/i.test(a.value)) return;
-          if (ch.tagName === 'FONT' && a.name === 'size') return;
-          ch.removeAttribute(a.name);
+        const pos = g('pos-select').value;
+        if (pos !== 'static') props.push('position:' + pos);
+        ['left','top','right','bottom'].forEach(p => {
+            const v = g('pos-' + p).value;
+            if (v !== '') props.push(p + ':' + v + 'px');
         });
-        walk(ch);
-      }
-    });
-  };
-  walk(root);
-  return root.innerHTML;
-}
+        if (g('display-select').value !== 'default') props.push('display:' + g('display-select').value);
 
-function hslToHex(h, s, l) {
-  s /= 100; l /= 100;
-  const k = n => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const to = x => Math.round(x * 255).toString(16).padStart(2, '0');
-  return '#' + to(f(0)) + to(f(8)) + to(f(4));
-}
-function hexToHsl(hex) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return [30, 100, 55];
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+        if (g('size-width').value !== '') props.push('width:' + g('size-width').value + 'px');
+        if (g('size-height').value !== '') props.push('height:' + g('size-height').value + 'px');
 
-  const r1 = r / 255, g1 = g / 255, b1 = b / 255;
-  const max = Math.max(r1, g1, b1);
-  const min = Math.min(r1, g1, b1);
-  let h = 0, s = 0, l = (max + min) / 2;
+        if (g('bg-color').value) props.push('background-color:' + g('bg-color').value);
+        if (g('text-color').value) props.push('color:' + g('text-color').value);
+        const op = parseInt(g('opacity-range').value);
+        if (op < 100) props.push('opacity:' + (op / 100));
 
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r1: h = (g1 - b1) / d + (g1 < b1 ? 6 : 0); break;
-      case g1: h = (b1 - r1) / d + 2; break;
-      case b1: h = (r1 - g1) / d + 4; break;
+        if (g('font-size').value !== '') props.push('font-size:' + g('font-size').value + 'px');
+        if (g('font-family').value !== 'default') props.push('font-family:' + g('font-family').value);
+        if (g('font-weight').value !== 'normal') props.push('font-weight:' + g('font-weight').value);
+        if (g('text-align').value !== 'left') props.push('text-align:' + g('text-align').value);
+
+        const bw = g('border-width').value;
+        if (bw !== '' && parseFloat(bw) > 0) {
+            props.push('border:' + bw + 'px ' + g('border-style').value + ' ' + g('border-color').value);
+        }
+        if (g('border-radius').value !== '') props.push('border-radius:' + g('border-radius').value + 'px');
+
+        if (g('padding').value !== '') props.push('padding:' + g('padding').value + 'px');
+        if (g('margin').value !== '') props.push('margin:' + g('margin').value + 'px');
+
+        if (g('shadow-toggle').checked) {
+            props.push('box-shadow:0 4px ' + (g('shadow-blur').value || 10) + 'px ' + g('shadow-color').value);
+        }
+        if (g('cursor-select').value !== 'default') props.push('cursor:' + g('cursor-select').value);
+
+        return props.join('; ');
     }
-    h = Math.round(h * 60);
-  } else {
-    h = 0; s = 0;
-  }
 
-  return [h, Math.round(s * 100), Math.round(l * 100)];
-}
+    // Записываем style в тег кнопки внутри кода
+    function applyChanges() {
+        if (!currentId) return;
+        // Ползунок прозрачности — показываем проценты
+        document.getElementById('opacity-value').textContent = document.getElementById('opacity-range').value + '%';
 
-/* мини-тост */
-let toastTimer = null;
-function flash(text) {
-  let t = document.getElementById('toast');
-  if (!t) {
-    t = document.createElement('div'); t.id = 'toast';
-    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:#3f6cff;color:#fff;font-size:14px;z-index:200;transition:opacity .3s;';
-    document.body.appendChild(t);
-  }
-  t.textContent = text; t.style.opacity = 1;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.style.opacity = 0, 1500);
-}
+        const styleStr = buildStyleFromControls();
+        const text = document.getElementById('text-content').value;
 
-/* старт */
-setMode('edit');
+        const value = codeArea.value;
+        const tagRe = new RegExp('<button\\b[^>]*\\bid=["\']' + currentId + '["\'][^>]*>', 'i');
+        const m = value.match(tagRe);
+        if (!m) return; // кнопку удалили из кода — просто не пишем
+
+        // Сохраняем прочие атрибуты тега, кроме style и id
+        let others = '';
+        for (const a of m[0].matchAll(/([a-zA-Z-]+)="([^"]*)"/g)) {
+            if (a[1] !== 'style' && a[1] !== 'id') others += ' ' + a[1] + '="' + a[2] + '"';
+        }
+
+        const styleAttr = styleStr ? ' style="' + styleStr + '"' : '';
+        const newTag = '<button id="' + currentId + '"' + others + styleAttr + '>';
+
+        let result = value;
+
+        // Обновляем текст между тегами, если нужно
+        if (text !== m[0].textContent) {
+            const endTag = m.index + m[0].length;
+            const closeIdx = value.indexOf('</button>', endTag);
+            if (closeIdx !== -1) {
+                result = result.slice(0, endTag) + text + result.slice(closeIdx);
+            }
+        }
+
+        // Заменяем открывающий тег
+        result = result.replace(tagRe, () => newTag);
+        // replace с функцией, чтобы не сломаться на спецсимволах в newTag
+
+        codeArea.value = result;
+        updatePreview();
+    }
+
+    // Разбор существующего style обратно в контролы окна
+    function parseStyleToControls(styleStr) {
+        const g = id => document.getElementById(id);
+
+        styleStr.split(';').forEach(pair => {
+            const idx = pair.indexOf(':');
+            if (idx === -1) return;
+            const prop = pair.slice(0, idx).trim().toLowerCase();
+            const val = pair.slice(idx + 1).trim();
+
+            switch (prop) {
+                case 'position': g('pos-select').value = val; break;
+                case 'left': case 'top': case 'right': case 'bottom':
+                    g('pos-' + prop).value = parseInt(val) || ''; break;
+                case 'display': g('display-select').value = val; break;
+                case 'width': g('size-width').value = parseInt(val) || ''; break;
+                case 'height': g('size-height').value = parseInt(val) || ''; break;
+                case 'background-color': g('bg-color').value = anyToHex(val); break;
+                case 'color': g('text-color').value = anyToHex(val); break;
+                case 'opacity': {
+                    const o = Math.round(parseFloat(val) * 100);
+                    g('opacity-range').value = o;
+                    g('opacity-value').textContent = o + '%';
+                    break;
+                }
+                case 'font-size': g('font-size').value = parseInt(val) || ''; break;
+                case 'font-family': g('font-family').value = val; break;
+                case 'font-weight': g('font-weight').value = val; break;
+                case 'text-align': g('text-align').value = val; break;
+                case 'border': {
+                    const m = val.match(/^(\d+(?:\.\d+)?)px\s+(\w+)\s+(.+)$/);
+                    if (m) {
+                        g('border-width').value = m[1];
+                        g('border-style').value = m[2];
+                        g('border-color').value = anyToHex(m[3]);
+                    }
+                    break;
+                }
+                case 'border-radius': g('border-radius').value = parseInt(val) || ''; break;
+                case 'padding': g('padding').value = parseInt(val) || ''; break;
+                case 'margin': g('margin').value = parseInt(val) || ''; break;
+                case 'box-shadow': {
+                    g('shadow-toggle').checked = true;
+                    const nums = val.match(/-?\d+px/g);
+                    if (nums && nums.length >= 3) g('shadow-blur').value = parseInt(nums[2]);
+                    const colorMatch = val.match(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|\b\w+\b)$/);
+                    if (colorMatch) g('shadow-color').value = anyToHex(colorMatch[1]);
+                    break;
+                }
+                case 'cursor': g('cursor-select').value = val; break;
+            }
+        });
+    }
+
+    // Преобразование rgb(...) или имени в hex для color-инпута
+    function anyToHex(val) {
+        val = val.trim();
+        if (val.startsWith('#')) return val;
+        const m = val.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (m) {
+            const to2 = n => (+n).toString(16).padStart(2, '0');
+            return '#' + to2(m[1]) + to2(m[2]) + to2(m[3]);
+        }
+        return '';
+    }
+
+    // Подсветка редактируемой кнопки на экране
+    function markSelection() {
+        previewField.querySelectorAll('.editor-selected').forEach(el => el.classList.remove('editor-selected'));
+        if (currentId) {
+            const el = previewField.querySelector('#' + currentId);
+            if (el) el.classList.add('editor-selected');
+        }
+    }
+
+    // ===== Отступы =====
+
+    function indentLines(direction) {
+        const value = codeArea.value;
+        const start = codeArea.selectionStart;
+        const end = codeArea.selectionEnd;
+
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+
+        let lineEnd = value.indexOf('\n', end);
+        if (lineEnd === -1) lineEnd = value.length;
+
+        const block = value.slice(lineStart, lineEnd);
+        const lines = block.split('\n');
+
+        const newLines = lines.map(line => {
+            if (direction === 1) return INDENT + line;
+            return line.replace(/^( {1,4}|\t)/, '');
+        });
+
+        const newBlock = newLines.join('\n');
+        codeArea.value = value.slice(0, lineStart) + newBlock + value.slice(lineEnd);
+
+        const delta = newBlock.length - block.length;
+        codeArea.selectionStart = lineStart;
+        codeArea.selectionEnd = lineEnd + delta;
+        updatePreview();
+        codeArea.focus();
+    }
+
+    codeArea.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            indentLines(e.shiftKey ? -1 : 1);
+        }
+
+        if (e.key === 'Enter') {
+            e.preventDefault();
+
+            const value = codeArea.value;
+            const pos = codeArea.selectionStart;
+
+            const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+            const line = value.slice(lineStart, pos);
+            const match = line.match(/^[ \t]*/);
+            let indent = match ? match[0] : '';
+
+            const beforeCursor = line.slice(0, pos - lineStart);
+            if (/<[a-zA-Z!][^>]*[^/]>$/.test(beforeCursor.trimEnd()) && !/<\/[a-zA-Z]/.test(beforeCursor)) {
+                indent += INDENT;
+            }
+
+            codeArea.value = value.slice(0, pos) + '\n' + indent + value.slice(codeArea.selectionEnd);
+            codeArea.selectionStart = codeArea.selectionEnd = pos + 1 + indent.length;
+            updatePreview();
+        }
+    });
+
+    function switchMode(mode) {
+        document.getElementById('panelPencil').classList.toggle('active', mode === 'pencil');
+        document.getElementById('panelCode').classList.toggle('active', mode === 'code');
+        document.getElementById('btnPencil').classList.toggle('active', mode === 'pencil');
+        document.getElementById('btnCode').classList.toggle('active', mode === 'code');
+    }
+
+    function copyCode() {
+        const text = codeArea.value;
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = copyBtn.innerText;
+            copyBtn.innerText = 'Скопировано!';
+            setTimeout(() => {
+                copyBtn.innerText = originalText;
+            }, 2000);
+        }).catch(err => {
+            console.error('Не удалось скопировать: ', err);
+            alert('Не удалось скопировать код (возможно, браузер блокирует доступ к буферу)');
+        });
+    }
 </script>
+
 </body>
 </html>
