@@ -17,7 +17,7 @@
 
     /* Верхняя панель с кнопками режимов */
     .mode-bar {
-        display: flex; 
+        display: flex;
         gap: 10px;
         padding: 10px;
         background: #2d2d2d;
@@ -185,7 +185,7 @@
 
     .row input[type=range] { flex: 1; }
 
-    /* Поле в карандашике — здесь показывается код */
+    /* Поле в карандашиике — здесь показывается код */
     .field {
         flex: 1;
         border: 1px solid #ccc;
@@ -407,7 +407,8 @@
     const settingsBody = document.getElementById('settingsBody');
 
     const INDENT = '    ';
-    let buttonCounter = 0; // счётчик созданных кнопок
+    let buttonCounter = 0; // счётчик кнопок
+    let divCounter = 0;    // счётчик экранов
     let currentId = null;  // какая кнопка сейчас редактируется
 
     // Записываем код по умолчанию
@@ -422,8 +423,53 @@
     codeArea.addEventListener('input', updatePreview);
     updatePreview();
 
-    // ===== Вставка элементов =====
+    // ===== Поиск места для вставки =====
 
+    // Последнее открытие тега с id вида editor-<tag>-N
+    function findLastOpen(value, tag) {
+        const re = new RegExp('<' + tag + '\\b[^>]*\\bid="editor-' + tag + '-\\d+"[^>]*>', 'gi');
+        let m, last = null;
+        while ((m = re.exec(value)) !== null) last = m;
+        return last;
+    }
+
+    // Закрывающий тег с учётом вложенности таких же тегов
+    function findMatchingClose(value, fromPos, tag) {
+        const re = new RegExp('<' + tag + '\\b|</' + tag + '\\s*>', 'gi');
+        re.lastIndex = fromPos;
+        let m, depth = 1;
+        while ((m = re.exec(value)) !== null) {
+            if (m[0].startsWith('</')) {
+                depth--;
+                if (depth === 0) return m.index;
+            } else {
+                depth++;
+            }
+        }
+        return -1;
+    }
+
+    // Отступ строки, в которой находится позиция
+    function indentAt(value, pos) {
+        const lineStart = value.lastIndexOf('\n', pos) + 1;
+        const m = value.slice(lineStart, pos).match(/^[ \t]*/);
+        return m ? m[0] : '';
+    }
+
+    // Вставка блока внутрь последнего элемента tag (или null, если его нет)
+    function insertInsideElement(value, tag, markup) {
+        const open = findLastOpen(value, tag);
+        if (!open) return null;
+        const closeIdx = findMatchingClose(value, open.index, tag);
+        if (closeIdx === -1) return null;
+
+        const base = indentAt(value, open.index);
+        const inner = base + INDENT;
+        const ins = '\n' + inner + markup.replace(/\n/g, '\n' + inner);
+        return value.slice(0, closeIdx) + ins + value.slice(closeIdx);
+    }
+
+    // Вставка перед </body> (или в конец, если body нет)
     function insertBeforeBodyEnd(value, insert) {
         const bodyEnd = value.search(/<\/body>/i);
         if (bodyEnd !== -1) {
@@ -432,17 +478,35 @@
         return value + '\n' + insert;
     }
 
+    // ===== Кнопки инструментов =====
+
+    // Экран: <div> создаётся внутри последней кнопки, если она есть
     function insertScreen() {
-        const insert = INDENT + '<div>\n' + INDENT + '\n' + INDENT + '</div>\n';
-        codeArea.value = insertBeforeBodyEnd(codeArea.value, insert);
+        divCounter++;
+        const id = 'editor-div-' + divCounter;
+        const markup = '<div id="' + id + '">\n\n</div>';
+
+        let newValue = insertInsideElement(codeArea.value, 'button', markup);
+        if (newValue === null) {
+            const base = indentAt(codeArea.value, codeArea.value.search(/<\/body>/i));
+            newValue = insertBeforeBodyEnd(codeArea.value, base + INDENT + '<div id="' + id + '">\n' + base + INDENT + '\n' + base + INDENT + '</div>\n');
+        }
+        codeArea.value = newValue;
         updatePreview();
     }
 
+    // Кнопка: <button> создаётся внутри последнего экрана, если он есть
     function insertButton() {
         buttonCounter++;
         const id = 'editor-btn-' + buttonCounter;
-        const insert = INDENT + '<button id="' + id + '"></button>\n';
-        codeArea.value = insertBeforeBodyEnd(codeArea.value, insert);
+        const markup = '<button id="' + id + '"></button>';
+
+        let newValue = insertInsideElement(codeArea.value, 'div', markup);
+        if (newValue === null) {
+            const base = indentAt(codeArea.value, codeArea.value.search(/<\/body>/i));
+            newValue = insertBeforeBodyEnd(codeArea.value, base + INDENT + '<button id="' + id + '"></button>\n');
+        }
+        codeArea.value = newValue;
         updatePreview();
         openSettingsFor(id); // сразу открываем окно настроек
     }
@@ -555,7 +619,6 @@
     // Записываем style в тег кнопки внутри кода
     function applyChanges() {
         if (!currentId) return;
-        // Ползунок прозрачности — показываем проценты
         document.getElementById('opacity-value').textContent = document.getElementById('opacity-range').value + '%';
 
         const styleStr = buildStyleFromControls();
@@ -588,7 +651,6 @@
 
         // Заменяем открывающий тег
         result = result.replace(tagRe, () => newTag);
-        // replace с функцией, чтобы не сломаться на спецсимволах в newTag
 
         codeArea.value = result;
         updatePreview();
