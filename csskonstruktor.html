@@ -1,1 +1,1490 @@
-.
+
+<!-- ============================================================
+     Панель настроек CSS для редактора.
+     Подключается главным файлом по адресу:
+     https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/csskonstruktor.html
+     Правило: id каждого поля = CSS-свойство.
+     ============================================================ -->
+<div id="csskonstruktor">
+    <div class="pblock" style="font-size:12px;color:#888;">
+        Свойств в панели: 491. Пустое поле — свойство не записывается в style.
+    </div>
+    <details>
+            <summary>Надпись и содержимое</summary>
+            <div class="pblock">
+            <div class="row"><label>text-content</label><input type="text" id="text-content" placeholder="Текст на кнопке"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Позиционирование</summary>
+            <div class="pblock">
+            <div class="row"><label>position</label><select id="position">
+                <option value="default">—</option>
+                <option value="relative">relative</option>
+                <option value="absolute">absolute</option>
+                <option value="fixed">fixed</option>
+                <option value="sticky">sticky</option>
+            </select></div>
+            <div class="row"><label>left</label><input type="number" id="left" data-unit="px"></div>
+            <div class="row"><label>top</label><input type="number" id="top" data-unit="px"></div>
+            <div class="row"><label>right</label><input type="number" id="right" data-unit="px"></div>
+            <div class="row"><label>bottom</label><input type="number" id="bottom" data-unit="px"></div>
+            <div class="row"><label>inset</label><input type="text" id="inset" placeholder="значение"></div>
+            <div class="row"><label>inset-block</label><input type="text" id="inset-block" placeholder="значение"></div>
+            <div class="row"><label>inset-inline</label><input type="text" id="inset-inline" placeholder="значение"></div>
+            <div class="row"><label>inset-block-start</label><input type="number" id="inset-block-start" data-unit="px"></div>
+            <div class="row"><label>inset-block-end</label><input type="number" id="inset-block-end" data-unit="px"></div>
+            <div class="row"><label>inset-inline-start</label><input type="number" id="inset-inline-start" data-unit="px"></div>
+            <div class="row"><label>inset-inline-end</label><input type="number" id="inset-inline-end" data-unit="px"></div>
+            <div class="row"><label>z-index</label><input type="text" id="z-index" placeholder="число"></div>
+            <div class="row"><label>order</label><input type="text" id="order" placeholder="число"></div>
+            <div class="row"><label>isolation</label><select id="isolation">
+                <option value="default">—</option>
+                <option value="isolate">isolate</option>
+            </select></div>
+            <div class="row"><label>float</label><select id="float">
+                <option value="default">—</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+            </select></div>
+            <div class="row"><label>clear</label><select id="clear">
+                <option value="default">—</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="both">both</option>
+            </select></div>
+            <div class="row"><label>overflow</label><select id="overflow">
+                <option value="default">—</option>
+                <option value="hidden">hidden</option>
+                <option value="scroll">scroll</option>
+                <option value="auto">auto</option>
+                <option value="clip">clip</option>
+            </select></div>
+            <div class="row"><label>overflow-x</label><select id="overflow-x">
+                <option value="default">—</option>
+                <option value="hidden">hidden</option>
+                <option value="scroll">scroll</option>
+                <option value="auto">auto</option>
+                <option value="clip">clip</option>
+            </select></div>
+            <div class="row"><label>overflow-y</label><select id="overflow-y">
+                <option value="default">—</option>
+                <option value="hidden">hidden</option>
+                <option value="scroll">scroll</option>
+                <option value="auto">auto</option>
+                <option value="clip">clip</option>
+            </select></div>
+            <div class="row"><label>overflow-clip-margin</label><input type="number" id="overflow-clip-margin" data-unit="px"></div>
+            <div class="row"><label>overscroll-behavior</label><select id="overscroll-behavior">
+                <option value="default">—</option>
+                <option value="contain">contain</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>overscroll-behavior-x</label><select id="overscroll-behavior-x">
+                <option value="default">—</option>
+                <option value="contain">contain</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>overscroll-behavior-y</label><select id="overscroll-behavior-y">
+                <option value="default">—</option>
+                <option value="contain">contain</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>visibility</label><select id="visibility">
+                <option value="default">—</option>
+                <option value="hidden">hidden</option>
+                <option value="collapse">collapse</option>
+            </select></div>
+            <div class="row"><label>display</label><select id="display">
+                <option value="default">—</option>
+                <option value="inline">inline</option>
+                <option value="inline-block">inline-block</option>
+                <option value="flex">flex</option>
+                <option value="inline-flex">inline-flex</option>
+                <option value="grid">grid</option>
+                <option value="inline-grid">inline-grid</option>
+                <option value="table">table</option>
+                <option value="table-row">table-row</option>
+                <option value="table-cell">table-cell</option>
+                <option value="none">none</option>
+                <option value="contents">contents</option>
+            </select></div>
+            <div class="row"><label>direction</label><select id="direction">
+                <option value="default">—</option>
+                <option value="rtl">rtl</option>
+            </select></div>
+            <div class="row"><label>writing-mode</label><select id="writing-mode">
+                <option value="default">—</option>
+                <option value="vertical-rl">vertical-rl</option>
+                <option value="vertical-lr">vertical-lr</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Flex</summary>
+            <div class="pblock">
+            <div class="row"><label>flex</label><input type="text" id="flex" placeholder="значение"></div>
+            <div class="row"><label>flex-direction</label><select id="flex-direction">
+                <option value="default">—</option>
+                <option value="row-reverse">row-reverse</option>
+                <option value="column">column</option>
+                <option value="column-reverse">column-reverse</option>
+            </select></div>
+            <div class="row"><label>flex-wrap</label><select id="flex-wrap">
+                <option value="default">—</option>
+                <option value="wrap">wrap</option>
+                <option value="wrap-reverse">wrap-reverse</option>
+            </select></div>
+            <div class="row"><label>flex-flow</label><input type="text" id="flex-flow" placeholder="значение"></div>
+            <div class="row"><label>justify-content</label><select id="justify-content">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+            </select></div>
+            <div class="row"><label>align-items</label><select id="align-items">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+            </select></div>
+            <div class="row"><label>align-self</label><select id="align-self">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+                <option value="auto">auto</option>
+            </select></div>
+            <div class="row"><label>align-content</label><select id="align-content">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+            </select></div>
+            <div class="row"><label>place-items</label><input type="text" id="place-items" placeholder="значение"></div>
+            <div class="row"><label>place-content</label><input type="text" id="place-content" placeholder="значение"></div>
+            <div class="row"><label>place-self</label><input type="text" id="place-self" placeholder="значение"></div>
+            <div class="row"><label>gap</label><input type="number" id="gap" data-unit="px"></div>
+            <div class="row"><label>row-gap</label><input type="number" id="row-gap" data-unit="px"></div>
+            <div class="row"><label>column-gap</label><input type="number" id="column-gap" data-unit="px"></div>
+            <div class="row"><label>flex-grow</label><input type="text" id="flex-grow" placeholder="число"></div>
+            <div class="row"><label>flex-shrink</label><input type="text" id="flex-shrink" placeholder="число"></div>
+            <div class="row"><label>flex-basis</label><input type="text" id="flex-basis" placeholder="значение"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Grid</summary>
+            <div class="pblock">
+            <div class="row"><label>grid</label><input type="text" id="grid" placeholder="значение"></div>
+            <div class="row"><label>grid-template</label><input type="text" id="grid-template" placeholder="значение"></div>
+            <div class="row"><label>grid-template-columns</label><input type="text" id="grid-template-columns" placeholder="напр. 1fr 2fr"></div>
+            <div class="row"><label>grid-template-rows</label><input type="text" id="grid-template-rows" placeholder="напр. auto 1fr"></div>
+            <div class="row"><label>grid-template-areas</label><input type="text" id="grid-template-areas" placeholder="значение"></div>
+            <div class="row"><label>grid-auto-rows</label><input type="text" id="grid-auto-rows" placeholder="значение"></div>
+            <div class="row"><label>grid-auto-columns</label><input type="text" id="grid-auto-columns" placeholder="значение"></div>
+            <div class="row"><label>grid-auto-flow</label><input type="text" id="grid-auto-flow" placeholder="значение"></div>
+            <div class="row"><label>grid-area</label><input type="text" id="grid-area" placeholder="значение"></div>
+            <div class="row"><label>grid-row</label><input type="text" id="grid-row" placeholder="значение"></div>
+            <div class="row"><label>grid-column</label><input type="text" id="grid-column" placeholder="значение"></div>
+            <div class="row"><label>grid-row-start</label><input type="text" id="grid-row-start" placeholder="значение"></div>
+            <div class="row"><label>grid-row-end</label><input type="text" id="grid-row-end" placeholder="значение"></div>
+            <div class="row"><label>grid-column-start</label><input type="text" id="grid-column-start" placeholder="значение"></div>
+            <div class="row"><label>grid-column-end</label><input type="text" id="grid-column-end" placeholder="значение"></div>
+            <div class="row"><label>justify-items</label><select id="justify-items">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+            </select></div>
+            <div class="row"><label>justify-self</label><select id="justify-self">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+                <option value="space-evenly">space-evenly</option>
+                <option value="stretch">stretch</option>
+                <option value="baseline">baseline</option>
+                <option value="auto">auto</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Размеры</summary>
+            <div class="pblock">
+            <div class="row"><label>width</label><input type="number" id="width" data-unit="px"></div>
+            <div class="row"><label>height</label><input type="number" id="height" data-unit="px"></div>
+            <div class="row"><label>min-width</label><input type="number" id="min-width" data-unit="px"></div>
+            <div class="row"><label>min-height</label><input type="number" id="min-height" data-unit="px"></div>
+            <div class="row"><label>max-width</label><input type="number" id="max-width" data-unit="px"></div>
+            <div class="row"><label>max-height</label><input type="number" id="max-height" data-unit="px"></div>
+            <div class="row"><label>block-size</label><input type="number" id="block-size" data-unit="px"></div>
+            <div class="row"><label>inline-size</label><input type="number" id="inline-size" data-unit="px"></div>
+            <div class="row"><label>min-block-size</label><input type="number" id="min-block-size" data-unit="px"></div>
+            <div class="row"><label>min-inline-size</label><input type="number" id="min-inline-size" data-unit="px"></div>
+            <div class="row"><label>max-block-size</label><input type="number" id="max-block-size" data-unit="px"></div>
+            <div class="row"><label>max-inline-size</label><input type="number" id="max-inline-size" data-unit="px"></div>
+            <div class="row"><label>aspect-ratio</label><input type="text" id="aspect-ratio" placeholder="напр. 16 / 9"></div>
+            <div class="row"><label>box-sizing</label><select id="box-sizing">
+                <option value="default">—</option>
+                <option value="border-box">border-box</option>
+            </select></div>
+            <div class="row"><label>object-fit</label><select id="object-fit">
+                <option value="default">—</option>
+                <option value="contain">contain</option>
+                <option value="cover">cover</option>
+                <option value="none">none</option>
+                <option value="scale-down">scale-down</option>
+            </select></div>
+            <div class="row"><label>object-position</label><input type="text" id="object-position" placeholder="значение"></div>
+            <div class="row"><label>object-view-box</label><input type="text" id="object-view-box" placeholder="значение"></div>
+            <div class="row"><label>scale</label><input type="text" id="scale" placeholder="напр. 1.5"></div>
+            <div class="row"><label>zoom</label><input type="text" id="zoom" placeholder="напр. 1.2"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Внешние отступы (margin)</summary>
+            <div class="pblock">
+            <div class="row"><label>margin</label><input type="number" id="margin" data-unit="px"></div>
+            <div class="row"><label>margin-top</label><input type="number" id="margin-top" data-unit="px"></div>
+            <div class="row"><label>margin-right</label><input type="number" id="margin-right" data-unit="px"></div>
+            <div class="row"><label>margin-bottom</label><input type="number" id="margin-bottom" data-unit="px"></div>
+            <div class="row"><label>margin-left</label><input type="number" id="margin-left" data-unit="px"></div>
+            <div class="row"><label>margin-block</label><input type="number" id="margin-block" data-unit="px"></div>
+            <div class="row"><label>margin-block-start</label><input type="number" id="margin-block-start" data-unit="px"></div>
+            <div class="row"><label>margin-block-end</label><input type="number" id="margin-block-end" data-unit="px"></div>
+            <div class="row"><label>margin-inline</label><input type="number" id="margin-inline" data-unit="px"></div>
+            <div class="row"><label>margin-inline-start</label><input type="number" id="margin-inline-start" data-unit="px"></div>
+            <div class="row"><label>margin-inline-end</label><input type="number" id="margin-inline-end" data-unit="px"></div>
+            <div class="row"><label>margin-trim</label><select id="margin-trim">
+                <option value="default">—</option>
+                <option value="block">block</option>
+                <option value="inline">inline</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Внутренние отступы (padding)</summary>
+            <div class="pblock">
+            <div class="row"><label>padding</label><input type="number" id="padding" data-unit="px"></div>
+            <div class="row"><label>padding-top</label><input type="number" id="padding-top" data-unit="px"></div>
+            <div class="row"><label>padding-right</label><input type="number" id="padding-right" data-unit="px"></div>
+            <div class="row"><label>padding-bottom</label><input type="number" id="padding-bottom" data-unit="px"></div>
+            <div class="row"><label>padding-left</label><input type="number" id="padding-left" data-unit="px"></div>
+            <div class="row"><label>padding-block</label><input type="number" id="padding-block" data-unit="px"></div>
+            <div class="row"><label>padding-block-start</label><input type="number" id="padding-block-start" data-unit="px"></div>
+            <div class="row"><label>padding-block-end</label><input type="number" id="padding-block-end" data-unit="px"></div>
+            <div class="row"><label>padding-inline</label><input type="number" id="padding-inline" data-unit="px"></div>
+            <div class="row"><label>padding-inline-start</label><input type="number" id="padding-inline-start" data-unit="px"></div>
+            <div class="row"><label>padding-inline-end</label><input type="number" id="padding-inline-end" data-unit="px"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Цвета и фон</summary>
+            <div class="pblock">
+            <div class="row"><label>color</label><input type="color" id="color" data-default="#000000"></div>
+            <div class="row"><label>background-color</label><input type="color" id="background-color" data-default="#ffffff"></div>
+            <div class="row"><label>background</label><input type="text" id="background" placeholder="значение"></div>
+            <div class="row"><label>background-image</label><input type="text" id="background-image" placeholder="url(...) или linear-gradient(...)"></div>
+            <div class="row"><label>background-position</label><input type="text" id="background-position" placeholder="значение"></div>
+            <div class="row"><label>background-position-x</label><input type="text" id="background-position-x" placeholder="значение"></div>
+            <div class="row"><label>background-position-y</label><input type="text" id="background-position-y" placeholder="значение"></div>
+            <div class="row"><label>background-size</label><input type="text" id="background-size" placeholder="значение"></div>
+            <div class="row"><label>background-repeat</label><select id="background-repeat">
+                <option value="default">—</option>
+                <option value="repeat-x">repeat-x</option>
+                <option value="repeat-y">repeat-y</option>
+                <option value="no-repeat">no-repeat</option>
+                <option value="space">space</option>
+                <option value="round">round</option>
+            </select></div>
+            <div class="row"><label>background-clip</label><select id="background-clip">
+                <option value="default">—</option>
+                <option value="padding-box">padding-box</option>
+                <option value="content-box">content-box</option>
+                <option value="text">text</option>
+            </select></div>
+            <div class="row"><label>background-origin</label><select id="background-origin">
+                <option value="default">—</option>
+                <option value="padding-box">padding-box</option>
+                <option value="content-box">content-box</option>
+            </select></div>
+            <div class="row"><label>background-attachment</label><select id="background-attachment">
+                <option value="default">—</option>
+                <option value="fixed">fixed</option>
+                <option value="local">local</option>
+            </select></div>
+            <div class="row"><label>background-blend-mode</label><select id="background-blend-mode">
+                <option value="default">—</option>
+                <option value="multiply">multiply</option>
+                <option value="screen">screen</option>
+                <option value="overlay">overlay</option>
+                <option value="darken">darken</option>
+                <option value="lighten">lighten</option>
+                <option value="color-dodge">color-dodge</option>
+                <option value="color-burn">color-burn</option>
+                <option value="hard-light">hard-light</option>
+                <option value="soft-light">soft-light</option>
+                <option value="difference">difference</option>
+                <option value="exclusion">exclusion</option>
+                <option value="hue">hue</option>
+                <option value="saturation">saturation</option>
+                <option value="color">color</option>
+                <option value="luminosity">luminosity</option>
+            </select></div>
+            <div class="row"><label>opacity-range</label><input type="range" id="opacity-range" min="0" max="100" value="100"><span id="opacity-value">100%</span></div>
+            <div class="row"><label>accent-color</label><input type="color" id="accent-color" data-default="#000000"></div>
+            <div class="row"><label>caret-color</label><input type="color" id="caret-color" data-default="#000000"></div>
+            <div class="row"><label>scrollbar-color</label><input type="text" id="scrollbar-color" placeholder="цвет дорожки цвет ползунка"></div>
+            <div class="row"><label>color-scheme</label><select id="color-scheme">
+                <option value="default">—</option>
+                <option value="light">light</option>
+                <option value="dark">dark</option>
+                <option value="light dark">light dark</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Рамки (border)</summary>
+            <div class="pblock">
+            <div class="row"><label>border</label><input type="text" id="border" placeholder="значение"></div>
+            <div class="row"><label>border-width</label><input type="number" id="border-width" data-unit="px"></div>
+            <div class="row"><label>border-style</label><select id="border-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-color</label><input type="color" id="border-color" data-default="#000000"></div>
+            <div class="row"><label>border-top</label><input type="text" id="border-top" placeholder="значение"></div>
+            <div class="row"><label>border-right</label><input type="text" id="border-right" placeholder="значение"></div>
+            <div class="row"><label>border-bottom</label><input type="text" id="border-bottom" placeholder="значение"></div>
+            <div class="row"><label>border-left</label><input type="text" id="border-left" placeholder="значение"></div>
+            <div class="row"><label>border-top-width</label><input type="number" id="border-top-width" data-unit="px"></div>
+            <div class="row"><label>border-right-width</label><input type="number" id="border-right-width" data-unit="px"></div>
+            <div class="row"><label>border-bottom-width</label><input type="number" id="border-bottom-width" data-unit="px"></div>
+            <div class="row"><label>border-left-width</label><input type="number" id="border-left-width" data-unit="px"></div>
+            <div class="row"><label>border-top-style</label><select id="border-top-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-right-style</label><select id="border-right-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-bottom-style</label><select id="border-bottom-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-left-style</label><select id="border-left-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-top-color</label><input type="color" id="border-top-color" data-default="#000000"></div>
+            <div class="row"><label>border-right-color</label><input type="color" id="border-right-color" data-default="#000000"></div>
+            <div class="row"><label>border-bottom-color</label><input type="color" id="border-bottom-color" data-default="#000000"></div>
+            <div class="row"><label>border-left-color</label><input type="color" id="border-left-color" data-default="#000000"></div>
+            <div class="row"><label>border-block</label><input type="text" id="border-block" placeholder="значение"></div>
+            <div class="row"><label>border-block-width</label><input type="number" id="border-block-width" data-unit="px"></div>
+            <div class="row"><label>border-block-style</label><select id="border-block-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-block-color</label><input type="color" id="border-block-color" data-default="#000000"></div>
+            <div class="row"><label>border-block-start</label><input type="text" id="border-block-start" placeholder="значение"></div>
+            <div class="row"><label>border-block-start-width</label><input type="number" id="border-block-start-width" data-unit="px"></div>
+            <div class="row"><label>border-block-start-style</label><select id="border-block-start-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-block-start-color</label><input type="color" id="border-block-start-color" data-default="#000000"></div>
+            <div class="row"><label>border-block-end</label><input type="text" id="border-block-end" placeholder="значение"></div>
+            <div class="row"><label>border-block-end-width</label><input type="number" id="border-block-end-width" data-unit="px"></div>
+            <div class="row"><label>border-block-end-style</label><select id="border-block-end-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-block-end-color</label><input type="color" id="border-block-end-color" data-default="#000000"></div>
+            <div class="row"><label>border-inline</label><input type="text" id="border-inline" placeholder="значение"></div>
+            <div class="row"><label>border-inline-width</label><input type="number" id="border-inline-width" data-unit="px"></div>
+            <div class="row"><label>border-inline-style</label><select id="border-inline-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-inline-color</label><input type="color" id="border-inline-color" data-default="#000000"></div>
+            <div class="row"><label>border-inline-start</label><input type="text" id="border-inline-start" placeholder="значение"></div>
+            <div class="row"><label>border-inline-start-width</label><input type="number" id="border-inline-start-width" data-unit="px"></div>
+            <div class="row"><label>border-inline-start-style</label><select id="border-inline-start-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-inline-start-color</label><input type="color" id="border-inline-start-color" data-default="#000000"></div>
+            <div class="row"><label>border-inline-end</label><input type="text" id="border-inline-end" placeholder="значение"></div>
+            <div class="row"><label>border-inline-end-width</label><input type="number" id="border-inline-end-width" data-unit="px"></div>
+            <div class="row"><label>border-inline-end-style</label><select id="border-inline-end-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>border-inline-end-color</label><input type="color" id="border-inline-end-color" data-default="#000000"></div>
+            <div class="row"><label>border-radius</label><input type="number" id="border-radius" data-unit="px"></div>
+            <div class="row"><label>border-top-left-radius</label><input type="number" id="border-top-left-radius" data-unit="px"></div>
+            <div class="row"><label>border-top-right-radius</label><input type="number" id="border-top-right-radius" data-unit="px"></div>
+            <div class="row"><label>border-bottom-left-radius</label><input type="number" id="border-bottom-left-radius" data-unit="px"></div>
+            <div class="row"><label>border-bottom-right-radius</label><input type="number" id="border-bottom-right-radius" data-unit="px"></div>
+            <div class="row"><label>border-start-start-radius</label><input type="number" id="border-start-start-radius" data-unit="px"></div>
+            <div class="row"><label>border-start-end-radius</label><input type="number" id="border-start-end-radius" data-unit="px"></div>
+            <div class="row"><label>border-end-start-radius</label><input type="number" id="border-end-start-radius" data-unit="px"></div>
+            <div class="row"><label>border-end-end-radius</label><input type="number" id="border-end-end-radius" data-unit="px"></div>
+            <div class="row"><label>border-image</label><input type="text" id="border-image" placeholder="значение"></div>
+            <div class="row"><label>border-image-source</label><input type="text" id="border-image-source" placeholder="значение"></div>
+            <div class="row"><label>border-image-slice</label><input type="text" id="border-image-slice" placeholder="значение"></div>
+            <div class="row"><label>border-image-width</label><input type="text" id="border-image-width" placeholder="значение"></div>
+            <div class="row"><label>border-image-outset</label><input type="text" id="border-image-outset" placeholder="значение"></div>
+            <div class="row"><label>border-image-repeat</label><select id="border-image-repeat">
+                <option value="default">—</option>
+                <option value="repeat">repeat</option>
+                <option value="round">round</option>
+                <option value="space">space</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Контуры (outline)</summary>
+            <div class="pblock">
+            <div class="row"><label>outline</label><input type="text" id="outline" placeholder="значение"></div>
+            <div class="row"><label>outline-width</label><input type="number" id="outline-width" data-unit="px"></div>
+            <div class="row"><label>outline-style</label><select id="outline-style">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>outline-color</label><input type="color" id="outline-color" data-default="#000000"></div>
+            <div class="row"><label>outline-offset</label><input type="number" id="outline-offset" data-unit="px"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Тень</summary>
+            <div class="pblock">
+            <div class="row"><label>shadow-toggle</label><input type="checkbox" id="shadow-toggle"></div>
+            <div class="row"><label>shadow-blur</label><input type="number" id="shadow-blur" data-unit="px"></div>
+            <div class="row"><label>shadow-color</label><input type="color" id="shadow-color" data-default="#000000"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Шрифт</summary>
+            <div class="pblock">
+            <div class="row"><label>font</label><input type="text" id="font" placeholder="значение"></div>
+            <div class="row"><label>font-family</label><input type="text" id="font-family" placeholder="напр. Arial"></div>
+            <div class="row"><label>font-size</label><input type="number" id="font-size" data-unit="px"></div>
+            <div class="row"><label>font-weight</label><select id="font-weight">
+                <option value="default">—</option>
+                <option value="bold">bold</option>
+                <option value="bolder">bolder</option>
+                <option value="lighter">lighter</option>
+                <option value="100">100</option>
+                <option value="200">200</option>
+                <option value="300">300</option>
+                <option value="400">400</option>
+                <option value="500">500</option>
+                <option value="600">600</option>
+                <option value="700">700</option>
+                <option value="800">800</option>
+                <option value="900">900</option>
+            </select></div>
+            <div class="row"><label>font-style</label><select id="font-style">
+                <option value="default">—</option>
+                <option value="italic">italic</option>
+                <option value="oblique">oblique</option>
+            </select></div>
+            <div class="row"><label>font-variant</label><input type="text" id="font-variant" placeholder="значение"></div>
+            <div class="row"><label>font-variant-caps</label><select id="font-variant-caps">
+                <option value="default">—</option>
+                <option value="small-caps">small-caps</option>
+                <option value="all-small-caps">all-small-caps</option>
+                <option value="petite-caps">petite-caps</option>
+                <option value="all-petite-caps">all-petite-caps</option>
+                <option value="unicase">unicase</option>
+                <option value="title-caps">title-caps</option>
+            </select></div>
+            <div class="row"><label>font-variant-numeric</label><input type="text" id="font-variant-numeric" placeholder="значение"></div>
+            <div class="row"><label>font-variant-ligatures</label><select id="font-variant-ligatures">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="common-ligatures">common-ligatures</option>
+                <option value="no-common-ligatures">no-common-ligatures</option>
+            </select></div>
+            <div class="row"><label>font-variant-east-asian</label><input type="text" id="font-variant-east-asian" placeholder="значение"></div>
+            <div class="row"><label>font-variant-position</label><select id="font-variant-position">
+                <option value="default">—</option>
+                <option value="sub">sub</option>
+                <option value="super">super</option>
+            </select></div>
+            <div class="row"><label>font-variant-alternates</label><input type="text" id="font-variant-alternates" placeholder="значение"></div>
+            <div class="row"><label>font-stretch</label><select id="font-stretch">
+                <option value="default">—</option>
+                <option value="semi-condensed">semi-condensed</option>
+                <option value="condensed">condensed</option>
+                <option value="extra-condensed">extra-condensed</option>
+                <option value="ultra-condensed">ultra-condensed</option>
+                <option value="semi-expanded">semi-expanded</option>
+                <option value="expanded">expanded</option>
+                <option value="extra-expanded">extra-expanded</option>
+                <option value="ultra-expanded">ultra-expanded</option>
+            </select></div>
+            <div class="row"><label>font-size-adjust</label><input type="text" id="font-size-adjust" placeholder="значение"></div>
+            <div class="row"><label>font-kerning</label><select id="font-kerning">
+                <option value="default">—</option>
+                <option value="normal">normal</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>font-feature-settings</label><input type="text" id="font-feature-settings" placeholder="значение"></div>
+            <div class="row"><label>font-variation-settings</label><input type="text" id="font-variation-settings" placeholder="значение"></div>
+            <div class="row"><label>font-synthesis</label><select id="font-synthesis">
+                <option value="default">—</option>
+                <option value="weight">weight</option>
+                <option value="style">style</option>
+            </select></div>
+            <div class="row"><label>font-optical-sizing</label><select id="font-optical-sizing">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>font-language-override</label><input type="text" id="font-language-override" placeholder="значение"></div>
+            <div class="row"><label>font-palette</label><input type="text" id="font-palette" placeholder="значение"></div>
+            <div class="row"><label>line-height</label><input type="text" id="line-height" placeholder="напр. 1.5"></div>
+            <div class="row"><label>line-height-step</label><input type="number" id="line-height-step" data-unit="px"></div>
+            <div class="row"><label>vertical-align</label><input type="text" id="vertical-align" placeholder="напр. middle"></div>
+            <div class="row"><label>ruby-align</label><select id="ruby-align">
+                <option value="default">—</option>
+                <option value="center">center</option>
+                <option value="space-between">space-between</option>
+                <option value="space-around">space-around</option>
+            </select></div>
+            <div class="row"><label>ruby-position</label><select id="ruby-position">
+                <option value="default">—</option>
+                <option value="over">over</option>
+                <option value="under">under</option>
+            </select></div>
+            <div class="row"><label>ruby-merge</label><select id="ruby-merge">
+                <option value="default">—</option>
+                <option value="collapse">collapse</option>
+                <option value="auto">auto</option>
+            </select></div>
+            <div class="row"><label>hanging-punctuation</label><select id="hanging-punctuation">
+                <option value="default">—</option>
+                <option value="first">first</option>
+                <option value="last">last</option>
+                <option value="allow-end">allow-end</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Текст</summary>
+            <div class="pblock">
+            <div class="row"><label>text-align</label><select id="text-align">
+                <option value="default">—</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="center">center</option>
+                <option value="justify">justify</option>
+                <option value="start">start</option>
+                <option value="end">end</option>
+            </select></div>
+            <div class="row"><label>text-align-last</label><select id="text-align-last">
+                <option value="default">—</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="center">center</option>
+                <option value="justify">justify</option>
+                <option value="start">start</option>
+                <option value="end">end</option>
+            </select></div>
+            <div class="row"><label>text-justify</label><select id="text-justify">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="inter-word">inter-word</option>
+                <option value="inter-character">inter-character</option>
+                <option value="distribute">distribute</option>
+            </select></div>
+            <div class="row"><label>text-indent</label><input type="number" id="text-indent" data-unit="px"></div>
+            <div class="row"><label>text-transform</label><select id="text-transform">
+                <option value="default">—</option>
+                <option value="uppercase">uppercase</option>
+                <option value="lowercase">lowercase</option>
+                <option value="capitalize">capitalize</option>
+            </select></div>
+            <div class="row"><label>text-decoration</label><input type="text" id="text-decoration" placeholder="значение"></div>
+            <div class="row"><label>text-decoration-line</label><select id="text-decoration-line">
+                <option value="default">—</option>
+                <option value="underline">underline</option>
+                <option value="overline">overline</option>
+                <option value="line-through">line-through</option>
+                <option value="underline overline">underline overline</option>
+            </select></div>
+            <div class="row"><label>text-decoration-style</label><select id="text-decoration-style">
+                <option value="default">—</option>
+                <option value="double">double</option>
+                <option value="dotted">dotted</option>
+                <option value="dashed">dashed</option>
+                <option value="wavy">wavy</option>
+            </select></div>
+            <div class="row"><label>text-decoration-color</label><input type="color" id="text-decoration-color" data-default="#000000"></div>
+            <div class="row"><label>text-decoration-thickness</label><input type="text" id="text-decoration-thickness" placeholder="значение"></div>
+            <div class="row"><label>text-decoration-skip-ink</label><select id="text-decoration-skip-ink">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>text-underline-offset</label><input type="number" id="text-underline-offset" data-unit="px"></div>
+            <div class="row"><label>text-underline-position</label><select id="text-underline-position">
+                <option value="default">—</option>
+                <option value="under">under</option>
+                <option value="over">over</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+            </select></div>
+            <div class="row"><label>text-emphasis</label><input type="text" id="text-emphasis" placeholder="значение"></div>
+            <div class="row"><label>text-emphasis-style</label><input type="text" id="text-emphasis-style" placeholder="значение"></div>
+            <div class="row"><label>text-emphasis-color</label><input type="color" id="text-emphasis-color" data-default="#000000"></div>
+            <div class="row"><label>text-emphasis-position</label><input type="text" id="text-emphasis-position" placeholder="значение"></div>
+            <div class="row"><label>text-shadow</label><input type="text" id="text-shadow" placeholder="напр. 1px 1px 2px black"></div>
+            <div class="row"><label>text-overflow</label><select id="text-overflow">
+                <option value="default">—</option>
+                <option value="ellipsis">ellipsis</option>
+            </select></div>
+            <div class="row"><label>text-orientation</label><select id="text-orientation">
+                <option value="default">—</option>
+                <option value="upright">upright</option>
+                <option value="sideways">sideways</option>
+            </select></div>
+            <div class="row"><label>text-rendering</label><select id="text-rendering">
+                <option value="default">—</option>
+                <option value="optimizeSpeed">optimizeSpeed</option>
+                <option value="optimizeLegibility">optimizeLegibility</option>
+                <option value="geometricPrecision">geometricPrecision</option>
+            </select></div>
+            <div class="row"><label>text-size-adjust</label><select id="text-size-adjust">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>text-combine-upright</label><select id="text-combine-upright">
+                <option value="default">—</option>
+                <option value="all">all</option>
+            </select></div>
+            <div class="row"><label>text-spacing-trim</label><select id="text-spacing-trim">
+                <option value="default">—</option>
+                <option value="space-all">space-all</option>
+                <option value="space-first">space-first</option>
+                <option value="trim-start">trim-start</option>
+            </select></div>
+            <div class="row"><label>text-wrap</label><select id="text-wrap">
+                <option value="default">—</option>
+                <option value="nowrap">nowrap</option>
+                <option value="balance">balance</option>
+                <option value="stable">stable</option>
+                <option value="pretty">pretty</option>
+            </select></div>
+            <div class="row"><label>text-wrap-style</label><select id="text-wrap-style">
+                <option value="default">—</option>
+                <option value="balance">balance</option>
+                <option value="stable">stable</option>
+                <option value="pretty">pretty</option>
+            </select></div>
+            <div class="row"><label>text-wrap-mode</label><select id="text-wrap-mode">
+                <option value="default">—</option>
+                <option value="nowrap">nowrap</option>
+            </select></div>
+            <div class="row"><label>text-autospace</label><select id="text-autospace">
+                <option value="default">—</option>
+                <option value="no-autospace">no-autospace</option>
+            </select></div>
+            <div class="row"><label>letter-spacing</label><input type="number" id="letter-spacing" data-unit="px"></div>
+            <div class="row"><label>word-spacing</label><input type="number" id="word-spacing" data-unit="px"></div>
+            <div class="row"><label>white-space</label><select id="white-space">
+                <option value="default">—</option>
+                <option value="nowrap">nowrap</option>
+                <option value="pre">pre</option>
+                <option value="pre-line">pre-line</option>
+                <option value="pre-wrap">pre-wrap</option>
+                <option value="break-spaces">break-spaces</option>
+            </select></div>
+            <div class="row"><label>white-space-collapse</label><select id="white-space-collapse">
+                <option value="default">—</option>
+                <option value="preserve">preserve</option>
+                <option value="preserve-breaks">preserve-breaks</option>
+                <option value="preserve-spaces">preserve-spaces</option>
+                <option value="break-spaces">break-spaces</option>
+            </select></div>
+            <div class="row"><label>word-break</label><select id="word-break">
+                <option value="default">—</option>
+                <option value="break-all">break-all</option>
+                <option value="keep-all">keep-all</option>
+                <option value="break-word">break-word</option>
+            </select></div>
+            <div class="row"><label>overflow-wrap</label><select id="overflow-wrap">
+                <option value="default">—</option>
+                <option value="anywhere">anywhere</option>
+                <option value="break-word">break-word</option>
+            </select></div>
+            <div class="row"><label>word-wrap</label><select id="word-wrap">
+                <option value="default">—</option>
+                <option value="break-word">break-word</option>
+            </select></div>
+            <div class="row"><label>hyphens</label><select id="hyphens">
+                <option value="default">—</option>
+                <option value="manual">manual</option>
+                <option value="auto">auto</option>
+            </select></div>
+            <div class="row"><label>hyphenate-character</label><input type="text" id="hyphenate-character" placeholder="значение"></div>
+            <div class="row"><label>hyphenate-limit-chars</label><input type="text" id="hyphenate-limit-chars" placeholder="значение"></div>
+            <div class="row"><label>tab-size</label><input type="text" id="tab-size" placeholder="число"></div>
+            <div class="row"><label>unicode-bidi</label><select id="unicode-bidi">
+                <option value="default">—</option>
+                <option value="embed">embed</option>
+                <option value="isolate">isolate</option>
+                <option value="bidi-override">bidi-override</option>
+                <option value="isolate-override">isolate-override</option>
+                <option value="plaintext">plaintext</option>
+            </select></div>
+            <div class="row"><label>line-clamp</label><input type="text" id="line-clamp" placeholder="число"></div>
+            <div class="row"><label>-webkit-line-clamp</label><input type="text" id="-webkit-line-clamp" placeholder="число"></div>
+            <div class="row"><label>-webkit-text-stroke</label><input type="text" id="-webkit-text-stroke" placeholder="значение"></div>
+            <div class="row"><label>-webkit-text-stroke-width</label><input type="number" id="-webkit-text-stroke-width" data-unit="px"></div>
+            <div class="row"><label>-webkit-text-stroke-color</label><input type="color" id="-webkit-text-stroke-color" data-default="#000000"></div>
+            <div class="row"><label>-webkit-text-fill-color</label><input type="color" id="-webkit-text-fill-color" data-default="#000000"></div>
+            <div class="row"><label>-webkit-font-smoothing</label><select id="-webkit-font-smoothing">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="antialiased">antialiased</option>
+                <option value="subpixel-antialiased">subpixel-antialiased</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Списки и таблицы</summary>
+            <div class="pblock">
+            <div class="row"><label>list-style</label><input type="text" id="list-style" placeholder="значение"></div>
+            <div class="row"><label>list-style-type</label><input type="text" id="list-style-type" placeholder="значение"></div>
+            <div class="row"><label>list-style-position</label><select id="list-style-position">
+                <option value="default">—</option>
+                <option value="outside">outside</option>
+            </select></div>
+            <div class="row"><label>list-style-image</label><input type="text" id="list-style-image" placeholder="url(...)"></div>
+            <div class="row"><label>table-layout</label><select id="table-layout">
+                <option value="default">—</option>
+                <option value="fixed">fixed</option>
+            </select></div>
+            <div class="row"><label>border-collapse</label><select id="border-collapse">
+                <option value="default">—</option>
+                <option value="collapse">collapse</option>
+            </select></div>
+            <div class="row"><label>border-spacing</label><input type="text" id="border-spacing" placeholder="значение"></div>
+            <div class="row"><label>caption-side</label><select id="caption-side">
+                <option value="default">—</option>
+                <option value="bottom">bottom</option>
+                <option value="block-start">block-start</option>
+                <option value="block-end">block-end</option>
+            </select></div>
+            <div class="row"><label>empty-cells</label><select id="empty-cells">
+                <option value="default">—</option>
+                <option value="hide">hide</option>
+            </select></div>
+            <div class="row"><label>counter-increment</label><input type="text" id="counter-increment" placeholder="значение"></div>
+            <div class="row"><label>counter-reset</label><input type="text" id="counter-reset" placeholder="значение"></div>
+            <div class="row"><label>counter-set</label><input type="text" id="counter-set" placeholder="значение"></div>
+            <div class="row"><label>content</label><input type="text" id="content" placeholder="напр. 'текст'"></div>
+            <div class="row"><label>quotes</label><input type="text" id="quotes" placeholder="значение"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Трансформации (3D)</summary>
+            <div class="pblock">
+            <div class="row"><label>transform</label><input type="text" id="transform" placeholder="напр. rotate(10deg) scale(1.2)"></div>
+            <div class="row"><label>transform-origin</label><input type="text" id="transform-origin" placeholder="напр. center"></div>
+            <div class="row"><label>transform-style</label><select id="transform-style">
+                <option value="default">—</option>
+                <option value="preserve-3d">preserve-3d</option>
+            </select></div>
+            <div class="row"><label>transform-box</label><select id="transform-box">
+                <option value="default">—</option>
+                <option value="border-box">border-box</option>
+                <option value="fill-box">fill-box</option>
+                <option value="stroke-box">stroke-box</option>
+                <option value="view-box">view-box</option>
+            </select></div>
+            <div class="row"><label>perspective</label><input type="number" id="perspective" data-unit="px"></div>
+            <div class="row"><label>perspective-origin</label><input type="text" id="perspective-origin" placeholder="значение"></div>
+            <div class="row"><label>backface-visibility</label><select id="backface-visibility">
+                <option value="default">—</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>rotate</label><input type="text" id="rotate" placeholder="напр. 45deg"></div>
+            <div class="row"><label>translate</label><input type="text" id="translate" placeholder="напр. 10px 20px"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Фильтры и маски</summary>
+            <div class="pblock">
+            <div class="row"><label>filter</label><input type="text" id="filter" placeholder="напр. blur(4px) brightness(1.2)"></div>
+            <div class="row"><label>backdrop-filter</label><input type="text" id="backdrop-filter" placeholder="значение"></div>
+            <div class="row"><label>-webkit-backdrop-filter</label><input type="text" id="-webkit-backdrop-filter" placeholder="значение"></div>
+            <div class="row"><label>mix-blend-mode</label><select id="mix-blend-mode">
+                <option value="default">—</option>
+                <option value="multiply">multiply</option>
+                <option value="screen">screen</option>
+                <option value="overlay">overlay</option>
+                <option value="darken">darken</option>
+                <option value="lighten">lighten</option>
+                <option value="color-dodge">color-dodge</option>
+                <option value="color-burn">color-burn</option>
+                <option value="hard-light">hard-light</option>
+                <option value="soft-light">soft-light</option>
+                <option value="difference">difference</option>
+                <option value="exclusion">exclusion</option>
+                <option value="hue">hue</option>
+                <option value="saturation">saturation</option>
+                <option value="color">color</option>
+                <option value="luminosity">luminosity</option>
+            </select></div>
+            <div class="row"><label>mask</label><input type="text" id="mask" placeholder="значение"></div>
+            <div class="row"><label>mask-image</label><input type="text" id="mask-image" placeholder="url(...) или linear-gradient(...)"></div>
+            <div class="row"><label>mask-size</label><input type="text" id="mask-size" placeholder="значение"></div>
+            <div class="row"><label>mask-position</label><input type="text" id="mask-position" placeholder="значение"></div>
+            <div class="row"><label>mask-repeat</label><select id="mask-repeat">
+                <option value="default">—</option>
+                <option value="repeat-x">repeat-x</option>
+                <option value="repeat-y">repeat-y</option>
+                <option value="no-repeat">no-repeat</option>
+                <option value="space">space</option>
+                <option value="round">round</option>
+            </select></div>
+            <div class="row"><label>mask-clip</label><select id="mask-clip">
+                <option value="default">—</option>
+                <option value="padding-box">padding-box</option>
+                <option value="content-box">content-box</option>
+                <option value="text">text</option>
+            </select></div>
+            <div class="row"><label>mask-mode</label><select id="mask-mode">
+                <option value="default">—</option>
+                <option value="alpha">alpha</option>
+                <option value="luminance">luminance</option>
+            </select></div>
+            <div class="row"><label>mask-composite</label><select id="mask-composite">
+                <option value="default">—</option>
+                <option value="subtract">subtract</option>
+                <option value="intersect">intersect</option>
+                <option value="exclude">exclude</option>
+            </select></div>
+            <div class="row"><label>mask-border</label><input type="text" id="mask-border" placeholder="значение"></div>
+            <div class="row"><label>mask-border-mode</label><input type="text" id="mask-border-mode" placeholder="значение"></div>
+            <div class="row"><label>mask-border-outset</label><input type="text" id="mask-border-outset" placeholder="значение"></div>
+            <div class="row"><label>mask-border-repeat</label><input type="text" id="mask-border-repeat" placeholder="значение"></div>
+            <div class="row"><label>mask-border-slice</label><input type="text" id="mask-border-slice" placeholder="значение"></div>
+            <div class="row"><label>mask-border-source</label><input type="text" id="mask-border-source" placeholder="значение"></div>
+            <div class="row"><label>mask-border-width</label><input type="text" id="mask-border-width" placeholder="значение"></div>
+            <div class="row"><label>clip</label><input type="text" id="clip" placeholder="значение"></div>
+            <div class="row"><label>clip-path</label><input type="text" id="clip-path" placeholder="напр. circle(50%)"></div>
+            <div class="row"><label>shape-outside</label><input type="text" id="shape-outside" placeholder="значение"></div>
+            <div class="row"><label>shape-margin</label><input type="number" id="shape-margin" data-unit="px"></div>
+            <div class="row"><label>shape-image-threshold</label><input type="text" id="shape-image-threshold" placeholder="число"></div>
+            <div class="row"><label>image-rendering</label><select id="image-rendering">
+                <option value="default">—</option>
+                <option value="smooth">smooth</option>
+                <option value="crisp-edges">crisp-edges</option>
+                <option value="pixelated">pixelated</option>
+            </select></div>
+            <div class="row"><label>image-orientation</label><select id="image-orientation">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Переходы (transition)</summary>
+            <div class="pblock">
+            <div class="row"><label>transition</label><input type="text" id="transition" placeholder="значение"></div>
+            <div class="row"><label>transition-property</label><input type="text" id="transition-property" placeholder="напр. all или background-color"></div>
+            <div class="row"><label>transition-duration</label><input type="text" id="transition-duration" placeholder="напр. 0.3s"></div>
+            <div class="row"><label>transition-timing-function</label><input type="text" id="transition-timing-function" placeholder="напр. ease"></div>
+            <div class="row"><label>transition-delay</label><input type="text" id="transition-delay" placeholder="напр. 0s"></div>
+            <div class="row"><label>transition-behavior</label><select id="transition-behavior">
+                <option value="default">—</option>
+                <option value="allow-discrete">allow-discrete</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Анимации (animation)</summary>
+            <div class="pblock">
+            <div class="row"><label>animation</label><input type="text" id="animation" placeholder="значение"></div>
+            <div class="row"><label>animation-name</label><input type="text" id="animation-name" placeholder="значение"></div>
+            <div class="row"><label>animation-duration</label><input type="text" id="animation-duration" placeholder="напр. 1s"></div>
+            <div class="row"><label>animation-timing-function</label><input type="text" id="animation-timing-function" placeholder="напр. ease-in-out"></div>
+            <div class="row"><label>animation-delay</label><input type="text" id="animation-delay" placeholder="напр. 0s"></div>
+            <div class="row"><label>animation-iteration-count</label><input type="text" id="animation-iteration-count" placeholder="напр. 3 или infinite"></div>
+            <div class="row"><label>animation-direction</label><select id="animation-direction">
+                <option value="default">—</option>
+                <option value="reverse">reverse</option>
+                <option value="alternate">alternate</option>
+                <option value="alternate-reverse">alternate-reverse</option>
+            </select></div>
+            <div class="row"><label>animation-fill-mode</label><select id="animation-fill-mode">
+                <option value="default">—</option>
+                <option value="forwards">forwards</option>
+                <option value="backwards">backwards</option>
+                <option value="both">both</option>
+            </select></div>
+            <div class="row"><label>animation-play-state</label><select id="animation-play-state">
+                <option value="default">—</option>
+                <option value="paused">paused</option>
+            </select></div>
+            <div class="row"><label>animation-composition</label><select id="animation-composition">
+                <option value="default">—</option>
+                <option value="add">add</option>
+                <option value="accumulate">accumulate</option>
+            </select></div>
+            <div class="row"><label>animation-timeline</label><input type="text" id="animation-timeline" placeholder="значение"></div>
+            <div class="row"><label>animation-range</label><input type="text" id="animation-range" placeholder="значение"></div>
+            <div class="row"><label>animation-range-start</label><input type="text" id="animation-range-start" placeholder="значение"></div>
+            <div class="row"><label>animation-range-end</label><input type="text" id="animation-range-end" placeholder="значение"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Прокрутка и привязки</summary>
+            <div class="pblock">
+            <div class="row"><label>scroll-behavior</label><select id="scroll-behavior">
+                <option value="default">—</option>
+                <option value="smooth">smooth</option>
+            </select></div>
+            <div class="row"><label>scroll-snap-type</label><input type="text" id="scroll-snap-type" placeholder="значение"></div>
+            <div class="row"><label>scroll-snap-align</label><select id="scroll-snap-align">
+                <option value="default">—</option>
+                <option value="start">start</option>
+                <option value="end">end</option>
+                <option value="center">center</option>
+            </select></div>
+            <div class="row"><label>scroll-snap-stop</label><select id="scroll-snap-stop">
+                <option value="default">—</option>
+                <option value="always">always</option>
+            </select></div>
+            <div class="row"><label>scroll-margin</label><input type="number" id="scroll-margin" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-top</label><input type="number" id="scroll-margin-top" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-right</label><input type="number" id="scroll-margin-right" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-bottom</label><input type="number" id="scroll-margin-bottom" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-left</label><input type="number" id="scroll-margin-left" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-block</label><input type="number" id="scroll-margin-block" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-block-start</label><input type="number" id="scroll-margin-block-start" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-block-end</label><input type="number" id="scroll-margin-block-end" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-inline</label><input type="number" id="scroll-margin-inline" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-inline-start</label><input type="number" id="scroll-margin-inline-start" data-unit="px"></div>
+            <div class="row"><label>scroll-margin-inline-end</label><input type="number" id="scroll-margin-inline-end" data-unit="px"></div>
+            <div class="row"><label>scroll-padding</label><input type="number" id="scroll-padding" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-top</label><input type="number" id="scroll-padding-top" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-right</label><input type="number" id="scroll-padding-right" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-bottom</label><input type="number" id="scroll-padding-bottom" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-left</label><input type="number" id="scroll-padding-left" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-block</label><input type="number" id="scroll-padding-block" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-block-start</label><input type="number" id="scroll-padding-block-start" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-block-end</label><input type="number" id="scroll-padding-block-end" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-inline</label><input type="number" id="scroll-padding-inline" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-inline-start</label><input type="number" id="scroll-padding-inline-start" data-unit="px"></div>
+            <div class="row"><label>scroll-padding-inline-end</label><input type="number" id="scroll-padding-inline-end" data-unit="px"></div>
+            <div class="row"><label>scrollbar-gutter</label><select id="scrollbar-gutter">
+                <option value="default">—</option>
+                <option value="stable">stable</option>
+                <option value="both-edges">both-edges</option>
+            </select></div>
+            <div class="row"><label>overflow-anchor</label><select id="overflow-anchor">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>scroll-timeline</label><input type="text" id="scroll-timeline" placeholder="значение"></div>
+            <div class="row"><label>scroll-timeline-name</label><input type="text" id="scroll-timeline-name" placeholder="значение"></div>
+            <div class="row"><label>scroll-timeline-axis</label><select id="scroll-timeline-axis">
+                <option value="default">—</option>
+                <option value="inline">inline</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+            </select></div>
+            <div class="row"><label>view-timeline</label><input type="text" id="view-timeline" placeholder="значение"></div>
+            <div class="row"><label>view-timeline-name</label><input type="text" id="view-timeline-name" placeholder="значение"></div>
+            <div class="row"><label>view-timeline-axis</label><select id="view-timeline-axis">
+                <option value="default">—</option>
+                <option value="inline">inline</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+            </select></div>
+            <div class="row"><label>timeline-scope</label><input type="text" id="timeline-scope" placeholder="значение"></div>
+            <div class="row"><label>offset</label><input type="text" id="offset" placeholder="значение"></div>
+            <div class="row"><label>offset-path</label><input type="text" id="offset-path" placeholder="напр. path('M0,0 L100,100')"></div>
+            <div class="row"><label>offset-distance</label><input type="text" id="offset-distance" placeholder="значение"></div>
+            <div class="row"><label>offset-rotate</label><input type="text" id="offset-rotate" placeholder="значение"></div>
+            <div class="row"><label>offset-anchor</label><input type="text" id="offset-anchor" placeholder="значение"></div>
+            <div class="row"><label>offset-position</label><input type="text" id="offset-position" placeholder="значение"></div>
+            </div>
+        </details>
+    <details>
+            <summary>Интерактив и курсор</summary>
+            <div class="pblock">
+            <div class="row"><label>cursor</label><select id="cursor">
+                <option value="default">—</option>
+                <option value="default">default</option>
+                <option value="pointer">pointer</option>
+                <option value="wait">wait</option>
+                <option value="text">text</option>
+                <option value="move">move</option>
+                <option value="help">help</option>
+                <option value="not-allowed">not-allowed</option>
+                <option value="none">none</option>
+                <option value="crosshair">crosshair</option>
+                <option value="grab">grab</option>
+                <option value="grabbing">grabbing</option>
+                <option value="zoom-in">zoom-in</option>
+                <option value="zoom-out">zoom-out</option>
+                <option value="progress">progress</option>
+            </select></div>
+            <div class="row"><label>pointer-events</label><select id="pointer-events">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="visiblePainted">visiblePainted</option>
+                <option value="visibleFill">visibleFill</option>
+                <option value="visibleStroke">visibleStroke</option>
+                <option value="visible">visible</option>
+                <option value="painted">painted</option>
+                <option value="fill">fill</option>
+                <option value="stroke">stroke</option>
+                <option value="all">all</option>
+            </select></div>
+            <div class="row"><label>user-select</label><select id="user-select">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="text">text</option>
+                <option value="all">all</option>
+                <option value="contain">contain</option>
+            </select></div>
+            <div class="row"><label>touch-action</label><select id="touch-action">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="pan-x">pan-x</option>
+                <option value="pan-y">pan-y</option>
+                <option value="manipulation">manipulation</option>
+                <option value="pinch-zoom">pinch-zoom</option>
+            </select></div>
+            <div class="row"><label>-webkit-tap-highlight-color</label><input type="color" id="-webkit-tap-highlight-color" data-default="#000000"></div>
+            <div class="row"><label>-webkit-touch-callout</label><select id="-webkit-touch-callout">
+                <option value="default">—</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>-webkit-user-drag</label><select id="-webkit-user-drag">
+                <option value="default">—</option>
+                <option value="element">element</option>
+                <option value="none">none</option>
+            </select></div>
+            <div class="row"><label>-webkit-user-select</label><select id="-webkit-user-select">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="text">text</option>
+                <option value="all">all</option>
+            </select></div>
+            <div class="row"><label>-webkit-overflow-scrolling</label><select id="-webkit-overflow-scrolling">
+                <option value="default">—</option>
+                <option value="touch">touch</option>
+            </select></div>
+            <div class="row"><label>-webkit-box-reflect</label><input type="text" id="-webkit-box-reflect" placeholder="значение"></div>
+            <div class="row"><label>resize</label><select id="resize">
+                <option value="default">—</option>
+                <option value="both">both</option>
+                <option value="horizontal">horizontal</option>
+                <option value="vertical">vertical</option>
+            </select></div>
+            <div class="row"><label>appearance</label><select id="appearance">
+                <option value="default">—</option>
+                <option value="auto">auto</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Разное</summary>
+            <div class="pblock">
+            <div class="row"><label>all</label><select id="all">
+                <option value="default">—</option>
+                <option value="inherit">inherit</option>
+                <option value="unset">unset</option>
+                <option value="revert">revert</option>
+                <option value="revert-layer">revert-layer</option>
+            </select></div>
+            <div class="row"><label>contain</label><select id="contain">
+                <option value="default">—</option>
+                <option value="strict">strict</option>
+                <option value="content">content</option>
+                <option value="size">size</option>
+                <option value="layout">layout</option>
+                <option value="paint">paint</option>
+                <option value="style">style</option>
+            </select></div>
+            <div class="row"><label>contain-intrinsic-size</label><input type="text" id="contain-intrinsic-size" placeholder="значение"></div>
+            <div class="row"><label>contain-intrinsic-width</label><input type="number" id="contain-intrinsic-width" data-unit="px"></div>
+            <div class="row"><label>contain-intrinsic-height</label><input type="number" id="contain-intrinsic-height" data-unit="px"></div>
+            <div class="row"><label>contain-intrinsic-block-size</label><input type="number" id="contain-intrinsic-block-size" data-unit="px"></div>
+            <div class="row"><label>contain-intrinsic-inline-size</label><input type="number" id="contain-intrinsic-inline-size" data-unit="px"></div>
+            <div class="row"><label>container</label><input type="text" id="container" placeholder="значение"></div>
+            <div class="row"><label>container-type</label><select id="container-type">
+                <option value="default">—</option>
+                <option value="size">size</option>
+                <option value="inline-size">inline-size</option>
+            </select></div>
+            <div class="row"><label>container-name</label><input type="text" id="container-name" placeholder="значение"></div>
+            <div class="row"><label>content-visibility</label><select id="content-visibility">
+                <option value="default">—</option>
+                <option value="auto">auto</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>position-anchor</label><input type="text" id="position-anchor" placeholder="значение"></div>
+            <div class="row"><label>position-area</label><input type="text" id="position-area" placeholder="значение"></div>
+            <div class="row"><label>position-try</label><input type="text" id="position-try" placeholder="значение"></div>
+            <div class="row"><label>position-visibility</label><select id="position-visibility">
+                <option value="default">—</option>
+                <option value="anchors-visible">anchors-visible</option>
+                <option value="no-overflow">no-overflow</option>
+            </select></div>
+            <div class="row"><label>reading-flow</label><select id="reading-flow">
+                <option value="default">—</option>
+                <option value="flex-visual">flex-visual</option>
+                <option value="flex-flow">flex-flow</option>
+                <option value="grid-rows">grid-rows</option>
+                <option value="grid-columns">grid-columns</option>
+                <option value="grid-order">grid-order</option>
+            </select></div>
+            <div class="row"><label>view-transition-name</label><input type="text" id="view-transition-name" placeholder="значение"></div>
+            <div class="row"><label>view-transition-class</label><input type="text" id="view-transition-class" placeholder="значение"></div>
+            <div class="row"><label>forced-color-adjust</label><select id="forced-color-adjust">
+                <option value="default">—</option>
+                <option value="none">none</option>
+                <option value="preserve-parent-color">preserve-parent-color</option>
+            </select></div>
+            <div class="row"><label>print-color-adjust</label><select id="print-color-adjust">
+                <option value="default">—</option>
+                <option value="exact">exact</option>
+            </select></div>
+            <div class="row"><label>page</label><input type="text" id="page" placeholder="значение"></div>
+            <div class="row"><label>break-after</label><select id="break-after">
+                <option value="default">—</option>
+                <option value="avoid">avoid</option>
+                <option value="avoid-page">avoid-page</option>
+                <option value="page">page</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="recto">recto</option>
+                <option value="verso">verso</option>
+                <option value="avoid-column">avoid-column</option>
+                <option value="column">column</option>
+            </select></div>
+            <div class="row"><label>break-before</label><select id="break-before">
+                <option value="default">—</option>
+                <option value="avoid">avoid</option>
+                <option value="avoid-page">avoid-page</option>
+                <option value="page">page</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="recto">recto</option>
+                <option value="verso">verso</option>
+                <option value="avoid-column">avoid-column</option>
+                <option value="column">column</option>
+            </select></div>
+            <div class="row"><label>break-inside</label><select id="break-inside">
+                <option value="default">—</option>
+                <option value="avoid">avoid</option>
+                <option value="avoid-page">avoid-page</option>
+                <option value="avoid-column">avoid-column</option>
+            </select></div>
+            <div class="row"><label>page-break-after</label><select id="page-break-after">
+                <option value="default">—</option>
+                <option value="always">always</option>
+                <option value="avoid">avoid</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+            </select></div>
+            <div class="row"><label>page-break-before</label><select id="page-break-before">
+                <option value="default">—</option>
+                <option value="always">always</option>
+                <option value="avoid">avoid</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+            </select></div>
+            <div class="row"><label>page-break-inside</label><select id="page-break-inside">
+                <option value="default">—</option>
+                <option value="avoid">avoid</option>
+            </select></div>
+            <div class="row"><label>widows</label><input type="text" id="widows" placeholder="число"></div>
+            <div class="row"><label>orphans</label><input type="text" id="orphans" placeholder="число"></div>
+            <div class="row"><label>columns</label><input type="text" id="columns" placeholder="значение"></div>
+            <div class="row"><label>column-count</label><input type="text" id="column-count" placeholder="число"></div>
+            <div class="row"><label>column-width</label><input type="number" id="column-width" data-unit="px"></div>
+            <div class="row"><label>column-rule</label><input type="text" id="column-rule" placeholder="значение"></div>
+            <div class="row"><label>column-rule-style</label><select id="column-rule-style">
+                <option value="default">—</option>
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="inset">inset</option>
+                <option value="outset">outset</option>
+                <option value="hidden">hidden</option>
+            </select></div>
+            <div class="row"><label>column-rule-width</label><input type="number" id="column-rule-width" data-unit="px"></div>
+            <div class="row"><label>column-rule-color</label><input type="color" id="column-rule-color" data-default="#000000"></div>
+            <div class="row"><label>column-fill</label><select id="column-fill">
+                <option value="default">—</option>
+                <option value="balance">balance</option>
+            </select></div>
+            <div class="row"><label>column-span</label><select id="column-span">
+                <option value="default">—</option>
+                <option value="all">all</option>
+            </select></div>
+            <div class="row"><label>box-decoration-break</label><select id="box-decoration-break">
+                <option value="default">—</option>
+                <option value="clone">clone</option>
+            </select></div>
+            <div class="row"><label>initial-letter</label><input type="text" id="initial-letter" placeholder="число"></div>
+            <div class="row"><label>string-set</label><input type="text" id="string-set" placeholder="значение"></div>
+            <div class="row"><label>footnote-policy</label><select id="footnote-policy">
+                <option value="default">—</option>
+                <option value="line">line</option>
+            </select></div>
+            <div class="row"><label>flow-into</label><input type="text" id="flow-into" placeholder="значение"></div>
+            <div class="row"><label>flow-from</label><input type="text" id="flow-from" placeholder="значение"></div>
+            <div class="row"><label>region-fragment</label><select id="region-fragment">
+                <option value="default">—</option>
+                <option value="break">break</option>
+            </select></div>
+            <div class="row"><label>marks</label><input type="text" id="marks" placeholder="значение"></div>
+            <div class="row"><label>bleed</label><input type="text" id="bleed" placeholder="значение"></div>
+            <div class="row"><label>nav-up</label><select id="nav-up">
+                <option value="default">—</option>
+                <option value="current">current</option>
+                <option value="root">root</option>
+            </select></div>
+            <div class="row"><label>nav-right</label><select id="nav-right">
+                <option value="default">—</option>
+                <option value="current">current</option>
+                <option value="root">root</option>
+            </select></div>
+            <div class="row"><label>nav-down</label><select id="nav-down">
+                <option value="default">—</option>
+                <option value="current">current</option>
+                <option value="root">root</option>
+            </select></div>
+            <div class="row"><label>nav-left</label><select id="nav-left">
+                <option value="default">—</option>
+                <option value="current">current</option>
+                <option value="root">root</option>
+            </select></div>
+            <div class="row"><label>icon</label><input type="text" id="icon" placeholder="url(...)"></div>
+            <div class="row"><label>caret-shape</label><select id="caret-shape">
+                <option value="default">—</option>
+                <option value="bar">bar</option>
+                <option value="block">block</option>
+                <option value="underscore">underscore</option>
+            </select></div>
+            </div>
+        </details>
+    <details>
+            <summary>Речь (озвучивание)</summary>
+            <div class="pblock">
+            <div class="row"><label>speak</label><select id="speak">
+                <option value="default">—</option>
+                <option value="never">never</option>
+                <option value="always">always</option>
+            </select></div>
+            <div class="row"><label>speak-as</label><input type="text" id="speak-as" placeholder="значение"></div>
+            <div class="row"><label>voice-balance</label><input type="text" id="voice-balance" placeholder="значение"></div>
+            <div class="row"><label>voice-duration</label><input type="text" id="voice-duration" placeholder="значение"></div>
+            <div class="row"><label>voice-family</label><input type="text" id="voice-family" placeholder="значение"></div>
+            <div class="row"><label>voice-pitch</label><input type="text" id="voice-pitch" placeholder="значение"></div>
+            <div class="row"><label>voice-range</label><input type="text" id="voice-range" placeholder="значение"></div>
+            <div class="row"><label>voice-rate</label><input type="text" id="voice-rate" placeholder="значение"></div>
+            <div class="row"><label>voice-stress</label><input type="text" id="voice-stress" placeholder="значение"></div>
+            <div class="row"><label>voice-volume</label><input type="text" id="voice-volume" placeholder="значение"></div>
+            <div class="row"><label>pause</label><input type="text" id="pause" placeholder="значение"></div>
+            <div class="row"><label>pause-before</label><input type="text" id="pause-before" placeholder="значение"></div>
+            <div class="row"><label>pause-after</label><input type="text" id="pause-after" placeholder="значение"></div>
+            <div class="row"><label>rest</label><input type="text" id="rest" placeholder="значение"></div>
+            <div class="row"><label>rest-before</label><input type="text" id="rest-before" placeholder="значение"></div>
+            <div class="row"><label>rest-after</label><input type="text" id="rest-after" placeholder="значение"></div>
+            <div class="row"><label>cue</label><input type="text" id="cue" placeholder="значение"></div>
+            <div class="row"><label>cue-before</label><input type="text" id="cue-before" placeholder="значение"></div>
+            <div class="row"><label>cue-after</label><input type="text" id="cue-after" placeholder="значение"></div>
+            </div>
+        </details>
+    <details>
+            <summary>SVG и графика</summary>
+            <div class="pblock">
+            <div class="row"><label>dominant-baseline</label><input type="text" id="dominant-baseline" placeholder="значение"></div>
+            <div class="row"><label>alignment-baseline</label><input type="text" id="alignment-baseline" placeholder="значение"></div>
+            <div class="row"><label>baseline-shift</label><input type="text" id="baseline-shift" placeholder="значение"></div>
+            <div class="row"><label>text-anchor</label><select id="text-anchor">
+                <option value="default">—</option>
+                <option value="middle">middle</option>
+                <option value="end">end</option>
+            </select></div>
+            <div class="row"><label>fill-rule</label><select id="fill-rule">
+                <option value="default">—</option>
+                <option value="evenodd">evenodd</option>
+            </select></div>
+            <div class="row"><label>clip-rule</label><select id="clip-rule">
+                <option value="default">—</option>
+                <option value="evenodd">evenodd</option>
+            </select></div>
+            <div class="row"><label>vector-effect</label><select id="vector-effect">
+                <option value="default">—</option>
+                <option value="non-scaling-stroke">non-scaling-stroke</option>
+            </select></div>
+            <div class="row"><label>stroke-width</label><input type="number" id="stroke-width" data-unit="px"></div>
+            <div class="row"><label>stroke-opacity</label><input type="text" id="stroke-opacity" placeholder="число"></div>
+            <div class="row"><label>fill-opacity</label><input type="text" id="fill-opacity" placeholder="число"></div>
+            <div class="row"><label>stroke-miterlimit</label><input type="text" id="stroke-miterlimit" placeholder="число"></div>
+            <div class="row"><label>stroke-linecap</label><select id="stroke-linecap">
+                <option value="default">—</option>
+                <option value="round">round</option>
+                <option value="square">square</option>
+            </select></div>
+            <div class="row"><label>stroke-linejoin</label><select id="stroke-linejoin">
+                <option value="default">—</option>
+                <option value="round">round</option>
+                <option value="bevel">bevel</option>
+            </select></div>
+            <div class="row"><label>stroke-dasharray</label><input type="text" id="stroke-dasharray" placeholder="значение"></div>
+            <div class="row"><label>stroke-dashoffset</label><input type="number" id="stroke-dashoffset" data-unit="px"></div>
+            <div class="row"><label>marker-start</label><input type="text" id="marker-start" placeholder="значение"></div>
+            <div class="row"><label>marker-mid</label><input type="text" id="marker-mid" placeholder="значение"></div>
+            <div class="row"><label>marker-end</label><input type="text" id="marker-end" placeholder="значение"></div>
+            <div class="row"><label>lighting-color</label><input type="color" id="lighting-color" data-default="#000000"></div>
+            <div class="row"><label>flood-color</label><input type="color" id="flood-color" data-default="#000000"></div>
+            <div class="row"><label>flood-opacity</label><input type="text" id="flood-opacity" placeholder="число"></div>
+            <div class="row"><label>solid-color</label><input type="color" id="solid-color" data-default="#000000"></div>
+            <div class="row"><label>solid-opacity</label><input type="text" id="solid-opacity" placeholder="число"></div>
+            <div class="row"><label>d</label><input type="text" id="d" placeholder="путь SVG"></div>
+            <div class="row"><label>cx</label><input type="number" id="cx" data-unit="px"></div>
+            <div class="row"><label>cy</label><input type="number" id="cy" data-unit="px"></div>
+            <div class="row"><label>r</label><input type="number" id="r" data-unit="px"></div>
+            <div class="row"><label>rx</label><input type="number" id="rx" data-unit="px"></div>
+            <div class="row"><label>ry</label><input type="number" id="ry" data-unit="px"></div>
+            <div class="row"><label>x</label><input type="number" id="x" data-unit="px"></div>
+            <div class="row"><label>y</label><input type="number" id="y" data-unit="px"></div>
+            </div>
+        </details>
+</div>
