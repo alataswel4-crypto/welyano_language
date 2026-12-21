@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STAR MATCH — версия 40</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#101010;color:#fff;font-family:Arial,sans-serif;overflow-x:hidden}
+.top{height:110px;padding:24px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.actions{display:flex;gap:12px}
+.modifiers{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 auto 12px;width:min(100%,710px)}
+.modifier{width:64px;height:58px;border-radius:13px;background:#273a55;border:1px solid #718eb6;font-size:27px;box-shadow:0 3px 0 #152338;position:relative}
+.modifier small{display:block;font-size:10px;font-weight:600;line-height:1.1;margin-top:1px;color:#d9e8ff}
+.modifier.active{background:#e2a52d;box-shadow:0 0 0 3px #ffe18a,0 3px 0 #9c6516}
+.cell.hint-cell{z-index:3;outline:3px solid #fff176;box-shadow:inset 0 0 0 3px #fff176,0 0 18px #ffdf4d;animation:hintCell .55s infinite alternate}
+@keyframes hintCell{to{filter:brightness(1.7);transform:scale(.94)}}
+@media(max-width:480px){.modifier{width:59px;height:54px}.modifiers{gap:6px;margin-bottom:8px}}
+button{border:0;color:#fff;cursor:pointer;font-weight:700;touch-action:manipulation}
+.shuffle{width:90px;height:72px;border-radius:14px;background:#ff8524;font-size:31px;box-shadow:0 4px 0 #c85b12}
+.exit{height:72px;padding:0 28px;border-radius:14px;background:#c93448;font-size:22px;box-shadow:0 4px 0 #922434}
+button:active{transform:scale(.95)}
+.game{min-height:calc(100dvh - 110px);display:flex;align-items:center;justify-content:center;padding:15px 4% 45px}
+.board-wrap{width:min(100%,710px);padding:5px;border-radius:22px;background:#303746;box-shadow:0 0 0 2px #252d3a,0 8px 30px #0008}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow:hidden;border-radius:17px;background:#161d2b;touch-action:none}
+.cell{min-width:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#202a3b;border:1px solid #182130;position:relative;cursor:pointer;user-select:none}
+.cell.selected,.cell.special.selected{background:#455777;box-shadow:inset 0 0 0 3px #a7dfff,0 0 14px #8bdcff;outline:2px solid #a7dfff;outline-offset:-2px;z-index:4}
+.tile{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(19px,5.8vw,42px);line-height:1;filter:drop-shadow(0 2px 2px #0005);will-change:transform,opacity}
+.cell.special{background:#111824;border:1px solid #39465b;border-radius:9px;margin:2px;width:calc(100% - 4px);height:calc(100% - 4px);align-self:center;justify-self:center;box-shadow:inset 0 0 0 1px #080d16,0 1px 3px #0008}
+.cell.special .tile{font-size:clamp(22px,6vw,43px);filter:drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #8bdcff55)}
+.tile.falling{animation:fall var(--duration,.32s) cubic-bezier(.2,.75,.3,1) both}
+@keyframes fall{from{transform:translateY(var(--fall, -100%))}70%{transform:translateY(5%)}to{transform:translateY(0)}}
+.tile.spawn{animation:spawn .32s cubic-bezier(.2,.75,.3,1) both}
+@keyframes spawn{from{transform:translateY(-120%) scale(.8);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.tile.matching{animation:match .34s ease-in forwards}
+@keyframes match{0%{transform:scale(1);opacity:1;filter:brightness(1)}45%{transform:scale(1.22);opacity:1;filter:brightness(2.5)}100%{transform:scale(.08);opacity:0}}
+.tile.hint{animation:hint .55s infinite alternate}
+@keyframes hint{to{filter:drop-shadow(0 0 12px #fff) brightness(1.6);transform:scale(1.12)}}
+.message{text-align:center;color:#aaa;font-size:13px;min-height:24px;margin-top:14px}
+
+#effects{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.particle{position:absolute;border-radius:50%;animation:particle .65s ease-out forwards}
+@keyframes particle{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+.flyer{position:fixed;z-index:20;font-size:35px;pointer-events:none;transition:transform .55s cubic-bezier(.2,.8,.25,1);filter:drop-shadow(0 0 9px #fff)}
+.overlay{display:none;position:fixed;inset:0;z-index:30;background:#000c;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}.modal{background:#202b40;border:1px solid #647da8;border-radius:20px;padding:28px;width:min(350px,100%);text-align:center}
+.modal p{color:#b9c7df;line-height:1.5}.modal button{width:100%;height:52px;margin-top:10px;border-radius:11px;background:#3479d5}.modal .restart{background:#c93448}
+@media(max-width:480px){.top{height:100px;padding:15px 4%}.shuffle{width:64px;height:64px}.exit{height:64px;padding:0 17px;font-size:18px}.game{min-height:calc(100dvh - 100px)}.board-wrap{border-radius:17px;padding:4px}#board{gap:2px}.tile{font-size:clamp(18px,6vw,30px)}}
+
+.rocket-trail{position:fixed;z-index:18;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#8eeaff,#fff,transparent);box-shadow:0 0 12px #fff,0 0 28px #58cfff;animation:trailFlash .25s ease-out forwards}
+@keyframes trailFlash{0%{opacity:0;filter:brightness(1)}25%{opacity:1;filter:brightness(2)}100%{opacity:0;filter:brightness(1)}}
+
+.special-forming{z-index:5;filter:brightness(2.4) drop-shadow(0 0 10px #fff)!important}
+.special-born{animation:specialBorn .55s cubic-bezier(.15,.8,.25,1) both}
+@keyframes specialBorn{0%{transform:scale(.1);filter:brightness(3) drop-shadow(0 0 18px #fff);opacity:.2}65%{transform:scale(1.35);filter:brightness(2) drop-shadow(0 0 16px #9eeaff);opacity:1}100%{transform:scale(1);filter:drop-shadow(0 0 8px #9eeaff);opacity:1}}
+.tile .glyph{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;transform-origin:50% 50%;will-change:transform}
+
+.merge-ring{position:fixed;z-index:28;pointer-events:none;border:3px solid #a8edff;border-radius:50%;box-shadow:0 0 12px #63dfff,0 0 28px #368bff;animation:mergeRing .48s ease-out forwards}
+@keyframes mergeRing{0%{width:12px;height:12px;opacity:0;transform:translate(-50%,-50%) scale(.25)}25%{opacity:1}100%{width:94px;height:94px;opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.merge-flash{animation:mergeFlash .42s ease-out}
+@keyframes mergeFlash{0%{filter:brightness(1)}35%{filter:brightness(2.8) drop-shadow(0 0 15px #8cecff);transform:scale(1.22)}100%{filter:brightness(1.2) drop-shadow(0 0 7px #8cecff);transform:scale(1)}}
+
+.shockwave{position:fixed;z-index:27;width:18px;height:18px;border:2px solid;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);animation:shockwave .62s cubic-bezier(.12,.7,.25,1) forwards}
+.bomb-shockwave{animation:bombShockwave .72s cubic-bezier(.12,.7,.25,1) forwards}
+@keyframes bombShockwave{0%{opacity:1;width:18px;height:18px;border-width:3px}70%{opacity:.48}100%{opacity:0;width:145px;height:145px;border-width:1px}}
+.arena-shake{animation:arenaShake .28s ease-out}
+.arena-shake-strong{animation:arenaShakeStrong .62s ease-out}
+@keyframes arenaShakeStrong{0%,100%{transform:translate(0,0)}8%{transform:translate(-7px,4px)}18%{transform:translate(8px,-5px)}30%{transform:translate(-8px,-4px)}42%{transform:translate(7px,5px)}55%{transform:translate(-5px,3px)}68%{transform:translate(5px,-3px)}82%{transform:translate(-2px,2px)}}
+@keyframes arenaShake{0%,100%{transform:translate(0,0)}15%{transform:translate(-3px,2px)}35%{transform:translate(3px,-2px)}55%{transform:translate(-2px,-1px)}75%{transform:translate(2px,1px)}}
+#board.combo-camera-zoom{transform:scale(1.045);transition:transform .32s cubic-bezier(.2,.8,.2,1);transform-origin:center}
+@keyframes tileShockwave{0%,100%{transform:translate(0,0) rotate(0)}18%{transform:translate(-2px,1px) rotate(-2deg)}38%{transform:translate(2px,-1px) rotate(2deg)}58%{transform:translate(-1px,-1px) rotate(-1deg)}78%{transform:translate(1px,1px) rotate(1deg)}}
+.tile-shockwave{animation:tileShockwave .48s ease-in-out both}
+.rainbow-beam{position:fixed;height:4px;transform-origin:0 50%;z-index:29;pointer-events:none;border-radius:99px;background:linear-gradient(90deg,#ff315d,#ffb52e,#f8ff55,#36f58c,#35dfff,#6875ff,#db55ff);box-shadow:0 0 7px #fff,0 0 14px #9b64ff;animation:beamPulse .22s ease-out forwards}
+@keyframes beamPulse{0%{opacity:0;filter:brightness(1);height:2px}35%{opacity:1;filter:brightness(2);height:5px}100%{opacity:0;height:2px}}
+.plane-liftoff{position:fixed;z-index:21;font-size:30px;pointer-events:none;filter:drop-shadow(0 0 10px #8deaff);animation:liftoff .42s ease-out forwards}
+@keyframes liftoff{0%{transform:translateY(0) scale(.8);opacity:1}100%{transform:translateY(-42px) scale(1.18);opacity:0}}
+@keyframes shockwave{0%{opacity:.9;width:14px;height:14px}70%{opacity:.42}100%{opacity:0;width:105px;height:105px}}
+
+.rainbow-screen-sweep{position:fixed;inset:0;z-index:26;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.92) 12%,rgba(255,75,120,.58) 24%,rgba(255,205,70,.58) 38%,rgba(105,255,150,.58) 52%,rgba(80,205,255,.62) 66%,rgba(145,105,255,.62) 80%,rgba(255,100,230,.58) 92%,rgba(255,255,255,0) 100%);background-size:100% 220%;background-position:0 -120%;mix-blend-mode:screen;transition:background-position .72s ease-out,opacity .72s ease-out}
+.rainbow-screen-sweep.active{opacity:1;background-position:0 100%}
+
+
+/* Main menu and animated space backdrop */
+body{background:radial-gradient(ellipse at 50% 45%,#1b3263 0%,#0a122b 52%,#030611 100%);min-height:100dvh}
+#space-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;background-image:radial-gradient(1px 1px at 12% 18%,#fff 98%,transparent),radial-gradient(1px 1px at 72% 12%,#9edbff 98%,transparent),radial-gradient(2px 2px at 88% 62%,#fff 98%,transparent),radial-gradient(1px 1px at 35% 78%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 36%,#9abaff 98%,transparent);background-size:190px 170px,230px 210px,270px 250px,160px 190px,220px 180px}
+.space-object{position:absolute;left:-12%;white-space:nowrap;opacity:.82;filter:drop-shadow(0 0 12px #72baff88);animation:spaceDrift linear infinite}
+@keyframes spaceDrift{from{transform:translateX(0) rotate(-8deg)}to{transform:translateX(125vw) rotate(12deg)}}
+#menu-screen,#levels-screen{position:relative;z-index:2;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;text-align:center}
+#menu-screen h1{font-size:clamp(44px,11vw,78px);letter-spacing:5px;margin:0 0 8px;color:#e5f5ff;text-shadow:0 0 12px #63caff,0 0 35px #397dff}
+.menu-subtitle{color:#9dbbe9;letter-spacing:3px;margin-bottom:28px;font-size:12px}
+.menu-panel{width:min(370px,100%);padding:22px;border:1px solid #6b9bdb88;border-radius:25px;background:linear-gradient(145deg,#172b4bf0,#10172ff2);box-shadow:0 0 35px #286dcb44,inset 0 0 25px #5aaaff12}
+.lamp-counter{font-size:22px;color:#ffe77a;margin:0 auto 14px;padding:11px 15px;border-radius:14px;background:#1a2948;border:1px solid #7d8fba}
+.menu-btn{width:100%;height:58px;margin:8px 0;border-radius:15px;font-size:19px;background:linear-gradient(110deg,#277ed0,#5a62d8);box-shadow:0 4px 0 #172f70,0 0 18px #3f8dff55}
+.menu-btn.secondary{background:linear-gradient(110deg,#344d78,#586c9e);box-shadow:0 4px 0 #1a2b4a}
+#levels-screen{display:none}
+.levels-title{font-size:32px;color:#e5f5ff;text-shadow:0 0 16px #59baff;margin:0 0 26px}
+.level-track{width:min(390px,88vw);height:174px;position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);align-items:center;justify-items:center}
+.level-track svg{position:absolute;inset:0;width:100%;height:100%;z-index:0;overflow:visible}
+.level-node{width:48px;height:48px;border-radius:50%;background:#263a5c;border:2px solid #6e8fbe;color:#c5d9f6;font-size:17px;box-shadow:0 0 12px #397dff55;position:relative;z-index:1}
+.level-node.unlocked{background:linear-gradient(145deg,#2c9de4,#4258c9);border-color:#b4eaff;color:white}
+.level-node.current{box-shadow:0 0 0 4px #ffe58a,0 0 24px #54bfff}
+.level-node:disabled{opacity:.56;cursor:default}
+.level-note{color:#a9bddc;font-size:13px;margin:18px 0 8px}
+#game-screen{position:relative;z-index:1;display:none}
+.top{position:relative;z-index:1}
+.game{position:relative;z-index:1}
+.hud-lamps{align-self:center;color:#ffe77a;font-weight:700;font-size:17px;white-space:nowrap;padding:9px 12px;border-radius:12px;background:#1a2948;border:1px solid #7d8fba}
+.modifier.locked{opacity:.58;filter:grayscale(.65)}
+.menu-back{background:#405b85!important;margin-top:8px}
+@media(max-width:480px){.menu-panel{padding:18px}.level-node{width:43px;height:43px}.level-track{height:158px}.hud-lamps{font-size:14px;padding:8px}}
+
+
+#prepare-screen{display:none;position:relative;z-index:2;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;text-align:center}
+.prepare-goal{font-size:19px;color:#eaf5ff;margin:3px 0 20px}.prepare-goal strong{color:#8eeaff;font-size:23px}
+.prepare-caption{color:#a9bddc;margin-bottom:12px}
+.prepare-boosters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.prepare-booster{min-width:0;padding:13px 4px;border-radius:14px;background:#263d60;border:1px solid #7da8df;display:flex;flex-direction:column;gap:9px;align-items:center;font-size:20px}
+.prepare-booster span{white-space:nowrap}.prepare-booster small{font-size:13px;color:#ffe58a}
+.prepare-booster.chosen{outline:3px solid #ffe58a;background:#315f91}
+.prepare-booster:disabled{opacity:.38;filter:grayscale(1)}
+#boost-status{min-height:22px;color:#ffe58a;font-size:13px;margin:14px 0 2px}
+.goal-hud small{font-size:12px;color:#d4eaff;font-weight:600}.goal-hud small{font-size:12px;color:#d4eaff;font-weight:600}.goal-hud{align-self:center;color:#8eeaff;font-weight:800;font-size:19px;padding:9px 12px;border-radius:12px;background:#102b45;border:1px solid #55c9ed;white-space:nowrap}
+.goal-flight{position:fixed;z-index:1000;pointer-events:none;font-size:26px;filter:drop-shadow(0 0 9px #7ceaff)}
+#win-overlay .modal{border-color:#8cecff;box-shadow:0 0 35px #4acfff66}
+#win-overlay .modal button.secondary{background:#405b85}
+.rainbow-victory{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;background:linear-gradient(135deg,#ff456d55,#ffda4c66,#53f59b55,#45d8ff66,#9b68ff66,#ff65d455);background-size:300% 300%;animation:victoryRainbow 2s ease-in-out infinite alternate}
+@keyframes victoryRainbow{from{background-position:0% 0%;opacity:.15}to{background-position:100% 100%;opacity:.9}}
+@media(max-width:480px){.goal-hud{font-size:15px;padding:8px}.prepare-boosters{gap:5px}.prepare-booster{font-size:17px;padding:12px 2px}}
+</style>
+</head>
+<body>
+<div id="space-bg" aria-hidden="true">
+ <span class="space-object" style="top:10%;font-size:52px;animation-duration:48s">🪐</span>
+ <span class="space-object" style="top:29%;font-size:34px;animation-duration:31s;animation-delay:-17s">🚀</span>
+ <span class="space-object" style="top:65%;font-size:31px;animation-duration:39s;animation-delay:-24s">✈️</span>
+ <span class="space-object" style="top:82%;font-size:25px;animation-duration:55s;animation-delay:-42s">🛸</span>
+ <span class="space-object" style="top:46%;font-size:44px;animation-duration:59s;animation-delay:-34s">🌍</span>
+ <span class="space-object" style="top:18%;font-size:30px;animation-duration:43s;animation-delay:-28s">🛰️</span>
+</div>
+<section id="menu-screen">
+ <h1>STAR MATCH</h1>
+
+ <div class="menu-panel">
+  <div class="lamp-counter">💡 <span id="menu-lamps">5</span></div>
+  <button class="menu-btn" id="play-btn">▶ Играть</button>
+  <button class="menu-btn secondary" id="levels-btn">✦ Выбор уровня</button>
+ </div>
+</section>
+<section id="levels-screen">
+ <h2 class="levels-title">ВЫБОР УРОВНЯ</h2>
+ <div class="menu-panel">
+  <div class="level-track" id="level-track"></div>
+  <div class="level-note">Пока доступен только первый уровень.</div>
+  <button class="menu-btn secondary menu-back" id="levels-back">← Назад</button>
+ </div>
+</section>
+<section id="prepare-screen">
+ <h2 class="levels-title" id="prepare-title">УРОВЕНЬ 1</h2>
+ <div class="menu-panel">
+  <div class="prepare-goal">Цель: собрать <strong>💧 — 25</strong></div>
+  <div class="prepare-caption">Выбери модификатор</div>
+  <div class="prepare-boosters">
+   <button class="prepare-booster" data-boost="planeRocket"><span>✈️ + 🚀</span><small>1 💡</small></button>
+   <button class="prepare-booster" data-boost="bombRocket"><span>💣 + 🚀</span><small>2 💡</small></button>
+   <button class="prepare-booster" data-boost="rainbowBomb"><span>🌈 + 💣</span><small>3 💡</small></button>
+  </div>
+  <div id="boost-status">Модификатор не выбран</div>
+  <button class="menu-btn" id="start-level">Начать уровень</button>
+  <button class="menu-btn secondary menu-back" id="prepare-back">← Назад</button>
+ </div>
+</section>
+<div id="game-screen">
+<header class="top">
+ <div class="actions"><button class="exit" id="exit">Выйти</button></div>
+ <div class="goal-hud">💧 : <span id="goal-left">25</span><small> · Ходы: <span id="moves-left">20</span></small></div><div class="hud-lamps">💡 <span id="game-lamps">5</span></div>
+</header>
+<main class="game"><div style="width:min(100%,710px)">
+ 
+ <div class="board-wrap"><div id="board"></div></div>
+ <div class="message" id="message">Собирай комбинации из трёх и более!</div>
+ 
+</div></main>
+<div id="effects"></div>
+<div class="overlay" id="overlay"><div class="modal">
+ <h2 id="modalTitle">Пауза</h2><p id="modalText">Что будем делать?</p>
+ <button id="continue">Продолжить</button><button class="restart" id="restart">Начать заново</button>
+</div></div>
+<div class="rainbow-victory" id="victory-rainbow"></div>
+<div class="overlay" id="win-overlay"><div class="modal"><h2 id="result-title">ПОБЕДА!</h2><p id="result-text">Цель выполнена!</p><button id="next-level">Следующий уровень</button><button class="secondary" id="result-menu">В меню</button></div></div>
+</div><!-- game-screen -->
+<script>
+"use strict";
+const SIZE=8, FRUITS=["🍎","🍏","💧","🍇","🍊","⭐"];
+let board=[],selected=null,busy=false,paused=false,nextId=1;
+let soundOn=true,lastTap={id:null,time:0},suppressClick=false;
+let activeModifier=null,hintTimer=null,hintCells=[],hintBusy=false;
+let pendingPlaneFlights=[],queuedClear=new Set(),queuedActivated=new Set();
+let lamps=Math.max(0,Number(localStorage.getItem("starMatchLamps")||5));
+let currentLevel=Math.max(1,Number(localStorage.getItem("starMatchLevel")||1));
+let goalRemaining=25,movesRemaining=20,levelEnding=false,selectedBoosters=[];
+const LEVELS={1:{goal:25,moves:20}};
+
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const key=(r,c)=>r+","+c;
+function makeGem(color=Math.floor(Math.random()*FRUITS.length)){return {id:nextId++,color,special:null,dir:null};}
+function icon(g){return g.special==="plane"?"✈️":g.special==="rocket"?"🚀":g.special==="bomb"?"💣":g.special==="rainbow"?"🌈":FRUITS[g.color];}
+function audio(freq=450,duration=.1,type="sine"){
+ if(!soundOn)return;
+ try{const ctx=audio.ctx||(audio.ctx=new(window.AudioContext||window.webkitAudioContext)());if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),v=ctx.createGain();o.type=type;o.frequency.value=freq;v.gain.setValueAtTime(.05,ctx.currentTime);v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);o.connect(v);v.connect(ctx.destination);o.start();o.stop(ctx.currentTime+duration)}catch(e){}
+}
+function makeBoard(){
+ let attempts=0;
+ do{
+  board=[];
+  for(let r=0;r<SIZE;r++){
+   board[r]=[];
+   for(let c=0;c<SIZE;c++){
+    let g=makeGem();
+    while((c>=2&&board[r][c-1].color===g.color&&board[r][c-2].color===g.color)||(r>=2&&board[r-1][c].color===g.color&&board[r-2][c].color===g.color))g=makeGem();
+    board[r][c]=g;
+   }
+  }
+  attempts++;
+ }while((detect().clear.size>0||detect().candidates.length>0)&&attempts<500);
+}
+function render(animate=true){
+ const oldRects=new Map();
+ [...$("board").children].forEach(cell=>{
+  const tile=cell.querySelector(".tile");
+  if(tile)oldRects.set(tile.dataset.gemId,tile.getBoundingClientRect());
+ });
+ $("board").innerHTML="";
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const g=board[r][c],cell=document.createElement("div");cell.className="cell";
+  if(selected&&selected.r===r&&selected.c===c)cell.classList.add("selected");
+  if(g?.special)cell.classList.add("special");
+  if(g){
+   const tile=document.createElement("div");tile.className="tile";tile.dataset.gemId=g.id;
+   const glyph=document.createElement("span");glyph.className="glyph";glyph.textContent=icon(g);
+   if(g.special==="rocket"){
+    const angle=g.dir==="vertical"?-45:(g.face==="left"?225:45);
+    glyph.style.transform=`rotate(${angle}deg)`;
+   }
+   tile.appendChild(glyph);cell.appendChild(tile);
+  }
+  cell.dataset.r=r;cell.dataset.c=c;
+  cell.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return}choose(r,c)});
+  cell.addEventListener("dblclick",e=>{e.preventDefault();activateSpecialAt(r,c)});
+  cell.addEventListener("pointerdown",e=>{cell._down={x:e.clientX,y:e.clientY,r,c,id:e.pointerId};try{cell.setPointerCapture(e.pointerId)}catch(_){}});
+  cell.addEventListener("pointerup",e=>{
+   const d=cell._down;if(!d)return;cell._down=null;
+   const dx=e.clientX-d.x,dy=e.clientY-d.y;
+   if(Math.hypot(dx,dy)>18){
+    let rr=d.r,cc=d.c;
+    if(Math.abs(dx)>Math.abs(dy))cc+=dx>0?1:-1;else rr+=dy>0?1:-1;
+    if(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE){
+     suppressClick=true;selected=null;if(activeModifier==="hand")handleModifierSwap({r,c},{r:rr,c:cc});else swap({r,c},{r:rr,c:cc});
+    }
+   }
+  });
+  $("board").appendChild(cell);
+ }
+ // FLIP via Web Animations API: reliable even when the board is rebuilt.
+ const boardRect=$("board").getBoundingClientRect();
+ const newCounts=Array(SIZE).fill(0);
+ [...$("board").children].forEach((cell,i)=>{
+  const tile=cell.querySelector(".tile");if(tile&&!oldRects.has(tile.dataset.gemId))newCounts[i%SIZE]++;
+ });
+ [...$("board").children].forEach((cell,i)=>{
+  const tile=cell.querySelector(".tile");if(!tile)return;
+  const r=Math.floor(i/SIZE),c=i%SIZE,old=oldRects.get(tile.dataset.gemId),now=tile.getBoundingClientRect();
+  if(animate&&old){
+   const dx=old.left-now.left,dy=old.top-now.top;
+   if(Math.abs(dx)+Math.abs(dy)>1){
+    tile.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"translate(0,0)"}],{duration:390,easing:"cubic-bezier(.2,.75,.3,1)"});
+   }
+  }else if(animate&&!old){
+   // New gems start above the viewport as a column stack, then fall into their actual cells.
+   const cellHeight=now.height||boardRect.height/SIZE;
+   const fallDistance=boardRect.top+newCounts[c]*cellHeight+8;
+   tile.animate([{transform:`translateY(-${fallDistance}px)`,opacity:0},{transform:"translateY(0)",opacity:1}],{duration:520+Math.min(newCounts[c],6)*45,easing:"cubic-bezier(.18,.72,.28,1)"});
+  }
+ });
+}
+function choose(r,c){
+ if(busy||paused)return;
+ if(activeModifier){resetHintTimer();handleModifierCell(r,c);return}
+ resetHintTimer();
+ const g=board[r][c],now=Date.now();
+ if(g?.special&&lastTap.id===g.id&&now-lastTap.time<430){lastTap={id:null,time:0};activateSpecialAt(r,c);return}
+ lastTap={id:g?.id??null,time:now};
+ const p={r,c};
+ if(!selected){selected=p;render(false);return}
+ if(selected.r===r&&selected.c===c){selected=null;render(false);return}
+ if(Math.abs(selected.r-r)+Math.abs(selected.c-c)===1){const from=selected;selected=null;swap(from,p)}
+ else{selected=p;render(false)}
+}
+function clearHint(){hintCells.forEach(p=>{$("board").children[p.r*SIZE+p.c]?.classList.remove("hint-cell");const t=$("board").children[p.r*SIZE+p.c]?.querySelector(".tile");t?.classList.remove("hint")});hintCells=[];}
+function resetHintTimer(){clearTimeout(hintTimer);clearHint();hintTimer=setTimeout(showHint,6000);}
+function setModifier(type){
+ if(busy||paused)return;resetHintTimer();
+ if(activeModifier===type){activeModifier=null;selected=null;render(false);document.querySelectorAll(".modifier").forEach(b=>b.classList.remove("active"));return;}
+ const cost=type==="hand"?1:2;
+ if(lamps<cost){$("message").textContent=`Не хватает лампочек! Нужно ${cost} 💡`;return;}
+ activeModifier=type;selected=null;render(false);
+ document.querySelectorAll(".modifier").forEach(b=>b.classList.toggle("active",b.dataset.mod===activeModifier));
+ $("message").textContent=({hand:"Ладонь: выбери блок и соседний блок для обмена (1 💡)",weight:"Гиря: выбери столбец для уничтожения (2 💡)",drill:"Бур: выбери строку для прохода (2 💡)"}[activeModifier]);clearHint();
+}
+async function handleModifierSwap(a,b){
+ if(!activeModifier||activeModifier!=="hand"||busy)return;
+ if(Math.abs(a.r-b.r)+Math.abs(a.c-b.c)!==1)return;
+ if(lamps<1){activeModifier=null;selected=null;document.querySelectorAll(".modifier").forEach(x=>x.classList.remove("active"));$("message").textContent="Не хватает лампочек!";return;}
+ lamps--;saveProgress();
+ busy=true;const protectedKeys=new Set([key(a.r,a.c),key(b.r,b.c)]);swapData(a,b);selected=null;render(true);await wait(370);
+ const m=detect();if(m.clear.size){await resolve({handSwap:true,protectedKeys});}
+ busy=false;activeModifier=null;document.querySelectorAll(".modifier").forEach(b=>b.classList.remove("active"));resetHintTimer();if(!hasMove())autoShuffleNoMoves();
+}
+async function handleModifierCell(r,c){
+ const mode=activeModifier;if(!mode)return;
+ if(mode==="hand"){
+  const p={r,c};if(!selected){selected=p;render(false);return;}
+  const a=selected,b=p;selected=null;render(false);
+  if(Math.abs(a.r-b.r)+Math.abs(a.c-b.c)===1)await handleModifierSwap(a,b);else{selected=p;render(false)}
+  return;
+ }
+ const cost=2;
+ if(lamps<cost){activeModifier=null;selected=null;document.querySelectorAll(".modifier").forEach(b=>b.classList.remove("active"));$("message").textContent="Не хватает лампочек! Нужно 2 💡";return;}
+ lamps-=cost;saveProgress();
+ busy=true;activeModifier=null;selected=null;document.querySelectorAll(".modifier").forEach(b=>b.classList.remove("active"));clearHint();
+ const targets=[];
+ if(mode==="weight")for(let rr=0;rr<SIZE;rr++)targets.push({r:rr,c});
+ else for(let cc=0;cc<SIZE;cc++)targets.push({r,c:cc});
+ if(mode==="weight"){
+  const rect=$("board").children[c]?.getBoundingClientRect();if(rect){const w=document.createElement("div");w.textContent="🏋️";w.className="flyer";w.style.left=(rect.left+rect.width/2-18)+"px";w.style.top=(rect.top-65)+"px";$('effects').appendChild(w);w.animate([{transform:"translateY(0) scale(1.2)"},{transform:`translateY(${rect.height*SIZE+70}px) scale(1)`}],{duration:560,easing:"ease-in",fill:"forwards"});setTimeout(()=>w.remove(),580);}
+ }else{
+  const fromLeft=Math.random()<.5,edge=$("board").children[r*SIZE+(fromLeft?0:SIZE-1)]?.getBoundingClientRect();if(edge){const drill=document.createElement("div");drill.textContent="🛠️";drill.className="flyer";drill.style.left=(fromLeft?edge.left-55:edge.right+10)+"px";drill.style.top=(edge.top+edge.height/2-18)+"px";$('effects').appendChild(drill);drill.animate([{transform:"translateX(0) rotate(0)"},{transform:`translateX(${(fromLeft?1:-1)*(edge.width*SIZE+70)}px) rotate(${fromLeft?360:-360}deg)`}],{duration:650,easing:"linear",fill:"forwards"});setTimeout(()=>drill.remove(),670);}
+ }
+ await wait(620);
+ const cleared=new Set(targets.map(p=>key(p.r,p.c))),activated=new Set();
+ for(const p of targets)burst(p.r,p.c);
+ for(const p of targets){
+  const k=key(p.r,p.c),gem=board[p.r][p.c];
+  if(gem?.special&&!activated.has(k))await activate(p,cleared,activated);
+ }
+ for(const k of cleared){
+  const [rr,cc]=k.split(",").map(Number);
+  const tile=$("board").children[rr*SIZE+cc]?.querySelector(".tile");
+  if(tile)tile.classList.add("matching");
+ }
+ for(const k of cleared)queuedClear.add(k);
+ for(const k of activated)queuedActivated.add(k);
+ await wait(300);await resolve();
+ busy=false;$("message").textContent=mode==="weight"?"Гиря очистила столбец!":"Бур очистил строку!";resetHintTimer();if(!hasMove())autoShuffleNoMoves();
+}
+function hintRankForMove(a,b){
+ const ga=board[a.r][a.c],gb=board[b.r][b.c];
+ if(ga?.special&&gb?.special){const pair=[ga.special,gb.special].sort().join("+");const ranks={"rainbow+rainbow":1,"bomb+rainbow":5,"rainbow+rocket":6,"plane+rainbow":7,"bomb+bomb":8,"bomb+rocket":9,"plane+rocket":10,"rocket+rocket":11,"plane+plane":12};return ranks[pair]??99;}
+ if(ga?.special||gb?.special){const sp=ga?.special?ga:gb,other=ga?.special?gb:ga;if(sp.special==="rainbow"&&other&&!other.special)return 99;return 99;}
+ swapData(a,b);const d=detect();swapData(a,b);
+ if(d.candidates.some(x=>x.type==="rainbow"))return 0;
+ if(d.candidates.some(x=>x.type==="bomb"))return 2;
+ if(d.candidates.some(x=>x.type==="rocket"))return 3;
+ if(d.candidates.some(x=>x.type==="plane"))return 4;
+ return d.clear.size?13:99;
+}
+function findHintMove(){let best=null,rank=999;for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)for(const [dr,dc] of [[0,1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr>=SIZE||cc>=SIZE)continue;const a={r,c},b={r:rr,c:cc};const k=hintRankForMove(a,b);if(k<rank){rank=k;best={a,b,rank:k};}}return best;}
+function showHint(){if(busy||paused||activeModifier)return;clearHint();const move=findHintMove();if(move&&move.rank<99){hintCells=[move.a,move.b];hintCells.forEach(p=>$("board").children[p.r*SIZE+p.c]?.classList.add("hint-cell"));$("message").textContent=move.rank===13?"Подсказка: собери три блока в ряд":"Попробуй эту комбинацию!";return;}
+ const specials=[];for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(board[r][c]?.special)specials.push({r,c});if(specials.length){hintCells=[specials[0]];$("board").children[specials[0].r*SIZE+specials[0].c]?.classList.add("hint-cell");$("message").textContent="Нет комбинаций — активируй спецпредмет!";return;}autoShuffleNoMoves();}
+function autoShuffleNoMoves(){if(busy||paused)return;$("message").textContent="Ходов не осталось — перемешиваем поле…";const flat=board.flat().sort(()=>Math.random()-.5);board=Array.from({length:SIZE},(_,r)=>flat.slice(r*SIZE,(r+1)*SIZE));let tries=0;while((detect().clear.size||!hasMove())&&tries++<300){const f=board.flat().sort(()=>Math.random()-.5);board=Array.from({length:SIZE},(_,r)=>f.slice(r*SIZE,(r+1)*SIZE));}if(!hasMove()){makeBoard();if(!hasMove())makeBoard();}render(true);$("message").textContent="Поле перемешано — ход есть!";resetHintTimer();}
+function swapData(a,b){[board[a.r][a.c],board[b.r][b.c]]=[board[b.r][b.c],board[a.r][a.c]]}
+function detect(){
+ const runs=[],clear=new Set(),candidates=[];
+ // straight horizontal and vertical matches
+ for(let r=0;r<SIZE;r++){let s=0;for(let c=1;c<=SIZE;c++){if(c<SIZE&&board[r][c]&&board[r][s]&&board[r][c].color===board[r][s].color&&!board[r][c].special&&!board[r][s].special)continue;if(c-s>=3){const run=[];for(let x=s;x<c;x++)run.push({r,c:x});runs.push(run);run.forEach(p=>clear.add(key(p.r,p.c)))}s=c}}
+ for(let c=0;c<SIZE;c++){let s=0;for(let r=1;r<=SIZE;r++){if(r<SIZE&&board[r][c]&&board[s][c]&&board[r][c].color===board[s][c].color&&!board[r][c].special&&!board[s][c].special)continue;if(r-s>=3){const run=[];for(let x=s;x<r;x++)run.push({r:x,c});runs.push(run);run.forEach(p=>clear.add(key(p.r,p.c)))}s=r}}
+ // Priority ranks: rainbow > bomb > rocket > plane.
+ for(const run of runs){if(run.length>=5)candidates.push({type:"rainbow",priority:4,cells:run,dir:null});else if(run.length===4)candidates.push({type:"rocket",priority:2,cells:run,dir:run.every(p=>p.c===run[0].c)?"horizontal":"vertical"})}
+ // Cross/T intersections create bombs.
+ for(let i=0;i<runs.length;i++)for(let j=i+1;j<runs.length;j++){
+  const common=runs[i].find(p=>runs[j].some(q=>q.r===p.r&&q.c===p.c));
+  if(common){
+   const horizontal=runs[i].every(p=>p.r===runs[i][0].r),vertical=runs[j].every(p=>p.c===runs[j][0].c);
+   const otherHorizontal=runs[j].every(p=>p.r===runs[j][0].r),otherVertical=runs[i].every(p=>p.c===runs[i][0].c);
+   if((horizontal&&vertical)||(otherHorizontal&&otherVertical))
+    candidates.push({type:"bomb",priority:3,cells:[...new Map([...runs[i],...runs[j]].map(p=>[key(p.r,p.c),p])).values()],anchor:common});
+  }
+ }
+ // Explicit L/T detection: perpendicular runs of at least 3 of the same colour
+ // sharing a corner create a bomb, including a 5-cell right-angle cascade.
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const center=board[r][c];if(!center||center.special)continue;
+  const horizontal=[],vertical=[];
+  for(let cc=c;cc>=0&&board[r][cc]&&!board[r][cc].special&&board[r][cc].color===center.color;cc--)horizontal.unshift({r,c:cc});
+  for(let cc=c+1;cc<SIZE&&board[r][cc]&&!board[r][cc].special&&board[r][cc].color===center.color;cc++)horizontal.push({r,c:cc});
+  for(let rr=r;rr>=0&&board[rr][c]&&!board[rr][c].special&&board[rr][c].color===center.color;rr--)vertical.unshift({r:rr,c});
+  for(let rr=r+1;rr<SIZE&&board[rr][c]&&!board[rr][c].special&&board[rr][c].color===center.color;rr++)vertical.push({r:rr,c});
+  if(horizontal.length>=3&&vertical.length>=3){
+   const cells=[...new Map([...horizontal,...vertical].map(p=>[key(p.r,p.c),p])).values()];
+   if(!candidates.some(x=>x.type==="bomb"&&x.cells.length===cells.length&&cells.every(p=>x.cells.some(q=>p.r===q.r&&p.c===q.c))))
+    candidates.push({type:"bomb",priority:3,cells,anchor:{r,c}});
+  }
+ }
+ // 2x2 square (4) or 2x2 plus exactly one adjacent same-colour tile (5) creates plane.
+ for(let r=0;r<SIZE-1;r++)for(let c=0;c<SIZE-1;c++){
+  const square=[{r,c},{r:r+1,c},{r,c:c+1},{r:r+1,c:c+1}],g=board[r][c];
+  if(!g||g.special||!square.every(p=>board[p.r][p.c]&&!board[p.r][p.c].special&&board[p.r][p.c].color===g.color))continue;
+  const squareKeys=new Set(square.map(p=>key(p.r,p.c))),extras=new Map();
+  for(const p of square)for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const rr=p.r+dr,cc=p.c+dc,k=key(rr,cc);
+   if(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE&&!squareKeys.has(k)&&board[rr][cc]&&!board[rr][cc].special&&board[rr][cc].color===g.color)extras.set(k,{r:rr,c:cc});
+  }
+  // Prefer one protruding tile if present; never absorb an arbitrary cluster.
+  const cells=[...square,...[...extras.values()].slice(0,1)];
+  candidates.push({type:"plane",priority:1,cells,anchor:square[3]});
+  cells.forEach(p=>clear.add(key(p.r,p.c)));
+ }
+ return {runs,clear,candidates};
+}
+function shockwaveAt(x,y,color="#ffbd72",large=false){
+ const ring=document.createElement("div");ring.className="shockwave"+(large?" bomb-shockwave":"");
+ ring.style.left=x+"px";ring.style.top=y+"px";ring.style.borderColor=color;
+ ring.style.boxShadow=`0 0 10px ${color}, inset 0 0 8px ${color}`;
+ $("effects").appendChild(ring);setTimeout(()=>ring.remove(),650);
+}
+function shockwaveCell(p,color){
+ const rect=$("board").children[p.r*SIZE+p.c]?.getBoundingClientRect();
+ if(rect)shockwaveAt(rect.left+rect.width/2,rect.top+rect.height/2,color);
+}
+function burst(r,c){
+ const el=$("board").children[r*SIZE+c];if(!el)return;const rect=el.getBoundingClientRect(),colors=["#ff4848","#70caff","#a34bff","#ffe45a","#5bffb0"];
+ for(let i=0;i<8;i++){const p=document.createElement("i");p.className="particle";p.style.left=(rect.left+rect.width/2)+"px";p.style.top=(rect.top+rect.height/2)+"px";p.style.width=p.style.height=(4+Math.random()*6)+"px";p.style.background=colors[i%colors.length];p.style.setProperty("--x",(Math.random()-.5)*95+"px");p.style.setProperty("--y",(Math.random()-.5)*95+"px");$("effects").appendChild(p);setTimeout(()=>p.remove(),700)}
+}
+async function rocketTrail(p,dir){
+ const cell=$("board").children[p.r*SIZE+p.c];if(!cell)return;
+ const rect=cell.getBoundingClientRect(),trail=document.createElement("div");
+ trail.className="rocket-trail";
+ if(dir==="vertical"){trail.style.left=(rect.left+rect.width/2-3)+"px";trail.style.top="0";trail.style.width="6px";trail.style.height="100vh"}
+ else{trail.style.left="0";trail.style.top=(rect.top+rect.height/2-3)+"px";trail.style.width="100vw";trail.style.height="6px"}
+ $("effects").appendChild(trail);audio(280,.25,"sawtooth");await wait(250);trail.remove();
+}
+async function flyPlane(from,to){
+ const start=$("board").children[from.r*SIZE+from.c]?.getBoundingClientRect(),end=$("board").children[to.r*SIZE+to.c]?.getBoundingClientRect();
+ if(!start||!end)return;
+ const sx=start.left+start.width/2-18,sy=start.top+start.height/2-18;
+ const dx=(end.left+end.width/2)-(start.left+start.width/2);
+ const dy=(end.top+end.height/2)-(start.top+start.height/2);
+ const plane=document.createElement("div");plane.className="flyer";plane.textContent="✈️";
+ plane.style.left=sx+"px";plane.style.top=sy+"px";$("effects").appendChild(plane);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const arc=Math.max(55,Math.min(135,Math.hypot(dx,dy)*.28));
+ const angle=Math.atan2(dy,dx)*180/Math.PI;
+ // Face the destination from the very first frame; lift off small, gain altitude
+ // and size, then descend and shrink slightly as the plane reaches its target.
+ const animation=plane.animate([
+  {transform:`translate(0,0) rotate(${angle}deg) scale(.82)`,offset:0},
+  {transform:`translate(${dx*.06}px,${dy*.06-14}px) rotate(${angle}deg) scale(.96)`,offset:.12},
+  {transform:`translate(${dx*.30}px,${dy*.30-arc}px) rotate(${angle}deg) scale(1.24)`,offset:.38},
+  {transform:`translate(${dx*.76}px,${dy*.76-arc*.62}px) rotate(${angle}deg) scale(1.18)`,offset:.76},
+  {transform:`translate(${dx}px,${dy}px) rotate(${angle}deg) scale(.88)`,offset:1}
+ ],{duration:1350,easing:"cubic-bezier(.35,.05,.25,1)",fill:"forwards"});
+ audio(560,.35,"triangle");
+ await animation.finished.catch(()=>{});
+ plane.remove();burst(to.r,to.c);
+}
+
+
+async function flyPlaneWithCargo(from,to,cargoType,cargoDir=null,cargoFace=null,cargoFrom=null){
+ const start=$("board").children[from.r*SIZE+from.c]?.getBoundingClientRect(),
+       cargoStart=cargoFrom?$("board").children[cargoFrom.r*SIZE+cargoFrom.c]?.getBoundingClientRect():null,
+       end=$("board").children[to.r*SIZE+to.c]?.getBoundingClientRect();
+ if(!start||!end)return;
+ const startX=start.left+start.width/2-18,startY=start.top+start.height/2-18;
+ const dx=(end.left+end.width/2)-(start.left+start.width/2),
+       dy=(end.top+end.height/2)-(start.top+start.height/2);
+ // Keep the original spacing axis: the sprites pass straight through one another
+ // and exchange their positions once, without orbiting or spinning.
+ let pairX=0,pairY=0;
+ if(cargoStart){pairX=cargoStart.left+cargoStart.width/2-(start.left+start.width/2);pairY=cargoStart.top+cargoStart.height/2-(start.top+start.height/2);}
+ if(!pairX&&!pairY){if(cargoFace==="left")pairX=-(start.width+2);else if(cargoFace==="right")pairX=start.width+2;else if(cargoFace==="up")pairY=-(start.height+2);else if(cargoFace==="down")pairY=start.height+2;else pairX=start.width+2;}
+ const plane=document.createElement("div"),cargo=document.createElement("div");
+ plane.className="flyer";plane.textContent="✈️";plane.style.left=startX+"px";plane.style.top=startY+"px";plane.style.zIndex="24";plane.style.transition="none";
+ cargo.className="flyer";cargo.textContent=cargoType==="rocket"?"🚀":"💣";cargo.style.left=(startX+pairX)+"px";cargo.style.top=(startY+pairY)+"px";cargo.style.fontSize="36px";cargo.style.zIndex="22";cargo.style.opacity="1";cargo.style.transition="none";cargo.style.filter="brightness(1.9) saturate(1.7) drop-shadow(0 0 5px #fff) drop-shadow(0 0 14px #45dcff)";cargo.style.textShadow="0 0 5px #fff,0 0 12px #42dfff";
+ const rocketBase=cargoType==="rocket"?(cargoDir==="vertical"?-45:(cargoFace==="left"?225:45)):0;
+ $("effects").append(plane,cargo);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const arc=Math.max(55,Math.min(135,Math.hypot(dx,dy)*.28)),angle=Math.atan2(dy,dx)*180/Math.PI;
+ const planePath=[],cargoPath=[];
+ for(let i=0;i<=40;i++){
+  const t=i/40;
+  // Repeat the same straight side-exchange motion three times: swap, return, swap.
+  // The sprites keep a fixed heading; only their positions change.
+  const swap=(1-Math.cos(3*Math.PI*t))/2;
+  const flightX=dx*t,flightY=dy*t-Math.sin(Math.PI*t)*arc;
+  const planeX=pairX*swap,planeY=pairY*swap;
+  const cargoX=-pairX*swap,cargoY=-pairY*swap;
+  const scale=.86+.28*Math.sin(Math.PI*t);
+  // No spin: reproduce the reference by translating both sprites through
+  // three side exchanges while keeping their orientation unchanged.
+  planePath.push({transform:`translate3d(${flightX+planeX}px,${flightY+planeY}px,0) rotate(${angle}deg) scale(${scale})`,offset:t});
+  cargoPath.push({transform:`translate3d(${flightX+cargoX}px,${flightY+cargoY}px,0) rotate(${rocketBase}deg) scale(${1+.06*Math.sin(Math.PI*t)})`,offset:t});
+ }
+ const duration=2050,opts={duration,easing:"linear",fill:"forwards"};
+ const animations=[plane.animate(planePath,opts),cargo.animate(cargoPath,opts)];
+ const layerTimer=setTimeout(()=>{plane.style.zIndex="22";cargo.style.zIndex="24";},duration/2);
+ audio(560,.35,"triangle");
+ try{await Promise.all(animations.map(a=>a.finished.catch(()=>{})));}
+ finally{clearTimeout(layerTimer);plane.remove();cargo.remove();}
+ burst(to.r,to.c);
+}
+
+function randomNormalCells(excluded=new Set(),limit=Infinity){
+ const cells=[];
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const g=board[r][c],k=key(r,c);
+  if(g&&!g.special&&!excluded.has(k))cells.push({r,c});
+ }
+ for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
+ return cells.slice(0,limit);
+}
+function randomPlaneLanding(excluded=new Set()){
+ const normal=[],special=[];
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const g=board[r][c],k=key(r,c);
+  if(!g||excluded.has(k))continue;
+  (g.special?special:normal).push({r,c});
+ }
+ const pool=normal.length?normal:special;
+ if(!pool.length)return null;
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+
+async function clearPlaneCrossAt(p,cleared,activated){
+ const cross=[p,{r:p.r,c:p.c-1},{r:p.r,c:p.c+1},{r:p.r-1,c:p.c},{r:p.r+1,c:p.c}];
+ const chain=[];
+ for(const q of cross){
+  if(q.r<0||q.r>=SIZE||q.c<0||q.c>=SIZE)continue;
+  const k=key(q.r,q.c),gem=board[q.r][q.c];
+  // The centre and both members of a combo are consumed, not left behind.
+  cleared.add(k);
+  const tile=$("board").children[q.r*SIZE+q.c]?.querySelector(".tile");
+  if(tile)tile.classList.add("matching");
+  if(gem?.special&&!activated.has(k))chain.push(activate(q,cleared,activated));
+ }
+ await Promise.all(chain);
+}
+function drawComboRay(from,to){
+ const a=$("board").children[from.r*SIZE+from.c]?.getBoundingClientRect();
+ const b=$("board").children[to.r*SIZE+to.c]?.getBoundingClientRect();
+ if(!a||!b)return;
+ const x=a.left+a.width/2,y=a.top+a.height/2,tx=b.left+b.width/2,ty=b.top+b.height/2;
+ const beam=document.createElement("div");beam.className="rainbow-beam";
+ beam.style.left=x+"px";beam.style.top=y+"px";beam.style.width=Math.hypot(tx-x,ty-y)+"px";
+ beam.style.transform=`rotate(${Math.atan2(ty-y,tx-x)}rad)`;$("effects").appendChild(beam);
+ setTimeout(()=>beam.remove(),300);
+}
+async function activateRocketCombo(center,from,otherPos,cleared,activated){
+ // A horizontal + vertical rocket swap creates one simultaneous full-board cross
+ // centred on the cell into which the player's selected rocket was moved.
+ const centerKey=key(center.r,center.c),fromKey=key(from.r,from.c),otherKey=key(otherPos.r,otherPos.c);
+ activated.add(centerKey);activated.add(fromKey);activated.add(otherKey);
+ cleared.add(centerKey);cleared.add(fromKey);cleared.add(otherKey);
+ await Promise.all([rocketTrail(center,"horizontal"),rocketTrail(center,"vertical")]);
+ const cells=new Map();
+ for(let c=0;c<SIZE;c++)cells.set(key(center.r,c),{r:center.r,c});
+ for(let r=0;r<SIZE;r++)cells.set(key(r,center.c),{r,c:center.c});
+ const chains=[];
+ for(const [k,q] of cells){
+  const gem=board[q.r][q.c];
+  if(gem?.special&&!activated.has(k))chains.push(activate(q,cleared,activated));
+  else cleared.add(k);
+ }
+ await Promise.all(chains);
+}
+
+async function chargeSpecialCombo(center,firstIcon,secondIcon){
+ const boardEl=$("board");boardEl.classList.remove("combo-camera-zoom");void boardEl.offsetWidth;boardEl.classList.add("combo-camera-zoom");
+ const cell=$("board").children[center.r*SIZE+center.c];
+ const rect=cell?.getBoundingClientRect();
+ if(!rect){await wait(1050);return;}
+ const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+ const ring=document.createElement("div");ring.className="merge-ring";
+ ring.style.left=x+"px";ring.style.top=y+"px";ring.style.width="30px";ring.style.height="30px";
+ ring.style.borderColor="#ffbd68";ring.style.boxShadow="0 0 18px #ff8a32,0 0 34px #ffcf65,inset 0 0 12px #fff";
+ ring.style.animation="none";$("effects").appendChild(ring);
+ const a=document.createElement("div"),b=document.createElement("div");
+ for(const el of [a,b]){
+  el.className="flyer";el.style.left=(x-18)+"px";el.style.top=(y-18)+"px";
+  el.style.fontSize="34px";el.style.zIndex="29";el.style.transformOrigin="center";
+  el.style.filter="drop-shadow(0 0 9px #fff) drop-shadow(0 0 15px #ff9a38)";
+ }
+ a.textContent=firstIcon;b.textContent=secondIcon;
+ $("effects").append(a,b);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ // Reproduce the plane+cargo reference exchange animation, but keep the pair
+ // centred on this cell: the two sprites pass through each other and swap sides
+ // three times. No orbit, rotation, or travel away from the combo cell.
+ const gap=17,framesA=[],framesB=[];
+ for(let i=0;i<=60;i++){
+  const t=i/60;
+  const exchange=(1-Math.cos(3*Math.PI*t))/2;
+  const ax=-gap+2*gap*exchange,bx=gap-2*gap*exchange;
+  const pulse=1+.13*Math.sin(Math.PI*t*6);
+  framesA.push({transform:`translate3d(${ax}px,0,0) scale(${pulse})`,offset:t});
+  framesB.push({transform:`translate3d(${bx}px,0,0) scale(${1+.13*Math.sin(Math.PI*t*6+Math.PI/2)})`,offset:t});
+ }
+ const duration=1050,opts={duration,easing:"linear",fill:"forwards"};
+ const animations=[a.animate(framesA,opts),b.animate(framesB,opts),ring.animate([
+  {transform:"translate(-50%,-50%) scale(.65)",opacity:.45},
+  {transform:"translate(-50%,-50%) scale(1.45)",opacity:1},
+  {transform:"translate(-50%,-50%) scale(.8)",opacity:.7},
+  {transform:"translate(-50%,-50%) scale(1.65)",opacity:1}
+ ],{duration,easing:"ease-in-out",fill:"forwards"})];
+ audio(170,.55,"sawtooth");
+ try{await Promise.all(animations.map(anim=>anim.finished.catch(()=>{})));}
+ finally{ring.remove();a.remove();b.remove();}
+}
+function strongBombBlast(center){
+ const cell=$("board").children[center.r*SIZE+center.c],rect=cell?.getBoundingClientRect();
+ if(rect){const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+  shockwaveAt(x,y,"#ff6a20",true);shockwaveAt(x,y,"#ffe18a",true);shockwaveAt(x,y,"#ffffff",true);
+ }
+ const arena=$("board").parentElement;arena.classList.remove("arena-shake","arena-shake-strong");void arena.offsetWidth;arena.classList.add("arena-shake-strong");arena.classList.add("arena-shake-strong");
+ setTimeout(()=>arena.classList.remove("arena-shake-strong"),680);
+ audio(82,.55,"sawtooth");
+}
+function finishComboCamera(){
+ const boardEl=$("board");
+ setTimeout(()=>boardEl.classList.remove("combo-camera-zoom"),720);
+}
+function wobbleNearBlast(affected){
+ const cells=[...affected.values()];
+ const affectedKeys=new Set(cells.map(q=>key(q.r,q.c)));
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const k=key(r,c);if(affectedKeys.has(k))continue;
+  let nearest=99;
+  for(const q of cells)nearest=Math.min(nearest,Math.max(Math.abs(r-q.r),Math.abs(c-q.c)));
+  if(nearest===1||nearest===2){
+   const tile=$("board").children[r*SIZE+c]?.querySelector(".tile");
+   if(tile){tile.classList.remove("tile-shockwave");void tile.offsetWidth;tile.classList.add("tile-shockwave");setTimeout(()=>tile.classList.remove("tile-shockwave"),520);}
+  }
+ }
+}
+function hideNonBlastComboBlock(pos){
+ // The source block is the partner that was swapped away from the blast cell.
+ // Hide it immediately; the destination block remains as the combo anchor.
+ const tile=$("board").children[pos.r*SIZE+pos.c]?.querySelector(".tile");
+ if(tile){tile.style.opacity="0";tile.style.visibility="hidden";}
+}
+async function activateBombBombCombo(center,from,otherPos,cleared,activated){
+ const comboKeys=[key(from.r,from.c),key(otherPos.r,otherPos.c)];
+ comboKeys.forEach(k=>{activated.add(k);cleared.add(k)});
+ hideNonBlastComboBlock(from);
+ await chargeSpecialCombo(center,"💣","💣");
+ strongBombBlast(center);
+ const cells=new Map();
+ for(let r=center.r-3;r<=center.r+3;r++)for(let c=center.c-3;c<=center.c+3;c++){
+  const dr=Math.abs(r-center.r),dc=Math.abs(c-center.c);
+  // Clip the four corners into a broad, rounded/octagonal blast footprint.
+  if(r>=0&&r<SIZE&&c>=0&&c<SIZE&&dr+dc<=5)cells.set(key(r,c),{r,c});
+ }
+ wobbleNearBlast(cells);finishComboCamera();
+ const chains=[];
+ for(const [k,q] of cells){const gem=board[q.r][q.c];if(gem?.special&&!activated.has(k))chains.push(activate(q,cleared,activated));else cleared.add(k)}
+ await Promise.all(chains);
+}
+async function activateRocketBombCombo(center,from,otherPos,cleared,activated){
+ [key(from.r,from.c),key(otherPos.r,otherPos.c)].forEach(k=>{activated.add(k);cleared.add(k)});
+ hideNonBlastComboBlock(from);
+ await chargeSpecialCombo(center,"🚀","💣");
+ const trailTasks=[];
+ // Three horizontal and three vertical lines: the central line plus one on each side.
+ for(let offset=-1;offset<=1;offset++){
+  const row=center.r+offset,col=center.c+offset;
+  if(row>=0&&row<SIZE)trailTasks.push(rocketTrail({r:row,c:center.c},"horizontal"));
+  if(col>=0&&col<SIZE)trailTasks.push(rocketTrail({r:center.r,c:col},"vertical"));
+ }
+ await Promise.all(trailTasks);
+ const cells=new Map();
+ for(let offset=-1;offset<=1;offset++){
+  const row=center.r+offset,col=center.c+offset;
+  if(row>=0&&row<SIZE)for(let c=0;c<SIZE;c++)cells.set(key(row,c),{r:row,c});
+  if(col>=0&&col<SIZE)for(let r=0;r<SIZE;r++)cells.set(key(r,col),{r,c:col});
+ }
+ wobbleNearBlast(cells);finishComboCamera();
+ const chains=[];
+ for(const [k,q] of cells){const gem=board[q.r][q.c];if(gem?.special&&!activated.has(k))chains.push(activate(q,cleared,activated));else cleared.add(k)}
+ await Promise.all(chains);
+}
+
+function replaceNormalGemWithSpecial(pos,specialType,dir=null,face=null){
+ const old=board[pos.r][pos.c];
+ if(!old||old.special)return false;
+ const fresh=makeGem(old.color);
+ fresh.special=specialType;fresh.dir=dir;fresh.face=face;
+ board[pos.r][pos.c]=fresh;
+ const cell=$("board").children[pos.r*SIZE+pos.c];
+ if(cell){
+  cell.classList.add("special");
+  const tile=cell.querySelector(".tile");
+  if(tile){tile.dataset.gemId=fresh.id;tile.classList.remove("matching","falling","spawn");
+   const glyph=tile.querySelector(".glyph");if(glyph){glyph.textContent=icon(fresh);glyph.style.transform=specialType==="rocket"?(dir==="vertical"?"rotate(-45deg)":(face==="left"?"rotate(225deg)":"rotate(45deg)")):"";}
+   tile.animate([{transform:"scale(.45)",opacity:.35},{transform:"scale(1.22)",opacity:1},{transform:"scale(1)",opacity:1}],{duration:300,easing:"ease-out"});
+  }
+ }
+ return true;
+}
+async function activateRainbowSpecialCombo(rainbowPos,otherPos,specialType,cleared,activated){
+ const rk=key(rainbowPos.r,rainbowPos.c),ok=key(otherPos.r,otherPos.c);
+ activated.add(rk);activated.add(ok);cleared.add(rk);cleared.add(ok);
+ // The rainbow stays visible while ordinary tiles are physically replaced by new specials.
+ cleared.delete(rk);
+ const available=randomNormalCells(new Set([rk,ok]));
+ const count=Math.min(available.length,available.length<=6?available.length:5+Math.floor(Math.random()*4));
+ const targets=available.slice(0,count);
+ for(let i=0;i<targets.length;i++){
+  const t=targets[i];drawComboRay(rainbowPos,t);await wait(190);
+  const dir=specialType==="rocket"?(Math.random()<.5?"horizontal":"vertical"):null;
+  const face=specialType==="rocket"?(Math.random()<.5?"left":"right"):null;
+  // randomNormalCells excludes every special tile: a rainbow never converts one special into another.
+  replaceNormalGemWithSpecial(t,specialType,dir,face);
+  await wait(95);
+ }
+ await wait(160);
+ // Use the same activation set as resolve(): otherwise the cascade pass
+ // sees these rockets as untouched and fires them a second time.
+ for(let i=0;i<targets.length;i++){
+  await activate(targets[i],cleared,activated);
+  if(i<targets.length-1)await wait(170);
+ }
+ cleared.add(rk);
+}
+async function activateRainbowRainbowCombo(firstPos,secondPos,cleared,activated){
+ const akey=key(firstPos.r,firstPos.c),bkey=key(secondPos.r,secondPos.c);
+ activated.add(akey);activated.add(bkey);cleared.add(akey);cleared.add(bkey);
+ const boardEl=$("board"),overlay=document.createElement("div");overlay.className="rainbow-screen-sweep";
+ $("effects").appendChild(overlay);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ overlay.classList.add("active");audio(520,.45,"sawtooth");
+ await wait(720);
+ overlay.remove();
+ const specials=[];
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const g=board[r][c],k=key(r,c);
+  if(g?.special&&!activated.has(k))specials.push({r,c});
+  cleared.add(k);
+ }
+ const wave=new Set(activated);
+ for(let i=0;i<specials.length;i++){
+  await activate(specials[i],cleared,wave);
+ }
+ // All cells are cleared; normal gravity/refill logic will drop a fresh board from above.
+}
+
+async function activatePlaneCombo(planePos,otherPos,otherGem,cleared,activated){
+ const pk=key(planePos.r,planePos.c),ok=key(otherPos.r,otherPos.c);
+ // Both swapped special blocks are consumed; the plane's post-swap cell is the cross centre.
+ activated.add(pk);activated.add(ok);cleared.add(pk);cleared.add(ok);
+ const from={r:planePos.r,c:planePos.c};
+ const cross=[from,{r:from.r,c:from.c-1},{r:from.r,c:from.c+1},{r:from.r-1,c:from.c},{r:from.r+1,c:from.c}];
+ const crossKeys=new Set(cross.filter(q=>q.r>=0&&q.r<SIZE&&q.c>=0&&q.c<SIZE).map(q=>key(q.r,q.c)));
+ // The ordinary plane cross is always centred on the plane's landing cell after the swap.
+ if(otherGem.special==="plane"){
+  const targets=randomNormalCells(new Set([pk,ok,...crossKeys]),3);
+  for(let i=0;i<targets.length;i++){
+   const t=targets[i];
+   const promise=flyPlane(from,t).then(()=>cleared.add(key(t.r,t.c)));
+   pendingPlaneFlights.push({from,target:t,promise});
+   // Stagger takeoffs slightly so the three planes follow one another.
+   if(i<targets.length-1)await wait(230);
+  }
+  await clearPlaneCrossAt(from,cleared,activated);
+  return;
+ }
+ if(otherGem.special==="rainbow"){
+  // Plane + rainbow is a dedicated combo: consume the plane, but keep the
+  // rainbow visible throughout the spawning sequence. The plane's normal
+  // plus-cross must not fire in this combination.
+  cleared.delete(ok);
+  const available=randomNormalCells(new Set([pk,ok]));
+  const count=Math.min(available.length,available.length<=6?available.length:5+Math.floor(Math.random()*4));
+  const targets=available.slice(0,count);
+  for(const t of targets){
+   drawComboRay(otherPos,t);
+   await wait(260);
+   replaceNormalGemWithSpecial(t,"plane");
+   await wait(155);
+  }
+  // Keep every spawned plane visible; then launch them one after another
+  // with a short interval instead of starting the whole squad simultaneously.
+  await wait(180);
+  const wave=new Set(activated);
+  for(let i=0;i<targets.length;i++){
+   await activate(targets[i],cleared,wave);
+   if(i<targets.length-1)await wait(190);
+  }
+  // The rainbow is consumed only after all planes have spawned and launched.
+  activated.add(ok);cleared.add(ok);
+  return;
+ }
+ // Plane carries a rocket or bomb in a visible orbiting pair, then triggers its effect at landing.
+ const target=randomPlaneLanding(new Set([...crossKeys,...cleared]));
+ const crossTask=clearPlaneCrossAt(from,cleared,activated);
+ if(target){
+  const promise=flyPlaneWithCargo(from,target,otherGem.special,otherGem.dir||null,otherGem.face||null,otherPos);
+  // Let the cross resolve and refill immediately; the cargo effect is queued for landing.
+  pendingPlaneFlights.push({from,target,promise,cargoGem:{special:otherGem.special,dir:otherGem.dir||null,face:otherGem.face||null}});
+  await crossTask;
+ }else await crossTask;
+}
+async function activate(p,cleared,activated=new Set()){
+ const k=key(p.r,p.c);
+ if(activated.has(k))return;
+ const g=board[p.r][p.c];if(!g)return;
+ activated.add(k);cleared.add(k);
+ if(g.special==="rocket"){
+  await rocketTrail(p,g.dir);
+  if(g.dir==="horizontal"){
+   for(let c=0;c<SIZE;c++){const q={r:p.r,c},qk=key(q.r,q.c);if(!cleared.has(qk)){if(board[q.r][q.c]?.special)await activate(q,cleared,activated);else cleared.add(qk)}}
+  }else{
+   for(let r=0;r<SIZE;r++){const q={r,c:p.c},qk=key(q.r,q.c);if(!cleared.has(qk)){if(board[q.r][q.c]?.special)await activate(q,cleared,activated);else cleared.add(qk)}}
+  }
+ }else if(g.special==="bomb"){
+  const bombRect=$("board").children[p.r*SIZE+p.c]?.getBoundingClientRect();
+  if(bombRect)shockwaveAt(bombRect.left+bombRect.width/2,bombRect.top+bombRect.height/2,"#ffb45c",true);
+  const arena=$("board").parentElement;arena.classList.remove("arena-shake");void arena.offsetWidth;arena.classList.add("arena-shake");setTimeout(()=>arena.classList.remove("arena-shake"),320);
+  audio(115,.3,"sawtooth");
+  for(let r=p.r-1;r<=p.r+1;r++)for(let c=p.c-1;c<=p.c+1;c++){
+   const qk=key(r,c);if(r>=0&&r<SIZE&&c>=0&&c<SIZE&&!cleared.has(qk)){
+    if(board[r][c]?.special)await activate({r,c},cleared,activated);else cleared.add(qk);
+   }
+  }
+ }else if(g.special==="rainbow"){
+  const cross=[{r:p.r-1,c:p.c},{r:p.r+1,c:p.c},{r:p.r,c:p.c-1},{r:p.r,c:p.c+1}]
+    .filter(q=>q.r>=0&&q.r<SIZE&&q.c>=0&&q.c<SIZE&&board[q.r][q.c]);
+  // Pick one of the four adjacent cells; if all are empty, choose any fruit color.
+  let color=Number.isInteger(g.targetColor)?g.targetColor:Math.floor(Math.random()*FRUITS.length);
+  if(!Number.isInteger(g.targetColor)&&cross.length){const chosen=cross[Math.floor(Math.random()*cross.length)];color=board[chosen.r][chosen.c].color;}
+  delete g.targetColor;
+  // Rainbow removes only ordinary gems of the chosen color. Special items are
+  // never targets and are not activated merely because a matching gem is next to them.
+  const targets=[];for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+   const gem=board[r][c];
+   if(gem&&!gem.special&&gem.color===color&&!cleared.has(key(r,c)))targets.push({r,c});
+  }
+  const origin=$("board").children[p.r*SIZE+p.c]?.getBoundingClientRect();
+  for(const q of targets){
+   const dest=$("board").children[q.r*SIZE+q.c]?.getBoundingClientRect();
+   if(origin&&dest){const x=origin.left+origin.width/2,y=origin.top+origin.height/2,tx=dest.left+dest.width/2,ty=dest.top+dest.height/2;const beam=document.createElement("div");beam.className="rainbow-beam";beam.style.left=x+"px";beam.style.top=y+"px";beam.style.width=Math.hypot(tx-x,ty-y)+"px";beam.style.transform=`rotate(${Math.atan2(ty-y,tx-x)}rad)`;$("effects").appendChild(beam);setTimeout(()=>beam.remove(),250);}
+   await wait(65);
+   const targetKey=key(q.r,q.c);
+   if(board[q.r][q.c]?.special){
+    // A rainbow color sweep consumes every special tile it reaches without activating it.
+    // This prevents both direct and neighboring chain reactions from color removal.
+    activated.add(targetKey);cleared.add(targetKey);
+   }else cleared.add(targetKey);
+  }
+ }else if(g.special==="plane"){
+  // Takeoff, cross shockwave and cross clear begin together.
+  const originRect=$("board").children[p.r*SIZE+p.c]?.getBoundingClientRect();
+  if(originRect){const x=originRect.left+originRect.width/2,y=originRect.top+originRect.height/2;shockwaveAt(x,y,"#8deaff");const liftoff=document.createElement("div");liftoff.className="plane-liftoff";liftoff.textContent="✈️";liftoff.style.left=(x-15)+"px";liftoff.style.top=(y-18)+"px";$("effects").appendChild(liftoff);setTimeout(()=>liftoff.remove(),450);}
+  // Choose the landing tile immediately, excluding the cross that is about to be cleared.
+  const cross=[{r:p.r,c:p.c},{r:p.r,c:p.c-1},{r:p.r,c:p.c+1},{r:p.r-1,c:p.c},{r:p.r+1,c:p.c}];
+  const crossKeys=new Set(cross.filter(q=>q.r>=0&&q.r<SIZE&&q.c>=0&&q.c<SIZE).map(q=>key(q.r,q.c)));
+  let flight=null;
+  const target=randomPlaneLanding(new Set([...crossKeys,...cleared]));
+  if(target){
+   // Start the flight now; do not await it, so the cross-clear animation runs alongside it.
+   const promise=flyPlane(p,target);
+   flight={from:{r:p.r,c:p.c},target,promise};
+   pendingPlaneFlights.push(flight);
+  }
+  for(const q of cross){
+   if(q.r<0||q.r>=SIZE||q.c<0||q.c>=SIZE)continue;
+   const qk=key(q.r,q.c);
+   if(!cleared.has(qk)){
+    if(board[q.r][q.c]?.special)await activate(q,cleared,activated);
+    else cleared.add(qk);
+   }
+  }
+ }
+}
+async function activateSpecialAt(r,c){
+ if(busy||paused||!board[r][c]?.special)return;resetHintTimer();
+ busy=true;selected=null;await resolve({manual:{r,c}});busy=false;resetHintTimer();
+}
+async function animateSpecialFormation(candidate){
+ const anchor=candidate.anchor;
+ const anchorCell=$("board").children[anchor.r*SIZE+anchor.c];
+ const anchorTile=anchorCell?.querySelector(".tile");
+ if(!anchorCell||!anchorTile)return;
+ const target=anchorTile.getBoundingClientRect(),clones=[];
+ for(const p of candidate.cells){
+  if(p.r===anchor.r&&p.c===anchor.c)continue;
+  const source=$("board").children[p.r*SIZE+p.c]?.querySelector(".tile");
+  if(!source)continue;
+  const rect=source.getBoundingClientRect(),clone=source.cloneNode(true);
+  Object.assign(clone.style,{
+   position:"fixed",left:rect.left+"px",top:rect.top+"px",
+   width:rect.width+"px",height:rect.height+"px",margin:"0",
+   zIndex:"25",pointerEvents:"none",transform:"translate(0,0)",
+   opacity:"1",transition:"none"
+  });
+  $("effects").appendChild(clone);
+  source.style.opacity="0";
+  clones.push({clone,source,rect});
+ }
+ // All moving copies converge on the exact cell that will hold the new special.
+ const animations=clones.map(({clone,rect})=>clone.animate([
+  {transform:"translate(0,0) scale(1)",opacity:1},
+  {transform:`translate(${target.left-rect.left}px,${target.top-rect.top}px) scale(.08)`,opacity:1}
+ ],{duration:420,easing:"cubic-bezier(.16,.76,.22,1)",fill:"forwards"}));
+ await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
+ clones.forEach(({clone})=>clone.remove());
+
+ // Completion effect only after every piece has reached the anchor.
+ const freshAnchor=$("board").children[anchor.r*SIZE+anchor.c]?.querySelector(".tile");
+ if(freshAnchor){
+  freshAnchor.classList.remove("merge-flash");
+  void freshAnchor.offsetWidth;
+  freshAnchor.classList.add("merge-flash");
+  setTimeout(()=>freshAnchor.classList.remove("merge-flash"),500);
+  const rect=freshAnchor.getBoundingClientRect(),ring=document.createElement("div");
+  ring.className="merge-ring";
+  ring.style.left=(rect.left+rect.width/2)+"px";
+  ring.style.top=(rect.top+rect.height/2)+"px";
+  $("effects").appendChild(ring);
+  setTimeout(()=>ring.remove(),520);
+ }
+}
+function updateGoalDisplay(){
+ const el=$("goal-left");if(goalRemaining<=0){el.textContent="✓";el.classList.add("done");}else el.textContent=goalRemaining;
+}
+async function animateDropCollect(positions){
+ if(!positions.length||goalRemaining<=0)return;
+ const target=$("goal-left").getBoundingClientRect();
+ const tx=target.left+target.width/2,ty=target.top+target.height/2;
+ const flights=positions.slice(0,goalRemaining).map(p=>{
+  const cell=$("board").children[p.r*SIZE+p.c];
+  if(!cell)return Promise.resolve(false);
+  const rect=cell.getBoundingClientRect();
+  const sx=rect.left+rect.width/2,sy=rect.top+rect.height/2;
+  const fly=document.createElement("div");
+  fly.className="goal-flight";fly.textContent="💧";
+  fly.style.left=(sx-13)+"px";fly.style.top=(sy-13)+"px";
+  document.body.appendChild(fly);
+  const dx=tx-sx,dy=ty-sy;
+  const anim=fly.animate([
+   {transform:"translate(0px,0px) scale(1)",opacity:1},
+   {transform:`translate(${dx*.28}px,${dy*.28-85}px) scale(1.22)`,opacity:1,offset:.38},
+   {transform:`translate(${dx*.72}px,${dy*.72-38}px) scale(.9)`,opacity:1,offset:.72},
+   {transform:`translate(${dx}px,${dy}px) scale(.3)`,opacity:.1}
+  ],{duration:680,easing:"cubic-bezier(.2,.72,.25,1)"});
+  return anim.finished.catch(()=>{}).then(()=>{fly.remove();return true;});
+ });
+ const arrived=await Promise.all(flights);
+ const count=arrived.filter(Boolean).length;
+ goalRemaining=Math.max(0,goalRemaining-count);
+ updateGoalDisplay();
+}
+async function finishLevel(won){
+ if(levelEnding)return;levelEnding=true;busy=true;clearTimeout(hintTimer);
+ if(won){updateGoalDisplay();await wait(1500);$("victory-rainbow").style.display="block";$("victory-rainbow").style.opacity="1";$("result-title").textContent="ПОБЕДА!";$("result-text").textContent="Ты собрал все 25 капель!";$("next-level").style.display="block";}
+ else{$("result-title").textContent="ПОРАЖЕНИЕ";$("result-text").textContent="Ходы закончились. Попробуй ещё раз!";$("next-level").style.display="none";}
+ $("win-overlay").classList.add("show");
+}
+$("next-level").onclick=()=>{currentLevel=Math.min(currentLevel+1,10);$("win-overlay").classList.remove("show");$("victory-rainbow").style.display="none";$("game-screen").style.display="none";$("menu-screen").style.display="none";showPrepare(currentLevel);};
+$("result-menu").onclick=()=>{$("win-overlay").classList.remove("show");$("victory-rainbow").style.display="none";$("game-screen").style.display="none";$("menu-screen").style.display="flex";levelEnding=false;busy=false;updateMenu();};
+async function resolve(info=null){
+ if(info?.from&&info?.to)await wait(370);
+ let chain=0,first=true;
+ while(true){
+  const m=detect(),clear=m.clear;
+  for(const k of queuedClear)clear.add(k);
+  queuedClear.clear();
+  const activatedWave=new Set(queuedActivated);
+  if(first&&info?.manual)await activate(info.manual,clear,activatedWave);
+  if(first&&info?.from&&info?.to&&!info?.handSwap){
+   const a=board[info.from.r][info.from.c],b=board[info.to.r][info.to.c];
+   // Plane + special combinations replace both ordinary activations.
+   let planeComboHandled=false;
+   if(a?.special==="rainbow"&&b?.special==="rainbow"){
+    await activateRainbowRainbowCombo(info.to,info.from,clear,activatedWave);planeComboHandled=true;
+   }else if(a?.special==="rainbow"&&b?.special==="rocket"){
+    await activateRainbowSpecialCombo(info.from,info.to,"rocket",clear,activatedWave);planeComboHandled=true;
+   }else if(b?.special==="rainbow"&&a?.special==="rocket"){
+    await activateRainbowSpecialCombo(info.to,info.from,"rocket",clear,activatedWave);planeComboHandled=true;
+   }else if(a?.special==="rainbow"&&b?.special==="bomb"){
+    await activateRainbowSpecialCombo(info.from,info.to,"bomb",clear,activatedWave);planeComboHandled=true;
+   }else if(b?.special==="rainbow"&&a?.special==="bomb"){
+    await activateRainbowSpecialCombo(info.to,info.from,"bomb",clear,activatedWave);planeComboHandled=true;
+   }else if(a?.special==="rocket"&&b?.special==="rocket"&&a.dir!==b.dir){
+    await activateRocketCombo(info.to,info.from,info.to,clear,activatedWave);planeComboHandled=true;
+   }else if(a?.special==="bomb"&&b?.special==="bomb"){
+    await activateBombBombCombo(info.to,info.from,info.to,clear,activatedWave);planeComboHandled=true;
+   }else if((a?.special==="rocket"&&b?.special==="bomb")||(a?.special==="bomb"&&b?.special==="rocket")){
+    await activateRocketBombCombo(info.to,info.from,info.to,clear,activatedWave);planeComboHandled=true;
+   }else if(a?.special==="plane"&&b?.special){
+    await activatePlaneCombo(info.from,info.to,b,clear,activatedWave);planeComboHandled=true;
+   }else if(b?.special==="plane"&&a?.special){
+    await activatePlaneCombo(info.to,info.from,a,clear,activatedWave);planeComboHandled=true;
+   }
+   if(!planeComboHandled){
+    // When a rainbow is swapped with a normal gem, that gem's color is the target.
+    if(a?.special==="rainbow"&&b&&!b.special)a.targetColor=b.color;
+    if(b?.special==="rainbow"&&a&&!a.special)b.targetColor=a.color;
+    if(a?.special)await activate(info.from,clear,activatedWave);
+    if(b?.special)await activate(info.to,clear,activatedWave);
+   }
+  }
+  // Process all specials hit by matches, including cascades.
+  for(const k of [...clear]){const [r,c]=k.split(",").map(Number);if(info?.handSwap&&info.protectedKeys?.has(k))continue;if(board[r][c]?.special)await activate({r,c},clear,activatedWave)}
+  if(!clear.size)break;
+  chain++;
+  // Resolve overlapping spawn candidates by priority; keep multiple non-overlapping specials.
+  const candidates=m.candidates.slice().sort((a,b)=>b.priority-a.priority);
+  const chosen=[];
+  for(const candidate of candidates){
+   const overlaps=chosen.some(x=>x.cells.some(p=>candidate.cells.some(q=>p.r===q.r&&p.c===q.c)));
+   if(!overlaps)chosen.push(candidate);
+  }
+  for(const candidate of chosen){
+   let anchor=candidate.anchor||candidate.cells[0];
+   if(info?.to&&candidate.cells.some(p=>p.r===info.to.r&&p.c===info.to.c))anchor=info.to;
+   candidate.anchor=anchor;
+  }
+  for(const candidate of chosen)await animateSpecialFormation(candidate);
+  const mergingCells=new Set();
+  for(const candidate of chosen)for(const p of candidate.cells)mergingCells.add(key(p.r,p.c));
+  for(const candidate of chosen){
+   const anchor=candidate.anchor;
+   const k=key(anchor.r,anchor.c);
+   if(clear.has(k)&&board[anchor.r][anchor.c]){
+    clear.delete(k);const g=board[anchor.r][anchor.c];g.special=candidate.type;g.dir=candidate.dir||null;
+    if(candidate.type==="rocket"&&candidate.dir==="horizontal")g.face=Math.random()<.5?"left":"right";
+   }
+  }
+  const waterDrops=[];
+  for(const k of clear){
+   const [rr,cc]=k.split(",").map(Number),gem=board[rr]?.[cc];
+   if(gem&&!gem.special&&gem.color===2)waterDrops.push({r:rr,c:cc});
+  }
+  if(waterDrops.length)await animateDropCollect(waterDrops);
+  for(const k of clear){const [r,c]=k.split(",").map(Number);burst(r,c)}
+  $("message").textContent=chain>1?"⚡ КОМБО x"+chain+"!":"Собирай комбинации из трёх и более!";audio(480+chain*100,.15,"triangle");
+  for(const k of clear){
+   if(mergingCells.has(k))continue;
+   const [r,c]=k.split(",").map(Number),tile=$("board").children[r*SIZE+c]?.querySelector(".tile");
+   if(tile)tile.classList.add("matching");
+  }
+  await wait(340);
+  for(const k of clear){const [r,c]=k.split(",").map(Number);queuedActivated.delete(k);board[r][c]=null}
+  // Stable gravity: tiles keep identity and fall into vacancies; new tiles enter from above.
+  for(let c=0;c<SIZE;c++){let write=SIZE-1;for(let r=SIZE-1;r>=0;r--)if(board[r][c]){board[write][c]=board[r][c];if(write!==r)board[r][c]=null;write--}for(let r=write;r>=0;r--)board[r][c]=makeGem()}
+  render(true);await wait(390);
+  if(pendingPlaneFlights.length){
+   const flights=pendingPlaneFlights.splice(0);
+   for(const flight of flights){
+    await flight.promise;
+    const target=flight.target;
+    if(flight.cargoGem&&board[target.r][target.c]){
+     // Apply the carried payload once. Remember every chain-activated cell so
+     // the next cascade pass does not fire the same rocket/bomb a second time.
+     board[target.r][target.c]={...board[target.r][target.c],...flight.cargoGem};
+     const landingActivated=new Set();
+     await activate(target,queuedClear,landingActivated);
+     landingActivated.forEach(k=>queuedActivated.add(k));
+    }else if(board[target.r][target.c]?.special){
+     const landingActivated=new Set();
+     await activate(target,queuedClear,landingActivated);
+     landingActivated.forEach(k=>queuedActivated.add(k));
+    }else queuedClear.add(key(target.r,target.c));
+   }
+  }
+  first=false;info=null;
+ }
+}
+async function swap(a,b){
+ if(busy||paused||levelEnding)return;resetHintTimer();busy=true;const A=board[a.r][a.c],B=board[b.r][b.c];swapData(a,b);render(true);
+ const m=detect(),special=!!A?.special||!!B?.special;
+ if(!special&&!m.clear.size){await wait(340);swapData(a,b);render(true);audio(170,.1);busy=false;return}
+ audio(500,.1);
+ if(!levelEnding){movesRemaining=Math.max(0,movesRemaining-1);$("moves-left").textContent=movesRemaining;}
+ await resolve({from:a,to:b,specialPair:!!A?.special&&!!B?.special});
+ if(goalRemaining<=0){await finishLevel(true);return;}
+ if(movesRemaining<=0){await finishLevel(false);return;}
+ busy=false;resetHintTimer();
+ if(!hasMove())autoShuffleNoMoves();
+}
+function hasMove(){
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)for(const [dr,dc] of [[0,1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr>=SIZE||cc>=SIZE)continue;swapData({r,c},{r:rr,c:cc});const ok=detect().clear.size>0||!!board[r][c]?.special||!!board[rr][cc]?.special;swapData({r,c},{r:rr,c:cc});if(ok)return true}return false;
+}
+function saveProgress(){
+ localStorage.setItem("starMatchLamps",String(lamps));
+ localStorage.setItem("starMatchLevel",String(currentLevel));
+ updateMenu();
+}
+function updateMenu(){
+ $("menu-lamps").textContent=lamps;
+ $("game-lamps").textContent=lamps;
+}
+function showPrepare(level=currentLevel){
+ currentLevel=level;selectedBoosters=[];
+ $("menu-screen").style.display="none";$("levels-screen").style.display="none";$("prepare-screen").style.display="flex";
+ $("prepare-title").textContent="УРОВЕНЬ "+level;
+ $("boost-status").textContent="Модификатор не выбран";
+ document.querySelectorAll(".prepare-booster").forEach(b=>{b.classList.remove("chosen");const cost={planeRocket:1,bombRocket:2,rainbowBomb:3}[b.dataset.boost];b.disabled=lamps<cost;});
+}
+function applyBoosters(types){
+ const pairs={planeRocket:["plane","rocket"],bombRocket:["bomb","rocket"],rainbowBomb:["rainbow","bomb"]};
+ const spots=[[1,1],[3,3],[5,5]];
+ types.forEach((type,index)=>{
+  const pair=pairs[type];if(!pair)return;
+  const [r,c]=spots[index]||[1+index%5,1];
+  for(let j=0;j<2;j++){
+   const gem=board[r][c+j];gem.special=pair[j];gem.dir=pair[j]==="rocket"?"vertical":null;
+   if(pair[j]==="rocket")gem.face=j===0?"right":"left";
+  }
+ });
+}
+function showGame(level=currentLevel){
+ currentLevel=level;localStorage.setItem("starMatchLevel",String(currentLevel));
+ $("menu-screen").style.display="none";$("levels-screen").style.display="none";$("prepare-screen").style.display="none";$("game-screen").style.display="block";$("victory-rainbow").style.display="none";
+ paused=false;activeModifier=null;selected=null;busy=false;levelEnding=false;
+ goalRemaining=LEVELS[level]?.goal??25;movesRemaining=LEVELS[level]?.moves??20;
+ $("goal-left").textContent=goalRemaining;
+ makeBoard();applyBoosters(selectedBoosters);selectedBoosters=[];render(false);resetHintTimer();updateMenu();
+}
+function showLevels(){
+ $("menu-screen").style.display="none";$("levels-screen").style.display="flex";
+ const track=$("level-track");track.innerHTML="";
+ const path=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ path.setAttribute("viewBox","0 0 100 100");path.setAttribute("preserveAspectRatio","none");
+ const line=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+ line.setAttribute("points","10,25 30,25 50,25 70,25 90,25 90,75 70,75 50,75 30,75 10,75");
+ line.setAttribute("fill","none");line.setAttribute("stroke","#7897c8");line.setAttribute("stroke-width","1.8");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");path.appendChild(line);track.appendChild(path);
+ const order=[1,2,3,4,5,10,9,8,7,6];
+ for(const n of order){
+  const ready=!!LEVELS[n];
+  const b=document.createElement("button");b.className="level-node"+(ready?" unlocked":"")+(n===currentLevel?" current":"");
+  b.textContent=ready?String(n):"🔒";b.disabled=!ready;b.title=ready?"Начать уровень "+n:"Уровень ещё не готов";
+  if(ready)b.onclick=()=>showPrepare(n);
+  track.appendChild(b);
+ }
+}
+$("play-btn").onclick=()=>showPrepare(currentLevel);
+$("levels-btn").onclick=showLevels;
+$("levels-back").onclick=()=>{$("levels-screen").style.display="none";$("menu-screen").style.display="flex";updateMenu();};
+$("prepare-back").onclick=()=>{
+ if(selectedBoosters.length){const costs={planeRocket:1,bombRocket:2,rainbowBomb:3};lamps+=selectedBoosters.reduce((sum,t)=>sum+costs[t],0);selectedBoosters=[];saveProgress();}
+ $("prepare-screen").style.display="none";$("menu-screen").style.display="flex";updateMenu();
+};
+document.querySelectorAll(".prepare-booster").forEach(b=>b.addEventListener("click",()=>{
+ const type=b.dataset.boost,cost={planeRocket:1,bombRocket:2,rainbowBomb:3}[type];
+ const at=selectedBoosters.indexOf(type);
+ if(at>=0){
+  selectedBoosters.splice(at,1);lamps+=cost;b.classList.remove("chosen");
+  $("boost-status").textContent="Модификатор отменён";
+ }else{
+  if(lamps<cost){$("boost-status").textContent="Недостаточно лампочек";return;}
+  selectedBoosters.push(type);lamps-=cost;b.classList.add("chosen");
+  $("boost-status").textContent="Выбрано модификаторов: "+selectedBoosters.length;
+ }
+ saveProgress();
+ document.querySelectorAll(".prepare-booster").forEach(x=>{
+  const c={planeRocket:1,bombRocket:2,rainbowBomb:3}[x.dataset.boost];
+  x.disabled=!selectedBoosters.includes(x.dataset.boost)&&lamps<c;
+ });
+}));
+$("start-level").onclick=()=>showGame(currentLevel);
+$("exit").onclick=()=>{
+ clearTimeout(hintTimer);hintTimer=null;
+ paused=false;busy=false;levelEnding=false;activeModifier=null;selected=null;
+ $("overlay").classList.remove("show");$("win-overlay").classList.remove("show");
+ $("victory-rainbow").style.display="none";
+ $("game-screen").style.display="none";$("prepare-screen").style.display="none";
+ $("menu-screen").style.display="flex";updateMenu();
+};
+makeBoard();render(false);$("game-screen").style.display="none";$("prepare-screen").style.display="none";$("menu-screen").style.display="flex";updateMenu();
+</script>
+</body>
+</html>
