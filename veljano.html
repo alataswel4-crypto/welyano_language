@@ -359,12 +359,25 @@ async function loadCommands() {
     }
     window.veljanoMaintenance = false;
 
-    const re = /\[([^\]]+)\]\s*:\s*(\S+)/g;
+    /* Формат строки: (буква.пароль.цифры)[название]: ссылка
+
+       Буква: A — альфа (нужен пароль), B — бета (на тестировании),
+       C — готовая, показывается как «вэлья-апп»,
+       D — готовая, показывается как «игра».
+       Пароль — только буквы, может отсутствовать.
+       Цифры — версия вида 0.0.9.0, может отсутствовать.
+       Разделитель — точка или точка с запятой.
+       Старый формат [название]: ссылка тоже работает. */
+    const re = /\s*(?:\(\s*([A-Da-d])\s*(?:[.;]\s*([A-Za-zА-Яа-яЁё]+))?\s*(?:[.;]\s*(\d+(?:\.\d+)*))?\s*\))?\s*\[([^\]]+)\]\s*:\s*(\S+)/g;
 
     let m;
     while ((m = re.exec(text)) !== null) {
-      const key = m[1].trim();
-      let url = m[2].trim();
+      const key = m[4].trim();
+      let url = m[5].trim();
+
+      const ver = (m[1] || 'C').toUpperCase(); /* без скобок считаем готовым аппом */
+      const pass = m[2] || '';
+      const verNum = m[3] || '';
 
       if (url.startsWith('https://github.com/')) {
         url = url.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/');
@@ -373,8 +386,9 @@ async function loadCommands() {
         url = RAW_BASE + url.replace(/^\/+/, '');
       }
 
-      if (key && url) commands.push({ key, path: url });
+      if (key && url) commands.push({ key, path: url, ver, pass, verNum });
     }
+
   }
   return commands;
 }
@@ -878,9 +892,14 @@ async function executeCommand(raw) {
     try { cmds = (window.getCommands ? await window.getCommands() : await loadCommands()); } catch (e) {}
 
     const cmdRes = findInCommands(query, cmds || []);
-    cmdRes.results.forEach(c => apps.push({ key: c.key, path: c.path }));
-    allTypos.push(...cmdRes.typos);
 
+    cmdRes.results.forEach(c => apps.push({
+      key: c.key, path: c.path,
+      ver: c.ver || 'C', pass: c.pass || '', verNum: c.verNum || ''
+    }));
+
+    allTypos.push(...cmdRes.typos);
+    
     try {
       const files = await loadFileList();
       const fileRes = findInFiles(query, files);
@@ -966,12 +985,29 @@ function renderSearchResults(query, apps, results, typos = []) {
     cardsHtml += '<div style="font-size:15px;font-weight:800;margin:4px 0 8px;color:#1a1a1a;">' + veljanoTr('Вэлья-аппы') + '</div>';
 
     apps.forEach((a, i) => {
+
+      const badge = a.ver === 'D' ? 'игра' :
+                    a.ver === 'B' ? 'бета-версия' :
+                    a.ver === 'A' ? 'альфа-версия' : 'вэлья-апп';
+
+      /* буква и цифры версии — одной строкой, 🔒 если есть пароль */
+      const verLine = a.ver + (a.verNum ? ' · ' + a.verNum : '') +
+                      (a.pass ? ' 🔒' : '');
+
       cardsHtml += `
+
         <button class="card-btn" onclick="openApp(${i})">
-          <div class="badge">вэлья-апп</div>
+
+          <div class="badge">${escapeHtml(badge)}</div>
+
           <div class="title">${escapeHtml(a.key)}</div>
+
+          <div class="desc">${escapeHtml(verLine)}</div>
+
         </button>`;
+
     });
+
   }
   /* подсказки по опечаткам: голубой блок с кнопками-вариантами */
   if (typos.length) {
@@ -1243,13 +1279,37 @@ function renderSearchResults(query, apps, results, typos = []) {
       /* открытие вэлья-аппа из результатов: раньше кнопки ссылались
          на openApp, а самой функции на странице не было —
          клик уходил в никуда */
-      function openApp(i) {
-        var a = APPS[i];
-        if (!a) return;
-        if (window.parent && window.parent.runFile) {
-          window.parent.runFile(a.path);
-        }
-      }
+function openApp(i) {
+
+  var a = APPS[i];
+
+  if (!a) return;
+
+  /* если у аппа есть пароль — спрашиваем его перед открытием */
+  if (a.pass) {
+
+    var p = prompt('Введите пароль для «' + a.key + '»:', '');
+
+    if (p === null) return;
+
+    if (p.trim().toLowerCase() !== String(a.pass).toLowerCase()) {
+
+      alert('Неверный пароль');
+
+      return;
+
+    }
+
+  }
+
+  if (window.parent && window.parent.runFile) {
+
+    window.parent.runFile(a.path);
+
+  }
+
+}
+
 
       function toggleWikiList() {
         var list = document.getElementById('wikiList');
@@ -1767,16 +1827,62 @@ searchInput.addEventListener('keydown', e => {
   .cmd-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
   .cmd-btn:active { transform: translateY(1px); }
 
-  /* плашка процента использования справа на кнопке */
-  .cmd-btn .cmd-use {
-    float: right;
-    font-size: .78rem;
-    font-weight: 800;
-    background: rgba(255,255,255,.22);
-    padding: 3px 9px;
-    border-radius: 10px;
-    margin-left: 10px;
-  }
+/* плашка процента использования справа на кнопке */
+
+.cmd-btn .cmd-use {
+
+  float: right;
+
+  font-size: .78rem;
+
+  font-weight: 800;
+
+  background: rgba(255,255,255,.22);
+
+  padding: 3px 9px;
+
+  border-radius: 10px;
+
+  margin-left: 10px;
+
+}
+
+/* плашка типа версии (альфа / бета / вэлья-апп / игра) */
+
+.cmd-btn .cmd-badge {
+
+  display: inline-block;
+
+  font-size: .72rem;
+
+  font-weight: 800;
+
+  background: rgba(255,255,255,.22);
+
+  padding: 2px 8px;
+
+  border-radius: 8px;
+
+  margin-bottom: 3px;
+
+}
+
+.cmd-btn .cmd-name { font-weight: 800; }
+
+/* буква версии и цифры — одной строкой под названием */
+
+.cmd-btn .cmd-ver {
+
+  font-size: .78rem;
+
+  opacity: .85;
+
+  letter-spacing: .5px;
+
+  margin-top: 2px;
+
+}
+
 </style>
 
 
@@ -1959,12 +2065,46 @@ searchInput.addEventListener('keydown', e => {
         const p = window.veljanoUsagePercent
           ? window.veljanoUsagePercent(statKeyOf(c))
           : null;
-        b.innerHTML = escapeHtml(c.key) +
-          (p === null ? '' : '<span class="cmd-use">' + p + '%</span>');
-        b.addEventListener('click', function () {
-          /* открываем вэлья-апп по выбранной команде */
-          runFile(c.path);
-        });
+    /* версия из скобок: A — альфа, B — бета, C — вэлья-апп, D — игра.
+
+       Если скобок нет (старый формат) — считаем готовым вэлья-аппом */
+    const ver = c.ver || 'C';
+
+    const verNum = c.verNum || '';
+
+    const hasPass = !!c.pass;
+
+    const badgeName = ver === 'D' ? 'игра' :
+                      ver === 'B' ? 'бета-версия' :
+                      ver === 'A' ? 'альфа-версия' : 'вэлья-апп';
+
+    const verLine = ver + (verNum ? ' · ' + verNum : '') + (hasPass ? ' 🔒' : '');
+
+    b.innerHTML = '<span class="cmd-badge">' + escapeHtml(veljanoTr(badgeName)) + '</span><br>' +
+
+      '<span class="cmd-name">' + escapeHtml(c.key) + '</span>' +
+
+      '<div class="cmd-ver">' + escapeHtml(verLine) + '</div>' +
+
+      (p === null ? '' : '<span class="cmd-use">' + p + '%</span>');
+
+    b.addEventListener('click', function () {
+
+      /* если у аппа есть пароль — сначала спрашиваем его */
+      const enter = function () { runFile(c.path); };
+
+      if (!hasPass) { enter(); return; }
+
+      const p2 = prompt(veljanoTr('Введите пароль для «' + c.key + '»'), '');
+
+      if (p2 === null) return;
+
+      if (p2.trim().toLowerCase() === String(c.pass).toLowerCase()) enter();
+
+      else showEmptyError('Неверный пароль для «' + c.key + '»');
+
+    });
+
         wrap.appendChild(b);
       });
     }
