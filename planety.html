@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Планеты Солнечной системы</title></head>
+<body>
+<h1>Планеты Солнечной системы</h1>
+<div id="out"></div>
+<script>
+const planets=[
+{name:"Меркурий",d:"4 879 км",dist:"57,9 млн км",year:"88 сут",moons:0},
+{name:"Венера",d:"12 104 км",dist:"108,2 млн км",year:"225 сут",moons:0},
+{name:"Земля",d:"12 742 км",dist:"149,6 млн км",year:"365,25 сут",moons:1},
+{name:"Марс",d:"6 779 км",dist:"227,9 млн км",year:"687 сут",moons:2},
+{name:"Юпитер",d:"139 820 км",dist:"778,5 млн км",year:"11,86 лет",moons:95},
+{name:"Сатурн",d:"116 460 км",dist:"1,43 млрд км",year:"29,46 лет",moons:146},
+{name:"Уран",d:"50 724 км",dist:"2,87 млрд км",year:"84 года",moons:28},
+{name:"Нептун",d:"49 244 км",dist:"4,5 млрд км",year:"164,8 лет",moons:16}
+];
+const out=document.getElementById("out");
+planets.forEach(p=>{
+const b=document.createElement("button");
+b.textContent=p.name;
+b.onclick=()=>alert(p.name+"\nДиаметр: "+p.d+"\nОт Солнца: "+p.dist+"\nГод: "+p.year+"\nСпутников: "+p.moons);
+out.appendChild(b);
+});
+</script>
+
+<style>
+body{font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#1a1a3e,#05050f);color:#e8e8ff;text-align:center;padding:20px;margin:0;min-height:100vh}
+h1{background:linear-gradient(90deg,#ffb347,#ff6b6b,#a06bff);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:2em;letter-spacing:1px}
+#out{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px auto;max-width:900px}
+#out button{background:linear-gradient(145deg,#2a2a5a,#15152e);color:#e8e8ff;border:1px solid #4a4a8a;border-radius:50px;padding:12px 22px;font-size:15px;cursor:pointer;transition:.3s;box-shadow:0 4px 15px rgba(0,0,0,.5)}
+#out button:hover{transform:translateY(-4px) scale(1.05);border-color:#ffb347;box-shadow:0 8px 25px rgba(255,179,71,.4);color:#ffb347}
+#out button:active{transform:scale(.95)}
+#panel{max-width:600px;margin:20px auto;padding:20px;background:rgba(30,30,70,.7);border:1px solid #4a4a8a;border-radius:16px;backdrop-filter:blur(8px);display:none;animation:fade .4s}
+@keyframes fade{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+#panel h2{margin:0 0 12px;color:#ffb347}
+#panel .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #33335a}
+#panel .row:last-child{border:none}
+#panel .row span:first-child{color:#9a9ad0}
+#panel .row span:last-child{font-weight:bold}
+</style>
+<div id="panel"></div>
+<script>
+const panel=document.getElementById("panel");
+const labels={d:"Диаметр",dist:"От Солнца",year:"Год",moons:"Спутников"};
+document.querySelectorAll("#out button").forEach((b,i)=>{
+  b.onclick=()=>{
+    const p=planets[i];
+    panel.innerHTML="<h2>"+p.name+"</h2>"+Object.keys(labels).map(k=>'<div class="row"><span>'+labels[k]+'</span><span>'+p[k]+'</span></div>').join("");
+    panel.style.display="block";
+    panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  };
+});
+</script>
+</body>
+</html>
