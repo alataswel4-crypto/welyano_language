@@ -2,769 +2,801 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Редактор</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вэльянский язык</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #ff8c1a 0%, #ff5a2b 45%, #e6273e 100%);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .window {
+    flex: 1; margin: 16px;
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(120, 20, 0, .35);
+    display: flex; flex-direction: column; overflow: hidden;
+    min-height: 0;
+  }
+  .window .title {
+    padding: 10px 16px; font-weight: 700; color: #e6273e;
+    border-bottom: 2px solid #ffe9d6; font-size: 15px;
+  }
+  textarea {
+    flex: 1; border: none; outline: none; resize: none;
+    font-family: Consolas, monospace; font-size: 15px;
+    padding: 14px; line-height: 1.5;
+  }
+  .toolbar {
+    display: flex; gap: 10px; padding: 12px;
+    border-top: 2px solid #ffe9d6; align-items: center;
+  }
+  button {
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  #runBtn {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #e6273e; color: #fff; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(230,39,62,.45);
+    flex-shrink: 0;
+  }
+  #showBtn { background: #fff; color: #e6273e; border: 2px solid #e6273e; padding: 10px 16px; }
+  #saveBtn { background: #ff8c1a; color: #fff; padding: 10px 16px; }
 
-    body {
-        font-family: Arial, sans-serif;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        background: #f5f5f5;
-    }
+  #runwin {
+    display: none; position: fixed; inset: 0; z-index: 20;
+    background: rgba(60,10,0,.55); padding: 14px;
+  }
+  #runwin.open { display: flex; }
+  #runwin .screen {
+    flex: 1; background: #fffdf7; border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  #runwin .bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; background: #ffe9d6; font-weight: 700; color: #b03030;
+  }
+  #runwin .close {
+    background: #e6273e; color: #fff; padding: 6px 14px; border-radius: 10px;
+  }
+  #runwin .stage {
+    flex: 1; position: relative; min-height: 0;
+  }
+  #runwin .stage canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    background: #fffdf7;
+  }
+  #runwin .log {
+    max-height: 30%; overflow: auto; padding: 8px 14px;
+    font-size: 13px; line-height: 1.6; border-top: 1px solid #ffe9d6;
+  }
+  .ok   { color: #1a7f37; }
+  .bad  { color: #b03030; }
+  .drop { color: #999; font-style: italic; }
 
-    /* Верхняя панель с кнопками режимов */
-    .mode-bar {
-        display: flex;
-        gap: 10px;
-        padding: 10px;
-        background: #2d2d2d;
-    }
-
-    .mode-btn {
-        width: 46px;
-        height: 46px;
-        font-size: 20px;
-        cursor: pointer;
-        border: none;
-        border-radius: 8px;
-        background: #444;
-        color: #ddd;
-    }
-
-    .mode-btn.active {
-        background: #4a90d9;
-        color: #fff;
-    }
-
-    /* Общая область */
-    .panel {
-        flex: 1;
-        display: none;
-        flex-direction: column;
-        padding: 10px;
-        min-height: 0;
-    }
-
-    .panel.active { display: flex; }
-
-    /* Панель инструментов внутри режима кода */
-    .code-tools {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 8px;
-    }
-
-    .code-tools .action-btn {
-        height: 32px;
-        font-size: 13px;
-        cursor: pointer;
-        border: none;
-        border-radius: 6px;
-        background: #333;
-        color: #fff;
-        padding: 0 12px;
-    }
-
-    .code-tools .action-btn:hover { background: #555; }
-    .code-tools .action-btn:active { background: #4a90d9; }
-    .code-tools .copy-btn { margin-left: auto; }
-
-    /* Панель под кнопки (в режиме карандаша) */
-    .tools-bar {
-        height: 50px;
-        flex-shrink: 0;
-        border: 2px dashed #aaa;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 10px;
-        margin-bottom: 10px;
-        background: #fff;
-    }
-
-    /* Кнопки инструментов */
-    .tool-btn {
-        height: 32px;
-        font-size: 13px;
-        cursor: pointer;
-        border: none;
-        border-radius: 6px;
-        background: #e8e8e8;
-        color: #333;
-        padding: 0 12px;
-    }
-
-    .tool-btn:hover { background: #d5d5d5; }
-    .tool-btn:active { background: #4a90d9; color: #fff; }
-
-    /* Окно настроек */
-    .settings-panel {
-        display: none;
-        flex-shrink: 0;
-        border: 1px solid #ccc;
-        border-radius: 8px;
-        background: #fff;
-        margin-bottom: 10px;
-        max-height: 45%;
-        overflow: auto;
-    }
-
-    .settings-panel.open { display: block; }
-
-    .settings-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 8px 12px;
-        background: #eef3fa;
-        border-bottom: 1px solid #dde3ec;
-        position: sticky;
-        top: 0;
-        font-size: 14px;
-    }
-
-    .settings-head .head-buttons {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-    }
-
-    .settings-head button {
-        border: none;
-        background: none;
-        font-size: 14px;
-        cursor: pointer;
-        color: #666;
-        padding: 2px 6px;
-        border-radius: 4px;
-    }
-
-    .settings-head button:hover { background: #dde3ec; }
-
-    .settings-body { padding: 10px 12px; }
-
-    /* Сообщение о загрузке внешнего файла */
-    .settings-message {
-        font-size: 13px;
-        color: #888;
-        padding: 10px;
-    }
-
-    .settings-message.error { color: #c0392b; }
-
-    /* Стили блоков настроек */
-    .settings-body details {
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        margin-bottom: 8px;
-        overflow: hidden;
-    }
-
-    .settings-body summary {
-        padding: 8px 10px;
-        cursor: pointer;
-        font-weight: bold;
-        font-size: 13px;
-        background: #f7f7f7;
-        user-select: none;
-    }
-
-    .pblock { padding: 8px 10px; }
-
-    .row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0;
-        font-size: 13px;
-    }
-
-    .row label { min-width: 130px; color: #555; }
-
-    .row input[type=number], .row select, .row input[type=text] {
-        flex: 1;
-        padding: 4px 6px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 13px;
-        min-width: 50px;
-    }
-
-    .row input[type=color] {
-        width: 42px;
-        height: 26px;
-        padding: 0;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        background: none;
-    }
-
-    .row input[type=range] { flex: 1; }
-
-    /* Поле в карандашике — здесь показывается код */
-    .field {
-        flex: 1;
-        border: 1px solid #ccc;
-        border-radius: 8px;
-        background: #fff;
-        padding: 10px;
-        overflow: auto;
-        min-height: 0;
-    }
-
-    /* Выделение редактируемого элемента на экране */
-    .field .editor-selected {
-        outline: 2px dashed #4a90d9;
-        outline-offset: 2px;
-    }
-
-    /* Область кода */
-    #codeArea {
-        flex: 1;
-        width: 100%;
-        resize: none;
-        border: 1px solid #ccc;
-        border-radius: 8px;
-        padding: 10px;
-        font-family: monospace;
-        font-size: 14px;
-        line-height: 1.5;
-        outline: none;
-        white-space: pre;
-        overflow: auto;
-    }
+  #overlay {
+    display: none; position: fixed; inset: 0; z-index: 30;
+    background: rgba(60,10,0,.6); justify-content: center; align-items: center; padding: 20px;
+  }
+  #overlay.open { display: flex; }
+  #codebox {
+    background: #fff; border-radius: 16px; max-width: 720px; width: 100%;
+    max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  #codebox header {
+    padding: 12px 16px; display: flex; justify-content: space-between;
+    align-items: center; background: #ffe9d6;
+  }
+  #codebox pre {
+    padding: 14px; overflow: auto; font-size: 12px;
+    background: #2b1a12; color: #ffd9b0; flex: 1;
+    font-family: Consolas, monospace; white-space: pre-wrap;
+  }
 </style>
 </head>
 <body>
 
-    <!-- Кнопки переключения режимов -->
-    <div class="mode-bar">
-        <button class="mode-btn active" id="btnPencil" onclick="switchMode('pencil')" title="Экран">✏️</button>
-        <button class="mode-btn" id="btnCode" onclick="switchMode('code')" title="Код">&lt;/&gt;</button>
+  <div class="window">
+    <div class="title">Вэльянский язык — редактор кода</div>
+    <textarea id="code" spellcheck="false"></textarea>
+    <div class="toolbar">
+      <button id="runBtn" title="Запустить">▶</button>
+      <button id="showBtn">Показать код в HTML</button>
+      <button id="saveBtn">Сохранить</button>
     </div>
+  </div>
 
-    <!-- Режим карандаша -->
-    <div class="panel active" id="panelPencil">
-        <div class="tools-bar">
-            <button class="tool-btn" onclick="insertScreen()">Экран</button>
-            <button class="tool-btn" onclick="insertButton()">Кнопка</button>
-        </div>
-
-        <!-- Окно настроек: разделы загружаются из csskonstruktor.html -->
-        <div class="settings-panel" id="settingsPanel">
-            <div class="settings-head">
-                <span>Настройки: <b id="settingsBtnName">—</b></span>
-                <div class="head-buttons">
-                    <button onclick="loadSettingsPanel()" title="Заново загрузить настройки с GitHub">↻ Обновить</button>
-                    <button onclick="closeSettings()" title="Закрыть">✕</button>
-                </div>
-            </div>
-            <div class="settings-body" id="settingsBody">
-                <div class="settings-message" id="settingsMessage">Загружаю панель настроек…</div>
-            </div>
-        </div>
-
-        <div class="field" id="previewField"></div>
+  <div id="runwin">
+    <div class="screen">
+      <div class="bar">
+        <span>Вэльянский язык — результат</span>
+        <button id="closewin" class="close">✕</button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="log" id="log"></div>
     </div>
+  </div>
 
-    <!-- Режим кода -->
-    <div class="panel" id="panelCode">
-        <div class="code-tools">
-            <button class="action-btn" onclick="indentLines(-1)" title="Убрать отступ (Shift+Tab)">⇤ Убрать</button>
-            <button class="action-btn" onclick="indentLines(1)" title="Добавить отступ (Tab)">⇥ Отступ</button>
-            <button class="action-btn copy-btn" id="copyBtn" onclick="copyCode()" title="Копировать код">Копировать</button>
-        </div>
-        <textarea id="codeArea" spellcheck="false"></textarea>
+  <div id="overlay">
+    <div id="codebox">
+      <header>
+        <b>Код программы в HTML</b>
+        <span>
+          <button id="copyBtn" style="background:#e6273e;color:#fff;padding:8px 14px;">Копировать</button>
+          <button id="closeBtn" style="background:#ccc;color:#333;padding:8px 14px;">✕</button>
+        </span>
+      </header>
+      <pre id="htmlcode"></pre>
     </div>
+  </div>
 
 <script>
-    // Код по умолчанию
-    const defaultCode = `<!DOCTYPE html>
-<html>
-<head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body>
+// ===== Словарь языка =====
+const COMMANDS = [
+  { name: 'квадрат',       stems: ['квадр'],   kind: 'rect' },
+  { name: 'прямоугольник', stems: ['прямоуг'], kind: 'rect' },
+  { name: 'круг',          stems: ['круг', 'круж'], kind: 'round' },
+  { name: 'треугольник',   stems: ['треуг'],   kind: 'poly', sides: 3 },
+  { name: 'пятиугольник',  stems: ['пятиуг'],  kind: 'poly', sides: 5 },
+  { name: 'шестиугольник', stems: ['шестиуг'], kind: 'poly', sides: 6 },
+  { name: 'семиугольник',  stems: ['семиуг'],  kind: 'poly', sides: 7 }
+];
 
-</body>
-</html>`;
+const COLORS = [
+  { name: 'красный',    stems: ['красн'],                  hex: '#e6194b' },
+  { name: 'оранжевый',  stems: ['оранж'],                  hex: '#f58231' },
+  { name: 'жёлтый',     stems: ['желт', 'жолт'],           hex: '#ffe119' },
+  { name: 'зелёный',    stems: ['зелен', 'зелён'],         hex: '#3cb44b' },
+  { name: 'голубой',    stems: ['голуб'],                  hex: '#42d4f4' },
+  { name: 'синий',      stems: ['син'],                    hex: '#4363d8' },
+  { name: 'фиолетовый', stems: ['фиолет', 'филет', 'флолет'], hex: '#911eb4' },
+  { name: 'розовый',    stems: ['розов'],                  hex: '#f032e6' },
+  { name: 'коричневый', stems: ['коричн'],                 hex: '#9a6324' },
+  { name: 'чёрный',     stems: ['черн', 'чорн'],           hex: '#000000' },
+  { name: 'белый',      stems: ['бел'],                    hex: '#ffffff' },
+  { name: 'серый',      stems: ['сер'],                    hex: '#808080' }
+];
 
-    // Файл с разделами и полями настроек (панель CSS-конструктора)
-    const SETTINGS_URL = 'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/csskonstruktor.html';
+const STOPWORDS = new Set([
+  'на', 'в', 'во', 'из', 'от', 'до', 'по', 'к', 'и', 'за', 'у', 'при', 'с', 'со'
+]);
 
-    const codeArea = document.getElementById('codeArea');
-    const previewField = document.getElementById('previewField');
-    const copyBtn = document.getElementById('copyBtn');
-    const settingsPanel = document.getElementById('settingsPanel');
-    const settingsBody = document.getElementById('settingsBody');
+const stage = document.getElementById('stage');
+const cv    = document.getElementById('cv');
+const win   = document.getElementById('runwin');
+const codeEl = document.getElementById('code');
 
-    const INDENT = '    ';
-    let buttonCounter = 0; // счётчик кнопок
-    let divCounter = 0;    // счётчик экранов
-    let currentId = null;  // какой элемент сейчас редактируется
-    let loadCounter = 0;   // защита от наложения двух загрузок
+let hasRun = false;
 
-    // Поля, которые не являются CSS-свойствами и в style не пишутся
-    const NON_CSS_IDS = new Set(['text-content']);
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({length: m + 1}, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(
+        d[i-1][j] + 1,
+        d[i][j-1] + 1,
+        d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)
+      );
+  return d[m][n];
+}
 
-    // Записываем код по умолчанию
-    codeArea.value = defaultCode;
+function stemTolerance(s) {
+  return s.length >= 5 ? 2 : s.length >= 4 ? 1 : 0;
+}
 
-    // Показываем код в поле карандашика
-    function updatePreview() {
-        previewField.innerHTML = codeArea.value;
-        markSelection();
+function matchesStem(word, stems) {
+  return stems.some(s => word.startsWith(s) || lev(word, s) <= stemTolerance(s));
+}
+
+function splitNumUnit(t) {
+  const m = t.match(/^(-?\d+(?:[.,]\d+)?)(с|c|сек|cек|секунд\w*|cекунд\w*)?$/i);
+  if (!m) return null;
+  return { num: parseFloat(m[1].replace(',', '.')), sec: !!m[2] };
+}
+
+const isSecUnit = t => /^(с|c|сек|cек|секунд\w*|cекунд\w*)$/i.test(t);
+
+// ===== Разбор строки: 1 строка = 1 команда =====
+// «N угол», «N угла», «N углов», «Nугольник» — N-угольник.
+// «угол K V» — задать угол номер K равным V.
+function parseLine(line) {
+  const quoted = [];
+  line.replace(/"([^"]*)"/g, (_, id) => { quoted.push(id.trim()); return _; });
+
+  const clean = line.replace(/"[^"]*"/g, ' ').toLowerCase().replace(/ё/g, 'е');
+  const raw = clean.replace(/[^а-яa-z0-9\s.-]/gi, ' ').split(/\s+/).filter(Boolean);
+
+  // Склейка «цифра + угол...»: 7угольник, 7 угол, 7 угла, 4 углов, 100 угольник
+  const words = [];
+  for (let i = 0; i < raw.length; i++) {
+    const t = raw[i];
+    const glued = t.match(/^(\d+)(уголь[а-я]*)$/);
+    if (glued) { words.push({ poly: parseInt(glued[1], 10) }); continue; }
+    if (/^\d+$/.test(t) && raw[i + 1] && /^угол/.test(raw[i + 1])) {
+      words.push({ poly: parseInt(t, 10) });
+      i++;
+      continue;
     }
+    if (/^уголь/.test(t)) { words.push({ lonelyPoly: t }); continue; }
+    words.push(t);
+  }
 
-    codeArea.addEventListener('input', updatePreview);
-    updatePreview();
+  const dropped = [];
+  let cmd = null, color = null;
+  let x = null, y = null, w = null, h = null;
+  let marker = null;
+  let coordMode = false;
+  let moveMode = false;
+  let preMoveWords = null;
+  const bare = [];
+  const extra = [];
+  const moveTokens = [];
+  const angles = {};
+  let angleWord = false;
+  let angleIdx = null;
+  let circleAngle = false;
+  const notes = [];
 
-    // ===== Загрузка панели настроек из внешнего файла =====
-
-    // Перезагружает панель с GitHub. Можно вызывать сколько угодно раз
-    async function loadSettingsPanel() {
-        loadCounter++;
-        const myLoad = loadCounter; // номер этой загрузки
-
-        // Показываем сообщение
-        settingsBody.innerHTML = '<div class="settings-message">Загружаю панель настроек с GitHub…</div>';
-
-        try {
-            // Метка времени + no-store — браузер не берёт старую копию из кэша
-            const res = await fetch(SETTINGS_URL + '?t=' + Date.now(), { cache: 'no-store' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const html = await res.text();
-
-            // Если за это время нажали «Обновить» ещё раз — эта загрузка уже не актуальна
-            if (myLoad !== loadCounter) return;
-
-            const tpl = document.createElement('div');
-            tpl.innerHTML = html;
-
-            // Берём содержимое контейнера id="csskonstruktor",
-            // а если его нет — весь файл целиком
-            const parts = tpl.querySelector('#csskonstruktor') || tpl;
-            settingsBody.innerHTML = '';
-            settingsBody.appendChild(parts.cloneNode(true));
-
-            // Если сейчас открыт какой-то элемент — заполняем поля его значениями
-            if (currentId) {
-                resetControls();
-                const el = previewField.querySelector('#' + currentId);
-                if (el) {
-                    const s = el.getAttribute('style');
-                    if (s) parseStyleToControls(s);
-                    const tc = document.getElementById('text-content');
-                    if (tc) tc.value = el.textContent.trim();
-                }
-            }
-        } catch (err) {
-            if (myLoad !== loadCounter) return;
-            const message = settingsBody.querySelector('.settings-message');
-            if (message) {
-                message.textContent = 'Не удалось загрузить csskonstruktor.html (' + err.message + '). Проверь, что файл опубликован в репозитории, или нажми «Обновить» позже.';
-                message.classList.add('error');
-            }
-            console.error('Ошибка загрузки панели настроек:', err);
+  for (const wd of words) {
+    if (typeof wd !== 'string') {
+      if (wd.poly >= 3) {
+        if (cmd && cmd.kind === 'poly' && cmd.sides === wd.poly) {
+          // повтор той же команды — не мешает
+        } else {
+          cmd = { name: wd.poly + 'угольник', kind: 'poly', sides: wd.poly };
         }
+      } else {
+        notes.push(`угольника из ${wd.poly} углов не бывает`);
+      }
+      continue;
+    }
+    if (wd.lonelyPoly) { dropped.push('угольник без числа — не понял, сколько углов'); continue; }
+
+    if (STOPWORDS.has(wd)) continue;
+
+    if (wd === 'x' || wd === 'икс') {
+      if (moveMode) moveTokens.push({ marker: 'x' }); else marker = 'x';
+      continue;
+    }
+    if (wd === 'y' || wd === 'игрек') {
+      if (moveMode) moveTokens.push({ marker: 'y' }); else marker = 'y';
+      continue;
     }
 
-    loadSettingsPanel();
-
-    // ===== Поиск места для вставки =====
-
-    function findLastOpen(value, tag) {
-        const re = new RegExp('<' + tag + '\\b[^>]*\\bid="editor-' + tag + '-\\d+"[^>]*>', 'gi');
-        let m, last = null;
-        while ((m = re.exec(value)) !== null) last = m;
-        return last;
+    // слово «угол» — начало задания угла. Проверяем до чисел и независимо
+    // от того, найдена ли уже команда: порядок слов в строке не важен.
+    if (/^угол/.test(wd)) {
+      if (cmd && cmd.kind === 'round') {
+        notes.push('у круга нет углов — числа после «угол» не использую');
+        circleAngle = true;
+        continue;
+      }
+      if (angleIdx !== null) notes.push(`не понял величину угла ${angleIdx}`);
+      angleWord = true;
+      angleIdx = null;
+      continue;
     }
 
-    function findMatchingClose(value, fromPos, tag) {
-        const re = new RegExp('<' + tag + '\\b|</' + tag + '\\s*>', 'gi');
-        re.lastIndex = fromPos;
-        let m, depth = 1;
-        while ((m = re.exec(value)) !== null) {
-            if (m[0].startsWith('</')) {
-                depth--;
-                if (depth === 0) return m.index;
-            } else {
-                depth++;
-            }
+    const numInfo = splitNumUnit(wd);
+    if (numInfo) {
+      const num = numInfo.num;
+      if (numInfo.sec && moveMode) {
+        moveTokens.push({ num });
+        moveTokens.push({ sec: true });
+        continue;
+      }
+      if (moveMode) { moveTokens.push({ num }); continue; }
+
+      if (circleAngle) { dropped.push(String(num)); continue; }
+
+      if (angleWord && angleIdx === null) {
+        angleIdx = num;
+        continue;
+      }
+      if (angleIdx !== null) {
+        angles[angleIdx] = num;
+        angleIdx = null;
+        angleWord = false;
+        continue;
+      }
+
+      if (marker === 'x') { x = num; marker = null; }
+      else if (marker === 'y') { y = num; marker = null; }
+      else if (coordMode) {
+        if (x === null) x = num;
+        else if (y === null) y = num;
+        else extra.push(num);
+      }
+      else bare.push(num);
+      continue;
+    }
+
+    if (moveMode && isSecUnit(wd)) {
+      moveTokens.push({ sec: true });
+      continue;
+    }
+
+    if (!cmd) {
+      for (const c of COMMANDS) {
+        if (matchesStem(wd, c.stems)) { cmd = c; break; }
+      }
+      if (cmd) continue;
+    }
+    if (!color) {
+      for (const col of COLORS) {
+        if (matchesStem(wd, col.stems)) { color = col; break; }
+      }
+      if (color) continue;
+    }
+    if (!coordMode && !moveMode && matchesStem(wd, ['координат'])) { coordMode = true; continue; }
+    if (!moveMode && matchesStem(wd, ['перенес', 'перенос'])) {
+      moveMode = true;
+      coordMode = false;
+      marker = null;
+      preMoveWords = dropped.slice();
+      continue;
+    }
+
+    dropped.push(wd);
+  }
+  if (angleIdx !== null) notes.push(`не понял величину угла ${angleIdx}`);
+
+  for (const num of bare) {
+    if (w === null) w = num;
+    else if (h === null) h = num;
+    else extra.push(num);
+  }
+
+  let destX = null, destY = null, dur = null;
+  const mExtra = [];
+  {
+    const mnums = [];
+    let dm = null;
+    for (const t of moveTokens) {
+      if (t.marker) { dm = t.marker; continue; }
+      if (t.sec) {
+        for (let i = mnums.length - 1; i >= 0; i--) {
+          if (!mnums[i].isDur) { mnums[i].isDur = true; break; }
         }
-        return -1;
+        continue;
+      }
+      mnums.push({ v: t.num, axis: dm, isDur: false });
+      dm = null;
     }
-
-    function indentAt(value, pos) {
-        const lineStart = value.lastIndexOf('\n', pos) + 1;
-        const m = value.slice(lineStart, pos).match(/^[ \t]*/);
-        return m ? m[0] : '';
+    for (const item of mnums) {
+      if (item.isDur) { dur = item.v; continue; }
+      if (item.axis === 'x') destX = item.v;
+      else if (item.axis === 'y') destY = item.v;
+      else if (destX === null) destX = item.v;
+      else if (destY === null) destY = item.v;
+      else mExtra.push(item.v);
     }
+  }
 
-    function insertInsideElement(value, tag, markup) {
-        const open = findLastOpen(value, tag);
-        if (!open) return null;
-        const closeIdx = findMatchingClose(value, open.index, tag);
-        if (closeIdx === -1) return null;
+  return {
+    cmd, color, x, y, w, h, extra, angles, notes,
+    move: moveMode, destX, destY, dur, mExtra,
+    id: quoted.length ? quoted[0] : null,
+    extraIds: quoted.slice(1),
+    idTarget: (preMoveWords && preMoveWords.length) ? preMoveWords[0] : null,
+    dropped
+  };
+}
 
-        const base = indentAt(value, open.index);
-        const inner = base + INDENT;
-        const ins = '\n' + inner + markup.replace(/\n/g, '\n' + inner);
-        return value.slice(0, closeIdx) + ins + value.slice(closeIdx);
+const DEF_SIZE = 90, MARGIN = 10;
+
+// Построение многоугольника по внутренним углам.
+// СХЕМА:
+//   угол 1 — самый левый угол (у треугольника — левый конец основания);
+//   остальные углы — по часовой стрелке;
+//   у треугольника основание (сторона напротив угла 2) строго горизонтальное.
+//
+// Длины сторон: базово все 1, а подгоняются две стороны, СОСЕДНИЕ с самым
+// острым из заданных углов. Если решить не удалось — пробуются пары вокруг
+// остальных заданных углов, потом стороны 1 и 2.
+function polygonByAngles(name, w, h, sides, anglesSpec, notes) {
+  const targetSum = (sides - 2) * 180;
+
+  const a = new Array(sides).fill(null);
+  let sumSpec = 0, countSpec = 0;
+  for (let i = 1; i <= sides; i++) {
+    if (anglesSpec[i] !== undefined) { a[i - 1] = anglesSpec[i]; sumSpec += anglesSpec[i]; countSpec++; }
+  }
+  for (const k of Object.keys(anglesSpec)) {
+    if (Number(k) > sides) {
+      notes.push(`у ${name} нет угла ${k} (их всего ${sides}) — этот угол не учтён`);
     }
+  }
+  if (countSpec === sides && Math.abs(sumSpec - targetSum) > 0.01) {
+    const k = targetSum / sumSpec;
+    for (let i = 0; i < sides; i++) a[i] = Math.round(a[i] * k * 10) / 10;
+    notes.push(`сумма углов не сходится (нужно ${targetSum}°), поправил пропорционально`);
+  } else if (countSpec > 0 && countSpec < sides) {
+    const rest = (targetSum - sumSpec) / (sides - countSpec);
+    if (rest <= 0) {
+      notes.push('такие углы не сходятся, рисую правильный');
+      const e0 = targetSum / sides;
+      for (let i = 0; i < sides; i++) a[i] = e0;
+    } else {
+      for (let i = 0; i < sides; i++) {
+        if (a[i] === null) a[i] = Math.round(rest * 10) / 10;
+      }
+    }
+  } else if (countSpec === 0) {
+    const e0 = targetSum / sides;
+    for (let i = 0; i < sides; i++) a[i] = e0;
+  }
+  for (let i = 0; i < sides; i++) {
+    if (a[i] <= 0 || a[i] >= 180) {
+      notes.push('угол не может быть 180° и больше — рисую правильный');
+      const e0 = targetSum / sides;
+      for (let j = 0; j < sides; j++) a[j] = e0;
+      break;
+    }
+  }
 
-    function insertBeforeBodyEnd(value, insert) {
-        const bodyEnd = value.search(/<\/body>/i);
-        if (bodyEnd !== -1) {
-            return value.slice(0, bodyEnd) + insert + value.slice(bodyEnd);
+  const D = Math.PI / 180;
+
+  // Направление стороны 1→2: наклон вверх под углом a1 от горизонтали.
+  // Дальше на каждой вершине поворот на внешний угол (180 − внутренний)
+  // по часовой стрелке. Замыкающая сторона получается ровно горизонтальной
+  // (сумма внешних углов всегда 360°) — это и есть основание.
+  const dirs = [];
+  let hd = -a[0] * D;
+  dirs.push([Math.cos(hd), Math.sin(hd)]);
+  for (let k = 1; k < sides; k++) {
+    hd += (180 - a[k]) * D;
+    dirs.push([Math.cos(hd), Math.sin(hd)]);
+  }
+
+  // Кандидаты на подгон: пары сторон вокруг каждого заданного угла,
+  // сначала самый острый; без заданных углов — стороны 1 и 2.
+  const lens = new Array(sides).fill(1);
+  const specList = Object.keys(anglesSpec)
+    .map(Number)
+    .filter(k => k >= 1 && k <= sides)
+    .map(k => ({ k, v: a[k - 1] }))
+    .sort((p1, p2) => p1.v - p2.v);
+  const candidates = specList.map(s => [(s.k - 2 + sides) % sides, (s.k - 1) % sides]);
+  if (!candidates.length) candidates.push([0, 1]);
+
+  let solved = false;
+  for (const [p, q] of candidates) {
+    if (p === q) continue;
+    let bx = 0, by = 0;
+    for (let i = 0; i < sides; i++) {
+      if (i === p || i === q) continue;
+      bx -= dirs[i][0]; by -= dirs[i][1];
+    }
+    const det = dirs[p][0] * dirs[q][1] - dirs[p][1] * dirs[q][0];
+    if (Math.abs(det) < 1e-9) continue;
+    const Lp = (bx * dirs[q][1] - by * dirs[q][0]) / det;
+    const Lq = (dirs[p][0] * by - dirs[p][1] * bx) / det;
+    if (Lp > 1e-6 && Lq > 1e-6) {
+      lens[p] = Lp; lens[q] = Lq;
+      solved = true;
+      break;
+    }
+  }
+  if (!solved) {
+    notes.push('с такими углами стороны не сходятся ровно — нарисовал максимально близко');
+  }
+
+  const pts = [[0, 0]];
+  for (let k = 0; k < sides - 1; k++) {
+    const last = pts[pts.length - 1];
+    pts.push([last[0] + lens[k] * dirs[k][0], last[1] + lens[k] * dirs[k][1]]);
+  }
+
+  // Вписывание в рамку с сохранением пропорций — углы не искажаются
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [px, py] of pts) {
+    if (px < minX) minX = px; if (px > maxX) maxX = px;
+    if (py < minY) minY = py; if (py > maxY) maxY = py;
+  }
+  const sw = maxX - minX || 1, sh = maxY - minY || 1;
+  const scale = Math.min(w / sw, h / sh);
+  const ox = w / 2 - (minX + maxX) / 2 * scale;
+  const oy = h / 2 - (minY + maxY) / 2 * scale;
+  const points = pts.map(([px, py]) => [
+    Math.round((px * scale + ox) * 10) / 10,
+    Math.round((py * scale + oy) * 10) / 10
+  ]);
+  return { points, angles: a.map(v => Math.round(v * 10) / 10) };
+}
+
+function makeSvg(shape) {
+  const fillAttr = shape.color ? ` fill="${shape.color.hex}"` : '';
+  const idAttr = shape.id ? ` id="${shape.id}"` : '';
+  if (shape.tagType === 'rect') {
+    return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}"${idAttr}${fillAttr}/>`;
+  }
+  if (shape.tagType === 'circle') {
+    return `<circle cx="${shape.x + shape.w / 2}" cy="${shape.y + shape.h / 2}" r="${shape.w / 2}"${idAttr}${fillAttr}/>`;
+  }
+  if (shape.tagType === 'ellipse') {
+    return `<ellipse cx="${shape.x + shape.w / 2}" cy="${shape.y + shape.h / 2}" rx="${shape.w / 2}" ry="${shape.h / 2}"${idAttr}${fillAttr}/>`;
+  }
+  const pts = shape.points.map(([px, py]) =>
+    [Math.round((px + shape.x) * 10) / 10, Math.round((py + shape.y) * 10) / 10]);
+  return `<polygon points="${pts.map(q => q.join(',')).join(' ')}"${idAttr}${fillAttr}/>`;
+}
+
+function moveText(m) {
+  return `перенос в ${m.toX}, ${m.toY}${m.dur ? ' за ' + m.dur + ' с' : ''}`;
+}
+
+// ===== Компиляция: текст → объекты, движения, лог =====
+function compile(sizeW, sizeH) {
+  const shapes = [];
+  const idMap = {};
+  const rows = [];
+  const pendingMoves = [];
+  const lines = codeEl.value.split('\n');
+  let n = 0;
+
+  for (const raw of lines) {
+    if (!raw.trim()) continue;
+    n++;
+    const p = parseLine(raw);
+
+    if (p.cmd) {
+      const explicit = (p.x !== null && p.y !== null);
+      let bx, by;
+      if (explicit) {
+        bx = p.x; by = p.y;
+      } else {
+        const cell = DEF_SIZE + MARGIN;
+        const cols = Math.max(1, Math.floor((sizeW - MARGIN) / cell));
+        bx = MARGIN + (shapes.length % cols) * cell;
+        by = MARGIN + Math.floor(shapes.length / cols) * cell;
+      }
+      const sw = p.w !== null ? Math.abs(p.w) : DEF_SIZE;
+      const sh = p.h !== null ? Math.abs(p.h) : sw;
+
+      const hasAngles = Object.keys(p.angles).length > 0;
+      const usePoly = p.cmd.kind === 'poly' || hasAngles;
+      const polySides = p.cmd.kind === 'poly' ? p.cmd.sides : 4;
+
+      const shape = {
+        n, cmd: p.cmd, color: p.color,
+        baseX: bx, baseY: by, x: bx, y: by,
+        w: sw, h: sh, id: p.id,
+        tagType: null, moves: [], anim: [], svg: '',
+        finalAngles: null, notes: p.notes.slice()
+      };
+
+      if (p.cmd.kind === 'rect' && hasAngles) {
+        shape.notes.push('с заданными углами это уже четырёхугольник');
+      }
+      if (usePoly) {
+        const res = polygonByAngles(p.cmd.name, sw, sh, polySides, p.angles, shape.notes);
+        shape.points = res.points;
+        shape.finalAngles = res.angles;
+      }
+
+      if (p.id) idMap[p.id] = shape;
+
+      if (p.move) {
+        if (p.destX !== null && p.destY !== null) {
+          shape.moves.push({ toX: p.destX, toY: p.destY, dur: Math.max(0, p.dur || 0) });
+        } else {
+          rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести` });
         }
-        return value + '\n' + insert;
+      }
+      shapes.push(shape);
+    } else if (p.move) {
+      const targetId = p.id || p.idTarget;
+      if (!targetId) {
+        rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя` });
+      } else if (p.destX === null || p.destY === null) {
+        rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести «${targetId}»` });
+      } else {
+        pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY, dur: Math.max(0, p.dur || 0) });
+      }
+    } else {
+      const dropText = p.dropped.length ? ` (выкинуто: «${p.dropped.join(', ')}»)` : '';
+      rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял ни одного слова${dropText}` });
+    }
+  }
+
+  for (const m of pendingMoves) {
+    const s = idMap[m.targetId];
+    if (!s) {
+      rows.push({ n: m.n, cls: 'bad', text: `Строка ${m.n}: нет объекта «${m.targetId}»` });
+      continue;
+    }
+    s.moves.push({ toX: m.destX, toY: m.destY, dur: m.dur });
+  }
+
+  let totalMs = 0;
+  for (const s of shapes) {
+    s.tagType = s.points ? 'polygon'
+              : s.cmd.kind === 'rect' ? 'rect'
+              : (s.w !== s.h ? 'ellipse' : 'circle');
+    let cx = s.baseX, cy = s.baseY, acc = 0;
+    for (const m of s.moves) {
+      s.anim.push({ fromX: cx, fromY: cy, toX: m.toX, toY: m.toY, start: acc, dur: m.dur * 1000 });
+      cx = m.toX; cy = m.toY;
+      acc += m.dur * 1000;
+    }
+    s.x = cx; s.y = cy;
+    s.svg = makeSvg(s);
+    totalMs = Math.max(totalMs, acc);
+  }
+
+  for (const s of shapes) {
+    let text = `Строка ${s.n}: ${s.cmd.name} ${s.w} на ${s.h}`;
+    if (s.id) text += `, id «${s.id}»`;
+    if (s.anim.length) text += `, точка ${s.baseX}, ${s.baseY}`;
+    if (s.finalAngles) {
+      text += `, углы: ` + s.finalAngles.map((v, i) => `${i + 1} = ${v}°`).join(', ');
+    }
+    for (const m of s.moves) text += `, ${moveText(m)}`;
+    for (const note of s.notes) text += `  (${note})`;
+    if (rows.some(r => r.n === s.n)) continue;
+    rows.push({ n: s.n, cls: 'ok', text });
+  }
+  rows.sort((a, b) => a.n - b.n);
+
+  return { shapes, rows, totalMs };
+}
+
+function buildHtml(sizeW, sizeH) {
+  const { shapes } = compile(sizeW, sizeH);
+  const tags = shapes.map(s => '  ' + s.svg).join('\n');
+  return '<svg width="' + sizeW + '" height="' + sizeH + '">\n' + tags + '\n</svg>';
+}
+
+function drawShapeOnCanvas(ctx, shape, x, y) {
+  ctx.fillStyle = shape.color ? shape.color.hex : '#000000';
+  if (shape.tagType === 'rect') {
+    ctx.fillRect(x, y, shape.w, shape.h);
+  } else if (shape.tagType === 'circle') {
+    ctx.beginPath();
+    ctx.arc(x + shape.w / 2, y + shape.h / 2, shape.w / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (shape.tagType === 'ellipse') {
+    ctx.beginPath();
+    ctx.ellipse(x + shape.w / 2, y + shape.h / 2, shape.w / 2, shape.h / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const pts = shape.points;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] + x, pts[0][1] + y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i][0] + x, pts[i][1] + y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function shapePosAt(shape, t) {
+  if (!shape.anim.length) return { x: shape.x, y: shape.y };
+  let cx = shape.anim[0].fromX, cy = shape.anim[0].fromY;
+  for (const a of shape.anim) {
+    if (t >= a.start + a.dur) { cx = a.toX; cy = a.toY; continue; }
+    if (t > a.start) {
+      const k = a.dur ? (t - a.start) / a.dur : 1;
+      cx = a.fromX + (a.toX - a.fromX) * k;
+      cy = a.fromY + (a.toY - a.fromY) * k;
+    }
+    break;
+  }
+  return { x: cx, y: cy };
+}
+
+function renderLog(rows) {
+  const log = document.getElementById('log');
+  log.innerHTML = '';
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = r.cls;
+    row.textContent = r.text;
+    log.appendChild(row);
+  }
+}
+
+function runProgram() {
+  win.classList.add('open');
+
+  requestAnimationFrame(() => {
+    cv.width  = stage.clientWidth;
+    cv.height = stage.clientHeight;
+
+    const ctx = cv.getContext('2d');
+    const { shapes, rows, totalMs } = compile(cv.width, cv.height);
+    renderLog(rows);
+    hasRun = true;
+
+    function drawAll(t) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (const s of shapes) {
+        const pos = shapePosAt(s, t);
+        drawShapeOnCanvas(ctx, s, pos.x, pos.y);
+      }
     }
 
-    // ===== Кнопки инструментов =====
-
-    function insertScreen() {
-        divCounter++;
-        const id = 'editor-div-' + divCounter;
-        const markup = '<div id="' + id + '">\n\n</div>';
-
-        let newValue = insertInsideElement(codeArea.value, 'button', markup);
-        if (newValue === null) {
-            const base = indentAt(codeArea.value, codeArea.value.search(/<\/body>/i));
-            newValue = insertBeforeBodyEnd(codeArea.value, base + INDENT + '<div id="' + id + '">\n' + base + INDENT + '\n' + base + INDENT + '</div>\n');
-        }
-        codeArea.value = newValue;
-        updatePreview();
+    if (totalMs > 0) {
+      const t0 = performance.now();
+      function frame(now) {
+        const t = now - t0;
+        drawAll(Math.min(t, totalMs));
+        if (t < totalMs) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    } else {
+      drawAll(0);
     }
+  });
+}
 
-    function insertButton() {
-        buttonCounter++;
-        const id = 'editor-btn-' + buttonCounter;
-        const markup = '<button id="' + id + '"></button>';
+document.getElementById('runBtn').onclick = runProgram;
 
-        let newValue = insertInsideElement(codeArea.value, 'div', markup);
-        if (newValue === null) {
-            const base = indentAt(codeArea.value, codeArea.value.search(/<\/body>/i));
-            newValue = insertBeforeBodyEnd(codeArea.value, base + INDENT + '<button id="' + id + '"></button>\n');
-        }
-        codeArea.value = newValue;
-        updatePreview();
-        openSettingsFor(id);
-    }
+document.getElementById('closewin').onclick = () =>
+  win.classList.remove('open');
 
-    // ===== Окно настроек =====
+// ===== Автозакрытие кавычек =====
+function handleQuote(start, end) {
+  if (start !== end) {
+    const sel = codeEl.value.slice(start, end);
+    codeEl.setRangeText('"' + sel + '"', start, end, 'end');
+  } else if (codeEl.value[start] === '"') {
+    codeEl.selectionStart = codeEl.selectionEnd = start + 1;
+  } else {
+    codeEl.setRangeText('""', start, start, 'end');
+    codeEl.selectionStart = codeEl.selectionEnd = start + 1;
+  }
+}
 
-    previewField.addEventListener('click', function(e) {
-        const btn = e.target.closest('button[id^="editor-btn-"]');
-        if (btn) openSettingsFor(btn.id);
-    });
+codeEl.addEventListener('beforeinput', e => {
+  if (e.inputType === 'insertText' && e.data === '"') {
+    e.preventDefault();
+    handleQuote(codeEl.selectionStart, codeEl.selectionEnd);
+  }
+});
 
-    // Любое изменение в загруженных полях → обновляем код
-    settingsBody.addEventListener('input', applyChanges);
-    settingsBody.addEventListener('change', applyChanges);
+codeEl.addEventListener('keydown', e => {
+  if (e.key !== '"') return;
+  e.preventDefault();
+  handleQuote(codeEl.selectionStart, codeEl.selectionEnd);
+});
 
-    function openSettingsFor(id) {
-        currentId = id;
-        document.getElementById('settingsBtnName').textContent = id;
-        resetControls();
+document.getElementById('showBtn').onclick = () => {
+  const w = hasRun ? cv.width : 600;
+  const h = hasRun ? cv.height : 400;
+  document.getElementById('htmlcode').textContent = buildHtml(w, h);
+  document.getElementById('overlay').classList.add('open');
+};
+document.getElementById('closeBtn').onclick = () =>
+  document.getElementById('overlay').classList.remove('open');
+document.getElementById('overlay').onclick = e => {
+  if (e.target.id === 'overlay')
+    document.getElementById('overlay').classList.remove('open');
+};
+document.getElementById('copyBtn').onclick = () =>
+  navigator.clipboard.writeText(document.getElementById('htmlcode').textContent);
 
-        const el = previewField.querySelector('#' + id);
-        if (el) {
-            const s = el.getAttribute('style');
-            if (s) parseStyleToControls(s);
-            const tc = document.getElementById('text-content');
-            if (tc) tc.value = el.textContent.trim();
-        }
-
-        settingsPanel.classList.add('open');
-        markSelection();
-    }
-
-    function closeSettings() {
-        currentId = null;
-        settingsPanel.classList.remove('open');
-        markSelection();
-    }
-
-    // Сбрасываем значения у всех полей, которые сейчас есть в панели
-    function resetControls() {
-        const inputs = settingsBody.querySelectorAll('input, select');
-        inputs.forEach(el => {
-            if (!el.id) return;
-            const type = (el.getAttribute('type') || '').toLowerCase();
-            if (el.tagName === 'SELECT') {
-                el.selectedIndex = 0;
-            } else if (type === 'checkbox') {
-                el.checked = false;
-            } else if (type === 'range') {
-                el.value = el.max || 100;
-            } else if (type === 'color') {
-                el.value = el.dataset.default || '#000000';
-            } else {
-                el.value = '';
-            }
-        });
-        const ov = document.getElementById('opacity-value');
-        if (ov) ov.textContent = '100%';
-    }
-
-    // Собираем строку style="..." из значений полей панели.
-    // Правило: id поля = CSS-свойство. Числам дописывается px
-    function buildStyleFromControls() {
-        const props = [];
-
-        const inputs = settingsBody.querySelectorAll('input, select');
-        inputs.forEach(el => {
-            if (!el.id) return;
-
-            // Не CSS-свойства (надпись и служебные поля) в style не пишем
-            if (NON_CSS_IDS.has(el.id)) return;
-
-            // Поля тени собираются отдельно в box-shadow
-            if (el.id.startsWith('shadow-')) return;
-
-            const type = (el.getAttribute('type') || '').toLowerCase();
-
-            if (el.tagName === 'SELECT') {
-                const v = el.value;
-                if (v && v !== 'default' && v !== 'static') props.push(el.id + ':' + v);
-                return;
-            }
-            if (type === 'checkbox') return;
-
-            // Ползунок прозрачности пишется как opacity от 0 до 1
-            if (type === 'range') {
-                const n = parseInt(el.value);
-                if (el.id === 'opacity-range') {
-                    if (n < 100) props.push('opacity:' + (n / 100));
-                } else if (n < 100) {
-                    props.push(el.id + ':' + (n / 100));
-                }
-                return;
-            }
-
-            const v = el.value;
-            if (v === '' || v === null) return;
-            if (type === 'number' || el.dataset.unit === 'px') {
-                props.push(el.id + ':' + v + 'px');
-            } else {
-                props.push(el.id + ':' + v);
-            }
-        });
-
-        // Тень: чекбокс включает, поля задают параметры
-        const shadowToggle = document.getElementById('shadow-toggle');
-        if (shadowToggle && shadowToggle.checked) {
-            const blur = document.getElementById('shadow-blur');
-            const color = document.getElementById('shadow-color');
-            props.push('box-shadow:0 4px ' + (blur && blur.value ? blur.value : 10) + 'px ' + (color && color.value ? color.value : '#000000'));
-        }
-
-        return props.join('; ');
-    }
-
-    // Записываем style в тег кнопки внутри кода
-    function applyChanges() {
-        if (!currentId) return;
-
-        const opRange = document.getElementById('opacity-range');
-        const opValue = document.getElementById('opacity-value');
-        if (opRange && opValue) opValue.textContent = opRange.value + '%';
-
-        const styleStr = buildStyleFromControls();
-
-        const value = codeArea.value;
-        const tagRe = new RegExp('<button\\b[^>]*\\bid=["\']' + currentId + '["\'][^>]*>', 'i');
-        const m = value.match(tagRe);
-        if (!m) return;
-
-        // Сохраняем прочие атрибуты тега, кроме style и id
-        let others = '';
-        for (const a of m[0].matchAll(/([a-zA-Z-]+)="([^"]*)"/g)) {
-            if (a[1] !== 'style' && a[1] !== 'id') others += ' ' + a[1] + '="' + a[2] + '"';
-        }
-
-        const styleAttr = styleStr ? ' style="' + styleStr + '"' : '';
-        const newTag = '<button id="' + currentId + '"' + others + styleAttr + '>';
-
-        // Обновляем текст между тегами, если есть поле надписи
-        const tc = document.getElementById('text-content');
-        let result = value;
-        if (tc && tc.value !== m[0].textContent) {
-            const endTag = m.index + m[0].length;
-            const closeIdx = value.indexOf('</button>', endTag);
-            if (closeIdx !== -1) {
-                result = result.slice(0, endTag) + tc.value + result.slice(closeIdx);
-            }
-        }
-
-        result = result.replace(tagRe, () => newTag);
-
-        codeArea.value = result;
-        updatePreview();
-    }
-
-    // Разбор существующего style обратно в поля панели
-    function parseStyleToControls(styleStr) {
-        const byId = id => settingsBody.querySelector('#' + id);
-
-        styleStr.split(';').forEach(pair => {
-            const idx = pair.indexOf(':');
-            if (idx === -1) return;
-            const prop = pair.slice(0, idx).trim().toLowerCase();
-            const val = pair.slice(idx + 1).trim();
-
-            if (prop === 'box-shadow') {
-                const st = byId('shadow-toggle');
-                if (st) st.checked = true;
-                const blur = byId('shadow-blur');
-                const nums = val.match(/-?\d+px/g);
-                if (blur && nums && nums.length >= 3) blur.value = parseInt(nums[2]);
-                const color = byId('shadow-color');
-                const cm = val.match(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|\b\w+\b)$/);
-                if (color && cm) color.value = anyToHex(cm[1]);
-                return;
-            }
-            if (prop === 'opacity') {
-                const o = Math.round(parseFloat(val) * 100);
-                const r = byId('opacity-range');
-                if (r) r.value = o;
-                const ov = byId('opacity-value');
-                if (ov) ov.textContent = o + '%';
-                return;
-            }
-            if (prop === 'border') {
-                const m = val.match(/^(\d+(?:\.\d+)?)px\s+(\w+)\s+(.+)$/);
-                if (m) {
-                    const w = byId('border-width');
-                    const s = byId('border-style');
-                    const c = byId('border-color');
-                    if (w) w.value = m[1];
-                    if (s) s.value = m[2];
-                    if (c) c.value = anyToHex(m[3]);
-                }
-                return;
-            }
-
-            const el = byId(prop);
-            if (!el) return; // свойства, которых нет в панели, не показываем
-
-            if (el.tagName === 'SELECT') {
-                const has = Array.from(el.options).some(o => o.value === val);
-                if (has) el.value = val;
-            } else if (el.getAttribute('type') === 'number') {
-                el.value = parseFloat(val) || '';
-            } else if (el.getAttribute('type') === 'color') {
-                el.value = anyToHex(val);
-            } else {
-                el.value = val;
-            }
-        });
-    }
-
-    function anyToHex(val) {
-        val = (val || '').trim();
-        if (val.startsWith('#')) return val;
-        const m = val.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        if (m) {
-            const to2 = n => (+n).toString(16).padStart(2, '0');
-            return '#' + to2(m[1]) + to2(m[2]) + to2(m[3]);
-        }
-        return '';
-    }
-
-    function markSelection() {
-        previewField.querySelectorAll('.editor-selected').forEach(el => el.classList.remove('editor-selected'));
-        if (currentId) {
-            const el = previewField.querySelector('#' + currentId);
-            if (el) el.classList.add('editor-selected');
-        }
-    }
-
-    // ===== Отступы =====
-
-    function indentLines(direction) {
-        const value = codeArea.value;
-        const start = codeArea.selectionStart;
-        const end = codeArea.selectionEnd;
-
-        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-
-        let lineEnd = value.indexOf('\n', end);
-        if (lineEnd === -1) lineEnd = value.length;
-
-        const block = value.slice(lineStart, lineEnd);
-        const lines = block.split('\n');
-
-        const newLines = lines.map(line => {
-            if (direction === 1) return INDENT + line;
-            return line.replace(/^( {1,4}|\t)/, '');
-        });
-
-        const newBlock = newLines.join('\n');
-        codeArea.value = value.slice(0, lineStart) + newBlock + value.slice(lineEnd);
-
-        const delta = newBlock.length - block.length;
-        codeArea.selectionStart = lineStart;
-        codeArea.selectionEnd = lineEnd + delta;
-        updatePreview();
-        codeArea.focus();
-    }
-
-    codeArea.addEventListener('keydown', function(e) {
-        if (e.key === 'Tab') {
-            e.preventDefault();
-            indentLines(e.shiftKey ? -1 : 1);
-        }
-
-        if (e.key === 'Enter') {
-            e.preventDefault();
-
-            const value = codeArea.value;
-            const pos = codeArea.selectionStart;
-
-            const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
-            const line = value.slice(lineStart, pos);
-            const match = line.match(/^[ \t]*/);
-            let indent = match ? match[0] : '';
-
-            const beforeCursor = line.slice(0, pos - lineStart);
-            if (/<[a-zA-Z!][^>]*[^/]>$/.test(beforeCursor.trimEnd()) && !/<\/[a-zA-Z]/.test(beforeCursor)) {
-                indent += INDENT;
-            }
-
-            codeArea.value = value.slice(0, pos) + '\n' + indent + value.slice(codeArea.selectionEnd);
-            codeArea.selectionStart = codeArea.selectionEnd = pos + 1 + indent.length;
-            updatePreview();
-        }
-    });
-
-    function switchMode(mode) {
-        document.getElementById('panelPencil').classList.toggle('active', mode === 'pencil');
-        document.getElementById('panelCode').classList.toggle('active', mode === 'code');
-        document.getElementById('btnPencil').classList.toggle('active', mode === 'pencil');
-        document.getElementById('btnCode').classList.toggle('active', mode === 'code');
-    }
-
-    function copyCode() {
-        const text = codeArea.value;
-        navigator.clipboard.writeText(text).then(() => {
-            const originalText = copyBtn.innerText;
-            copyBtn.innerText = 'Скопировано!';
-            setTimeout(() => {
-                copyBtn.innerText = originalText;
-            }, 2000);
-        }).catch(err => {
-            console.error('Не удалось скопировать: ', err);
-            alert('Не удалось скопировать код (возможно, браузер блокирует доступ к буферу)');
-        });
-    }
+document.getElementById('saveBtn').onclick = () => {
+  const blob = new Blob([codeEl.value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'программа.вэл';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 </script>
-
 </body>
 </html>
