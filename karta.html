@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Моя карта</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      overflow: hidden; background: #dfe3e8;
+    }
+    #map { width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform; }
+    /* тайлы всегда видимы сразу — кэш показывается мгновенно, без серых вспышек */
+    #map { background: #e5e3df; }
+    
+    /* ---------- прелоадер ---------- */
+    #loader {
+      position: absolute; inset: 0; z-index: 3000;
+      background: #dfe3e8;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 14px; transition: opacity 0.4s;
+      padding: 20px; text-align: center;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 4px solid #c3c9d1; border-top-color: #1a73e8;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #load-text { color: #3c4043; font-size: 15px; max-width: 92%; line-height: 1.4; }
+
+    /* ---------- поиск ---------- */
+    #search-bar {
+      position: absolute;
+      top: calc(10px + env(safe-area-inset-top));
+      left: 12px; right: 12px;
+      z-index: 1200; display: flex; gap: 8px;
+    }
+    #search-bar input {
+      flex: 1; padding: 12px 18px;
+      border: none; border-radius: 26px;
+      background: rgba(255,255,255,0.97);
+      box-shadow: 0 3px 14px rgba(0,0,0,0.16);
+      font-size: 15px; outline: none;
+    }
+    #search-bar button {
+      width: 46px; border: none; border-radius: 50%;
+      background: #1a73e8; color: #fff; font-size: 18px;
+      cursor: pointer; box-shadow: 0 3px 14px rgba(26,115,232,0.4);
+    }
+
+    #search-results {
+      position: absolute;
+      top: calc(60px + env(safe-area-inset-top));
+      left: 12px; right: 12px; z-index: 1200;
+      background: #fff; border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.22);
+      overflow: hidden; display: none;
+    }
+    #search-results .item {
+      padding: 12px 16px; border-bottom: 1px solid #f1f3f4;
+      font-size: 14px; cursor: pointer;
+    }
+    #search-results .item:last-child { border-bottom: none; }
+    #search-results .item:active { background: #e8f0fe; }
+    #search-results .item small { color: #5f6368; display: block; margin-top: 2px; font-size: 12px; }
+
+    /* ---------- инфострока ---------- */
+    #info {
+      position: absolute;
+      top: calc(60px + env(safe-area-inset-top));
+      left: 50%; transform: translateX(-50%);
+      z-index: 1100; padding: 9px 18px;
+      border-radius: 22px;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.16);
+      font-size: 13px; color: #202124;
+      background: rgba(255,255,255,0.97);
+      max-width: 90%; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    
+    /* плавное исчезновение инфостроки через 7 секунд */
+    /* плавное исчезновение инфостроки через 3 секунды */
+    #info { transition: opacity 0.5s; touch-action: none; -webkit-user-select: none; user-select: none; }
+    #info.fade { opacity: 0; pointer-events: none; }
+    /* пока палец держит сообщение — оно показывается, сколько бы ни прошло */
+    #info.hold { opacity: 1 !important; }
+    
+    #info.warn  { background: #fef7e0; color: #b06000; white-space: normal; max-width: 88%; }
+    #info.error { background: #fce8e6; color: #c5221f; white-space: normal; max-width: 88%; }
+    
+    /* ---------- выбор транспорта ---------- */
+    #route-chooser {
+      position: absolute;
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      z-index: 1100; display: none; gap: 8px;
+      padding: 8px 12px; border-radius: 30px;
+      background: rgba(255,255,255,0.97);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+    }
+    #route-chooser.show { display: flex; }
+    #route-chooser button {
+      padding: 8px 14px; border-radius: 22px;
+      border: 1px solid #e0e0e0; background: #f8f9fa;
+      font-size: 14px; cursor: pointer;
+    }
+    #route-chooser button.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+
+    /* ---------- нижняя панель ---------- */
+    .panel {
+      position: absolute;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      z-index: 1100; display: flex; gap: 8px;
+      padding: 10px 13px; border-radius: 42px;
+      background: rgba(255,255,255,0.97);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+      max-width: calc(100% - 16px); overflow-x: auto;
+    }
+    .panel::-webkit-scrollbar { display: none; }
+    .panel button {
+      width: 46px; height: 46px; min-width: 46px;
+      border-radius: 50%; border: 1px solid #ececec;
+      background: #f8f9fa; cursor: pointer; font-size: 20px;
+      padding: 0; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .panel button.active { background: #1a73e8; border-color: #1a73e8; }
+    .panel button:active { transform: scale(0.9); }
+
+    .side-panel {
+      position: absolute; right: 12px;
+      /* высота нижней панели ≈ кнопка 46px + отступы 20px, плюс запас 16px */
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      z-index: 1100; display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; border-radius: 42px;
+      background: rgba(255,255,255,0.97);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    }
+    
+    .side-panel button {
+      width: 48px; height: 48px;
+      border-radius: 50%; border: 1px solid #ececec;
+      background: #f8f9fa; cursor: pointer; font-size: 20px;
+      padding: 0; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .side-panel button:active { transform: scale(0.9); }
+    #locate-btn.active { background: #1a73e8; border-color: #1a73e8; }
+
+    /* ---------- компас ---------- */
+    .compass {
+      width: 34px; height: 34px; border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #f1f3f4 55%, #dfe3e8);
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      box-shadow:
+        inset 0 1px 2px rgba(255,255,255,0.95),
+        inset 0 -2px 4px rgba(0,0,0,0.06),
+        0 1px 3px rgba(0,0,0,0.18);
+    }
+    /* маленькие метки запада и востока */
+    .compass::before,
+    .compass::after {
+      content: ''; position: absolute; top: 50%;
+      width: 3px; height: 3px; border-radius: 50%;
+      margin-top: -1.5px; background: #b0b7bd;
+    }
+    .compass::before { left: 3px; }
+    .compass::after  { right: 3px; }
+    .compass-needle {
+      position: absolute; inset: 0;
+      transform-origin: 50% 50%;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
+    }
+    
+    /* верхний треугольник — север, красный */
+    .compass-needle::before {
+      content: ''; position: absolute; top: 4px; left: 50%;
+      width: 0; height: 0; margin-left: -5px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 13px solid #ea4335;
+    }
+    /* нижний треугольник — юг, тёмно-серый */
+    .compass-needle::after {
+      content: ''; position: absolute; bottom: 4px; left: 50%;
+      width: 0; height: 0; margin-left: -5px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 13px solid #5f6368;
+    }
+
+    /* ---------- моя точка ---------- */
+    .me-wrap { position: relative; width: 28px; height: 28px; }
+    .me-pulse {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: rgba(26,115,232,0.45);
+      animation: pulse 2s infinite;
+    }
+    .me-dot {
+      position: absolute; top: 5px; left: 5px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #1a73e8; border: 3px solid #fff;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.4);
+    }
+    .me-dot.coarse { background: #9aa0a6; }
+    @keyframes pulse {
+      0%   { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .ip-wrap { position: relative; width: 24px; height: 24px; }
+    .ip-dot {
+      position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #9aa0a6; border: 3px dashed #fff;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.4); box-sizing: border-box;
+    }
+
+    .pin-icon { font-size: 30px; text-align: center; line-height: 34px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3)); }
+
+    .stop-icon {
+      display: flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #fff; border: 2px solid #0b8043;
+      font-size: 13px; box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+    }
+
+    .ruler-label {
+      background: #fff; padding: 3px 9px; border-radius: 12px;
+      font-size: 12px; font-weight: bold; color: #5f6368;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.3); white-space: nowrap;
+    }
+
+    .leaflet-popup-content a {
+      color: #1a73e8; text-decoration: none; font-weight: bold; margin-right: 8px;
+    }
+    .leaflet-popup-content { border-radius: 12px; font-size: 14px; margin: 12px 16px; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.3); }
+
+    .view-title { font-weight: bold; font-size: 14px; margin-bottom: 3px; }
+    .view-sub { color: #5f6368; font-size: 12px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="load-text">Загружаю библиотеку карты…</div>
+  </div>
+
+  <div id="search-bar">
+    <input id="search-input" type="text" placeholder="Найти место: улица, кафе, город…">
+    <button onclick="doSearch()">🔍</button>
+  </div>
+  <div id="search-results"></div>
+
+  <div id="info">Определяю местоположение…</div>
+
+  <div id="route-chooser">
+    <button id="rc-car" class="active" onclick="setProfile('car')">🚗 Машина</button>
+    <button id="rc-walk" onclick="setProfile('walk')">🚶 Пешком</button>
+    <button id="rc-bike" onclick="setProfile('bike')">🚲 Велосипед</button>
+  </div>
+
+  <div class="panel">
+    <button id="btn-view" class="active" onclick="setMode('view')" title="Просмотр места">👁️</button>
+    <button id="btn-marker" onclick="setMode('marker')" title="Метки">🏷️</button>
+    
+    <button id="btn-route" onclick="setMode('route')" title="Маршрут">🛣️</button>
+    <button id="btn-stops" onclick="toggleStops()" title="Остановки">🚏</button>
+    <button id="btn-ruler" onclick="setMode('ruler')" title="Линейка">📏</button>
+    <button id="btn-voice" onclick="toggleVoice()" title="Голос">🔊</button>
+    <button onclick="undoLast()" title="Убрать последнее">↩️</button>
+    
+    <button onclick="clearAll()" title="Очистить всё">🗑️</button>
+  </div>
+  <div class="side-panel">
+    <button id="north-btn" onclick="resetNorth()" title="Север вверх">
+      <div class="compass"><div class="compass-needle" id="compass-needle"></div></div>
+    </button>
+    
+    <button id="locate-btn" class="active" onclick="goToMe()" title="К себе">🎯</button>
+  </div>
+  
+  <div id="map"></div>
+
+  <script>
+    'use strict';
+
+    // ================== ЗАГРУЗЧИК LEAFLET С ТРЕМЯ ЗАПАСНЫМИ СЕРВЕРАМИ ==================
+
+    function loadScriptChain(urls, done) {
+      let i = 0;
+      (function next() {
+        if (i >= urls.length) { done(false); return; }
+        const s = document.createElement('script');
+        s.src = urls[i++];
+        s.onload = function () { done(true); };
+        s.onerror = next;
+        document.head.appendChild(s);
+      })();
+    }
+
+    loadScriptChain([
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+      'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'
+    ], function (ok) {
+      if (!ok || !window.L) {
+        document.getElementById('loader').innerHTML =
+          '<div style="font-size:16px">❌ Библиотека карты не скачалась</div>' +
+          '<div style="font-size:14px;color:#5f6368;margin-top:6px;line-height:1.5">' +
+          'Проверьте интернет и перезапустите приложение.<br>' +
+          'Если не помогает — откройте этот файл в Chrome на телефоне и напишите мне, что он покажет</div>';
+        return;
+      }
+      document.getElementById('load-text').textContent = 'Загружаю карту…';
+      initMap();
+      
+    });
+
+    // ================== ОСНОВНОЙ КОД ==================
+
+    const COLORS = ['#1a73e8', '#e8710a', '#0b8043', '#9334e6', '#d93025', '#00838f', '#c5221f', '#5f6368'];
+
+    const ROUTERS = {
+      car:  'https://router.project-osrm.org/route/v1/driving/',
+      walk: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/',
+      bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/bike/'
+    };
+
+    // растровые стили: быстрые и лёгкие, каждый — просто смена URL тайлов
+    const TILES = {
+      classic: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      light:   ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],
+      night:   ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+                'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png']
+    };
+    const STYLE_NAMES = { classic: 'Классика', light: 'Светлая', night: 'Ночь' };
+    const STYLE_ORDER = ['classic', 'light', 'night'];
+
+    let map, tileLayer;
+    let baseStyleKey = 'classic';
+
+    let currentMode = 'view';
+    
+    let routeProfile = 'car';
+    let colorIndex = 0;
+
+    const markers = [];
+    const routes = [];
+    let stopsOn = false;
+    let stopsLayer = null;
+
+    let voiceRoute = null, voiceOn = true, voiceUnlocked = false, ruVoice = null;
+
+    let myMarker = null, accuracyCircle = null;
+    let ipMarker = null;
+    let myLatLng = null;
+    let curFix = null;
+    let follow = true;
+    let ipFallbackDone = false;
+    let lastWeatherFetch = 0;
+
+    let ruler = { points: [], line: null, labels: [], dots: [] };
+    let viewPopup = null;
+
+    const info = function () { return document.getElementById('info'); };
+    const loaderEl = function () { return document.getElementById('loader'); };
+    let infoFadeTimer = null;
+    let infoHeld = false;
+
+    function setInfo(text, cls) {
+      info().textContent = text;
+      info().classList.remove('error', 'warn', 'fade');
+      if (cls) info().classList.add(cls);
+      if (infoFadeTimer) clearTimeout(infoFadeTimer);
+
+      // пока палец держит сообщение — таймер не идёт
+      if (infoHeld) return;
+
+      // ошибки не прячем — их нужно прочитать
+      if (cls === 'error') { infoFadeTimer = null; return; }
+
+      // сообщение плавно тает через 3 секунды
+      infoFadeTimer = setTimeout(function () {
+        info().classList.add('fade');
+      }, 3000);
+    }
+
+    // зажал сообщение — оно остаётся, отпустил — плавно тает
+    (function () {
+      const el = info();
+      el.addEventListener('touchstart', function () {
+        infoHeld = true;
+        if (infoFadeTimer) { clearTimeout(infoFadeTimer); infoFadeTimer = null; }
+        el.classList.remove('fade'); // вернуть видимость, если уже начало таять
+        el.classList.add('hold');
+      }, { passive: true });
+      el.addEventListener('touchend', function () {
+        infoHeld = false;
+        el.classList.remove('hold');
+        // отпустил — через 1,5 секунды плавно тает (чтобы успеть прочитать)
+        infoFadeTimer = setTimeout(function () {
+          el.classList.add('fade');
+        }, 1500);
+      }, { passive: true });
+      el.addEventListener('touchcancel', function () {
+        infoHeld = false;
+        el.classList.remove('hold');
+      }, { passive: true });
+    })();
+
+
+    function distM(a, b) {
+      const R = 6371000;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLon = (b.lng - a.lng) * Math.PI / 180;
+      const la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+      const h = Math.sin(dLat/2)**2 + Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)**2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    function distM2(a, b) { return distM({lat: a[1], lng: a[0]}, {lat: b[1], lng: b[0]}); }
+
+    function distText(m) {
+      if (m < 1000) return Math.round(m / 10) * 10 + ' метров';
+      const km = m / 1000;
+      if (km >= 10) return Math.round(km) + ' километров';
+      const v = km.toFixed(1).replace('.', ',');
+      return v === '1,0' ? '1 километр' : v + ' километра';
+    }
+
+    // ================== СТАРТ ==================
+
+    function initMap() {
+      map = L.map('map', {
+        zoomControl: false,
+        dragging: false,        // перетаскивание делаем сами — чтобы работало при повороте
+        touchZoom: false,       // и зум двумя пальцами тоже свой
+        doubleClickZoom: false,
+        inertia: false,
+        zoomSnap: 0,            // дробный зум: щипок движется плавно, без ступенек
+        zoomAnimation: true     // кнопки зума и «К себе» теперь тоже плавные
+        
+      }).setView([55.7558, 37.6173], 11);
+      
+      // своя подпись без логотипа библиотеки
+      map.attributionControl.setPrefix(false);
+      tileLayer = L.tileLayer(TILES.classic[0], {
+        attribution: '© OpenStreetMap', maxZoom: 19,
+        updateWhenIdle: false,    // тайлы подгружаются на лету, а не только после остановки
+        keepBuffer: 4             // запас тайлов вокруг экрана — при панораме нет серых дыр
+      }).addTo(map);
+      
+      L.control.zoom({ position: 'topleft' }).addTo(map);
+      L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+      // главный обработчик тапа по карте — без него режимы не работают
+      map.on('click', onMapClick);
+      
+      map.whenReady(function () {
+        loaderEl().classList.add('hide');
+        setupGestures();
+      });
+
+      // поворот телефона / изменение размера — карта всегда на весь экран
+      window.addEventListener('resize', function () {
+        if (map) {
+          map.invalidateSize();
+          applyRotation(rotAngle);
+        }
+      });
+      window.addEventListener('orientationchange', function () {
+        setTimeout(function () {
+          if (map) {
+            map.invalidateSize();
+            applyRotation(rotAngle);
+          }
+        }, 300);
+      });
+
+      document.addEventListener('touchstart', unlockVoice, { once: true, passive: true });
+      document.addEventListener('click', unlockVoice, { once: true });
+
+      prepareVoices();
+      loadState();
+      startWatch();
+    }
+
+    // ================== ВРАЩЕНИЕ И ЖЕСТЫ (без библиотек) ==================
+
+    let rotAngle = 0; // текущий поворот карты, градусы
+    let gestureBusy = false; // true, пока карта под пальцами — GPS не трогает центр
+    
+    // поворот + запас масштаба, чтобы экран всегда был закрыт целиком
+    let rotPending = null; // угол, который ждёт применения в следующем кадре
+    let pinchScale = 1;    // визуальный масштаб щипка: тайлы растягиваются, а не перегружаются
+    let pinchAnchorX = 0, pinchAnchorY = 0; // точка под пальцами — она не должна уезжать
+    let visScale = 1;      // во сколько раз карта растянута на экране прямо сейчас
+    
+    function applyRotation(a) {
+      rotPending = a;
+      if (applyRotation._raf) return; // уже запланировали — применится в этом кадре
+      applyRotation._raf = requestAnimationFrame(function () {
+        applyRotation._raf = null;
+        const a = rotPending;
+        if (a === null) return;
+        const mapEl = document.getElementById('map');
+        if (pinchScale === 1) {
+          visScale = 1;
+          if (a === 0) {
+            mapEl.style.transform = 'none';
+          } else {
+            const W = window.innerWidth, H = window.innerHeight;
+            const rad = Math.abs(a) * Math.PI / 180;
+            const c = Math.cos(rad), s = Math.sin(rad);
+            const scale = Math.max(
+              1,
+              (W * c + H * s) / W,
+              (W * s + H * c) / H
+            ) * 1.05;
+            mapEl.style.transform = 'rotate(' + a + 'deg) scale(' + scale + ')';
+          }
+        } else {
+          // щипок: растягиваем карту вокруг точки под пальцами,
+          // чтобы она не уезжала из-под пальцев
+          const W = window.innerWidth, H = window.innerHeight;
+          const rad = Math.abs(a) * Math.PI / 180;
+          const c = Math.cos(rad), s = Math.sin(rad);
+          const cover = Math.max(
+            1,
+            (W * c + H * s) / W,
+            (W * s + H * c) / H
+          ) * 1.25;
+          const S = cover * pinchScale;
+          visScale = S;
+          const ox = W / 2, oy = H / 2;
+          const dx = pinchAnchorX - ox, dy = pinchAnchorY - oy;
+          const rx = dx * c - dy * s, ry = dx * s + dy * c;
+          const tx = dx - S * rx, ty = dy - S * ry;
+          mapEl.style.transform =
+            'translate(' + tx + 'px,' + ty + 'px) scale(' + S + ') rotate(' + a + 'deg)';
+        }
+        const needle = document.getElementById('compass-needle');
+        if (needle) needle.style.transform = 'rotate(' + a + 'deg)';
+      });
+    }
+
+    function resetNorth() {
+      applyRotation(0);
+      setInfo('🧲 Север снова вверху');
+    }
+
+    // экранная точка -> точка карты с учётом поворота
+    function fixTapPoint(px, py) {
+      const W = window.innerWidth, H = window.innerHeight;
+      const cx = W / 2, cy = H / 2;
+      const rad = -rotAngle * Math.PI / 180;
+      const dx = px - cx, dy = py - cy;
+      return {
+        x: cx + dx * Math.cos(rad) - dy * Math.sin(rad),
+        y: cy + dx * Math.sin(rad) + dy * Math.cos(rad)
+      };
+    }
+
+    function touchDist(t1, t2) {
+      const dx = t2.clientX - t1.clientX, dy = t2.clientY - t1.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function touchAngle(t1, t2) {
+      return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * 180 / Math.PI;
+    }
+
+    // настоящий зум в конце щипка: вокруг той же точки, которую растягивал CSS,
+    // плюс поправка на поворот — карта остаётся ровно там, где была под пальцами
+    function applyPinchZoom(target, animated) {
+      const W = window.innerWidth, H = window.innerHeight;
+      const ax = pinchAnchorX || W / 2, ay = pinchAnchorY || H / 2;
+      const anchor = map.containerPointToLatLng([ax, ay]);
+      // свой растяжитель гасим: дальше масштабом управляет сам Leaflet.
+      // При animated=true он удерживает старые тайлы растянутыми под новыми —
+      // вместо серого экрана идёт плавный переход, как в Яндекс картах
+      pinchScale = 1;
+      visScale = 1;
+      applyRotation(rotAngle);
+      if (animated) {
+        zoomAnimating = true;
+        map.setZoomAround(anchor, target, { animate: true });
+        map.once('zoomend', function () {
+          zoomAnimating = false;
+          // поправку на поворот делаем после анимации, чтобы не мешать ей
+          if (rotAngle !== 0) {
+            const ox = W / 2, oy = H / 2;
+            const rad = rotAngle * Math.PI / 180;
+            const c = Math.cos(rad), s = Math.sin(rad);
+            const dx = ax - ox, dy = ay - oy;
+            const rx = dx * c - dy * s, ry = dx * s + dy * c;
+            map.panBy([-(ax - (ox + rx)), -(ay - (oy + ry))], { animate: false });
+          }
+        });
+      } else {
+        map.setZoomAround(anchor, target, { animate: false });
+        if (rotAngle !== 0) {
+          const ox = W / 2, oy = H / 2;
+          const rad = rotAngle * Math.PI / 180;
+          const c = Math.cos(rad), s = Math.sin(rad);
+          const dx = ax - ox, dy = ay - oy;
+          const rx = dx * c - dy * s, ry = dx * s + dy * c;
+          map.panBy([-(ax - (ox + rx)), -(ay - (oy + ry))], { animate: false });
+        }
+      }
+    }
+
+    let zoomAnimating = false; // сейчас Leaflet сам плавно доезжает зумом
+
+    // прервать анимацию зума: если пользователь коснулся карты посреди
+    // плавного перехода — мгновенно применяем целевой зум и продолжаем жест
+    function stopSettle() {
+      if (zoomAnimating) {
+        zoomAnimating = false;
+        map.setZoom(map.getZoom(), { animate: false });
+      }
+    }
+    
+    function setupGestures() {
+
+      const el = map.getContainer();
+      let g = null;
+      let glideRaf = null; // активная инерция — чтобы уметь её остановить
+      function stopGlide() {
+        if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = null; }
+      }
+
+      // все тяжёлые операции с картой — максимум один раз за кадр:
+      // события касания приходят чаще, чем рисуется экран
+      let frameQueued = false;
+      function flushFrame() {
+        frameQueued = false;
+        if (!g) return;
+        if ((g.pdx || 0) || (g.pdy || 0)) {
+          // во время щипка карта растянута: палец сдвигает вид в k раз меньше
+          const k = visScale || 1;
+          const rad = -rotAngle * Math.PI / 180;
+          const dxr = (g.pdx / k) * Math.cos(rad) - (g.pdy / k) * Math.sin(rad);
+          const dyr = (g.pdx / k) * Math.sin(rad) + (g.pdy / k) * Math.cos(rad);
+          map.panBy([-dxr, -dyr], { animate: false });
+          g.pdx = 0; g.pdy = 0;
+        }
+        
+        if (g.mode === 'rot' && g.zoomDirty) {
+          g.zoomDirty = false;
+          // во время щипка тайлы только растягиваем CSS-ом: ни одного нового
+          // запроса, ни одного серого квадрата. Настоящий зум — в конце жеста
+          pinchScale = Math.pow(2, g.targetZoom - g.startZoom);
+          applyRotation(rotAngle);
+        }
+      }
+
+      function scheduleFrame() {
+        if (!frameQueued) {
+          frameQueued = true;
+          requestAnimationFrame(flushFrame);
+        }
+      }
+
+      // как в Яндекс картах: щипок не вращает карту. Поворот включается,
+      // только если пальцы реально повернулись. Порог нужен один раз —
+      // на активацию, после неё карта крутится ровно за пальцами (1:1)
+      const ROT_ACTIVATION = 10;
+
+      function midPoint(e) {
+        return {
+          x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+        };
+      }
+      el.addEventListener('touchstart', function (e) {
+        stopGlide(); stopSettle(); // касание гасит инерцию и плавный доезд зума
+        gestureBusy = true;
+        
+        if (e.touches.length === 1) {
+          g = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, moved: 0 };
+        } else if (e.touches.length === 2) {
+          const m0 = midPoint(e);
+          pinchAnchorX = m0.x; pinchAnchorY = m0.y; // масштаб пойдёт от этой точки
+          g = {
+            mode: 'rot',
+            
+            startAngle: touchAngle(e.touches[0], e.touches[1]),
+            startBearing: rotAngle,
+            startDist: touchDist(e.touches[0], e.touches[1]),
+            startZoom: map.getZoom(),
+            lastDist: touchDist(e.touches[0], e.touches[1]),
+            lastMid: midPoint(e),
+            zoomAcc: 0,
+            rotActive: false, // поворот ещё не активирован
+            rotOffset: 0      // угол пальцев в момент активации
+          };
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchmove', function (e) {
+        if (!g) return;
+        e.preventDefault();
+        if (g.mode === 'pan' && e.touches.length === 1) {
+          stopSettle(); // если доезд ещё не кончился — завершаем его немедленно
+          const nx = e.touches[0].clientX, ny = e.touches[0].clientY;
+          
+          const dx = nx - g.x, dy = ny - g.y;
+          g.x = nx; g.y = ny;
+          g.moved += Math.abs(dx) + Math.abs(dy);
+          g.lastDx = dx; g.lastDy = dy; g.lastT = performance.now();
+          g.pdx = (g.pdx || 0) + dx;
+          g.pdy = (g.pdy || 0) + dy;
+          if (g.moved > 10) setFollow(false);
+          scheduleFrame(); // применится один раз за кадр, со всеми накопившимися дельтами
+
+        } else if (g.mode === 'rot' && e.touches.length === 2) {
+          // насколько повернулись пальцы относительно старта жеста
+          const a = touchAngle(e.touches[0], e.touches[1]);
+          let da = a - g.startAngle;
+          while (da > 180) da -= 360;
+          while (da < -180) da += 360;
+
+          // активация поворота — один раз за жест: до порога карта стоит,
+          // после порога крутится ровно за пальцами, без отставания
+          if (!g.rotActive && Math.abs(da) >= ROT_ACTIVATION) {
+            g.rotActive = true;
+            g.rotOffset = da; // запоминаем, на сколько пальцы уже повернулись
+          }
+          if (g.rotActive) {
+            applyRotation(g.startBearing + (da - g.rotOffset));
+          }
+          // зум теми же пальцами — с потолком скорости и сглаживанием
+          const d = touchDist(e.touches[0], e.touches[1]);
+          if (g.lastDist > 0) {
+            let dz = Math.log2(d / g.lastDist);
+            // потолок скорости: за одно событие касания зум меняется не сильнее,
+            // чем на MAX_STEP уровней — сколько бы пальцы ни дёрнулись
+            const MAX_STEP = 0.04;
+            if (dz > MAX_STEP) dz = MAX_STEP;
+            if (dz < -MAX_STEP) dz = -MAX_STEP;
+            // точный накопленный зум (по нему считаем финальный)
+            g.zoomRaw = (g.zoomRaw || 0) + dz;
+            // а визуальный догоняет его с инерцией — движение выглядит плавным
+            const prev = g.zoomAcc || 0;
+            g.zoomAcc = prev + (g.zoomRaw - prev) * 0.18;
+            g.targetZoom = Math.min(19, Math.max(3, g.startZoom + g.zoomAcc));
+            const m = midPoint(e);
+            g.midX = m.x; g.midY = m.y;
+            g.zoomDirty = true;
+          }
+          g.lastDist = d;
+
+          // если оба пальца едут вместе — карта едет за ними
+          const m2 = midPoint(e);
+          const mdx = m2.x - g.lastMid.x, mdy = m2.y - g.lastMid.y;
+          if (Math.abs(mdx) + Math.abs(mdy) > 1) {
+            g.pdx = (g.pdx || 0) + mdx;
+            g.pdy = (g.pdy || 0) + mdy;
+            setFollow(false);
+          }
+          g.lastMid = m2;
+          scheduleFrame();
+
+        }
+      }, { passive: false });
+      el.addEventListener('touchend', function (e) {
+        if (e.touches.length === 1 && g && g.mode === 'rot') {
+          // остался один палец — зум применяем сразу, без анимации:
+          // жест продолжается, и плавный доезд стал бы мешать перетаскиванию
+          if (g.zoomRaw) {
+            applyPinchZoom(Math.min(19, Math.max(3, g.startZoom + g.zoomRaw)));
+          }
+          pinchScale = 1;
+          applyRotation(rotAngle);
+          
+          // жест продолжается как перетаскивание, без отрыва пальца
+          g = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, moved: 0 };
+        } else if (e.touches.length === 0) {
+          // щипок закончился — настоящий зум одним ходом: Leaflet грузит
+          // новую детализацию один раз, старые тайлы плавно тают
+          if (g && g.mode === 'rot') {
+            applyPinchZoom(Math.min(19, Math.max(3, g.startZoom + (g.zoomRaw || 0))), true);
+          } else {
+            pinchScale = 1;
+            visScale = 1;
+            applyRotation(rotAngle);
+          }
+          
+          
+
+          // инерция: карта доезжает по направлению последнего движения
+          // и плавно тормозит. Сила умеренная — свайп доезжает на пол-экрана,
+          // а не улетает за километры
+          if (g && g.mode === 'pan' && g.lastT) {
+            const dt = performance.now() - g.lastT;
+            let fx = 0, fy = 0;
+            if (dt > 0 && dt < 120) {
+              fx = g.lastDx / dt * 7;
+              fy = g.lastDy / dt * 7;
+              // потолок скорости: даже очень быстрый свайп не улетит далеко
+              const sp = Math.abs(fx) + Math.abs(fy);
+              if (sp > 30) { fx = fx / sp * 30; fy = fy / sp * 30; }
+            }
+            if (Math.abs(fx) + Math.abs(fy) > 4) {
+              (function glide() {
+                fx *= 0.92; fy *= 0.92;
+                if (Math.abs(fx) + Math.abs(fy) < 0.6) return;
+                const rad = -rotAngle * Math.PI / 180;
+                const dxr = fx * Math.cos(rad) - fy * Math.sin(rad);
+                const dyr = fx * Math.sin(rad) + fy * Math.cos(rad);
+                map.panBy([-dxr, -dyr], { animate: false });
+                glideRaf = requestAnimationFrame(glide);
+              })();
+            }
+          }
+          g = null;
+          gestureBusy = false;
+
+        }
+      }, { passive: true });
+      
+
+      // компенсация тапов при повёрнутой карте
+      el.addEventListener('click', function (e) {
+        if (rotAngle === 0) return; // без поворота всё работает как раньше
+
+        if (e.target && e.target.closest &&
+            e.target.closest('.pin-icon, .stop-icon, .leaflet-popup, .leaflet-control')) return;
+
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const q = fixTapPoint(e.clientX, e.clientY);
+        onMapClick({ latlng: map.containerPointToLatLng([q.x, q.y]) });
+      }, true);
+    }
+
+    // ================== СТИЛИ ==================
+
+    function cycleStyle() {
+      const idx = STYLE_ORDER.indexOf(baseStyleKey);
+      baseStyleKey = STYLE_ORDER[(idx + 1) % STYLE_ORDER.length];
+      tileLayer.setUrl(TILES[baseStyleKey][0]);
+      saveState();
+      setInfo('Стиль карты: ' + STYLE_NAMES[baseStyleKey]);
+    }
+
+    // ================== СОХРАНЕНИЕ ==================
+
+    function saveState() {
+      try {
+        localStorage.setItem('myMap_markers', JSON.stringify(markers.map(function (m) {
+          return { t: m.title, la: m.lat, lo: m.lng };
+        })));
+        localStorage.setItem('myMap_routes', JSON.stringify(routes.map(function (r) {
+          return {
+            p: r.points.map(function (p) { return [p.lat, p.lng]; }),
+            c: r.color, m: r.mode, d: !!r.dashed,
+            g: r.line ? r.line.getLatLngs().map(function (ll) { return [ll.lat, ll.lng]; }) : null
+          };
+        })));
+        localStorage.setItem('myMap_settings', JSON.stringify({ voiceOn: voiceOn, baseStyleKey: baseStyleKey, colorIndex: colorIndex }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem('myMap_settings') || '{}');
+        if (s.voiceOn === false) { voiceOn = false; document.getElementById('btn-voice').textContent = '🔇'; }
+        if (STYLE_ORDER.indexOf(s.baseStyleKey) >= 0) {
+          baseStyleKey = s.baseStyleKey;
+          tileLayer.setUrl(TILES[baseStyleKey][0]);
+        }
+        if (typeof s.colorIndex === 'number') colorIndex = s.colorIndex;
+
+        const ms = JSON.parse(localStorage.getItem('myMap_markers') || '[]');
+        ms.forEach(function (m) { addMarker(m.la, m.lo, m.t); });
+
+        const rs = JSON.parse(localStorage.getItem('myMap_routes') || '[]');
+        rs.forEach(function (r) {
+          const route = {
+            points: r.p.map(function (a) { return L.latLng(a[0], a[1]); }),
+            dot: null, line: null, color: r.c, mode: r.m || 'car',
+            steps: [], nextStep: 0, arrived: false,
+            dashed: !!r.d
+          };
+          routes.push(route);
+          if (route.points[1]) {
+            route.dot = L.circleMarker(route.points[1], {
+              radius: 7, color: '#fff', fillColor: route.color, fillOpacity: 1, weight: 3
+            }).addTo(map);
+          }
+          if (r.g) {
+            route.line = L.polyline(r.g, route.dashed
+              ? { color: route.color, weight: 4, dashArray: '8 10', opacity: 0.8 }
+              : { color: route.color, weight: 5, opacity: 0.9, lineCap: 'round' }
+            ).addTo(map);
+          }
+        });
+      } catch (e) {}
+    }
+
+    // ================== ГОЛОС ==================
+
+    function prepareVoices() {
+      if (!window.speechSynthesis) return;
+      const pick = function () {
+        ruVoice = window.speechSynthesis.getVoices().find(function (v) {
+          return v.lang && v.lang.toLowerCase().indexOf('ru') === 0;
+        }) || null;
+      };
+      pick();
+      window.speechSynthesis.onvoiceschanged = pick;
+    }
+
+    function unlockVoice() {
+      if (voiceUnlocked || !window.speechSynthesis) return;
+      voiceUnlocked = true;
+      try {
+        const warm = new window.SpeechSynthesisUtterance(' ');
+        warm.volume = 0;
+        window.speechSynthesis.speak(warm);
+      } catch (e) {}
+    }
+
+    function say(text) {
+      if (!voiceOn || !window.speechSynthesis) return;
+      try {
+        // повторные вызовы поверх старого ставим в очередь, а не перебиваем
+        const u = new window.SpeechSynthesisUtterance(text);
+        u.lang = 'ru-RU';
+        if (ruVoice) u.voice = ruVoice;
+        u.rate = 1;
+        u.volume = 1;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function toggleVoice() {
+      unlockVoice();
+      voiceOn = !voiceOn;
+      document.getElementById('btn-voice').textContent = voiceOn ? '🔊' : '🔇';
+      if (!voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+      else say('Голос включён');
+      saveState();
+    }
+
+    function instrText(st) {
+      const mod = (st.maneuver && st.maneuver.modifier) || '';
+      const dir = mod.indexOf('left') >= 0 ? 'налево' : mod.indexOf('right') >= 0 ? 'направо' : '';
+      const type = st.maneuver && st.maneuver.type;
+      if (type === 'arrive') return 'Вы на месте';
+      if (type === 'turn' || type === 'end of road') return dir ? 'Поверните ' + dir : 'Продолжайте прямо';
+      if (type === 'roundabout' || type === 'rotary') return 'На круговом движении';
+      return dir ? 'Держитесь ' + dir : 'Продолжайте прямо';
+    }
+
+    function checkVoice() {
+      const r = voiceRoute;
+      if (!r || !r.steps.length || !myLatLng || r.arrived) return;
+
+      const dest = r.points[r.points.length - 1];
+      const dTotal = map.distance(myLatLng, dest);
+
+      const km = Math.floor(dTotal / 1000);
+      if (km >= 1 && r.kmAnnounced !== km) {
+        r.kmAnnounced = km;
+        say('Осталось ' + distText(dTotal));
+      }
+
+      while (r.nextStep < r.steps.length) {
+        const st = r.steps[r.nextStep];
+        const loc = L.latLng(st.maneuver.location[1], st.maneuver.location[0]);
+        if (map.distance(myLatLng, loc) < 80) {
+          r.nextStep++;
+          if (st.maneuver.type !== 'depart') say(instrText(st));
+        } else break;
+      }
+
+      if (r.nextStep >= r.steps.length && dTotal < 50) {
+        r.arrived = true;
+        window.speechSynthesis.cancel();
+        say('Вы на месте');
+      }
+      
+    }
+
+    // ================== МЕСТОПОЛОЖЕНИЕ ==================
+
+    function startWatch() {
+      if (!navigator.geolocation) {
+        setInfo('❌ Геолокация не поддерживается этим устройством', 'error');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(onPosition, onError, {
+        enableHighAccuracy: true, timeout: 25000, maximumAge: 0
+      });
+      navigator.geolocation.watchPosition(onPosition, onError, {
+        enableHighAccuracy: true, timeout: 25000, maximumAge: 0
+      });
+
+      setTimeout(function () {
+        if (!curFix && !ipFallbackDone) {
+          ipFallbackDone = true;
+          fetch('https://ipwho.is/')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d.success === false || curFix) return;
+              showIpMarker(L.latLng(d.latitude, d.longitude));
+              setInfo('GPS молчит. Серая метка ≈ по IP (' + (d.city || '—') + '), она неточная', 'warn');
+            })
+            .catch(function () {});
+        }
+      }, 20000);
+    }
+
+    function onPosition(pos) {
+      const acc = pos.coords.accuracy || 9999;
+      const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+
+      // первый фикс принимаем всегда; дальше отсеиваем дрожание внутри круга точности
+      if (curFix) {
+        const moved = map.distance(curFix.ll, ll);
+        const better = acc <= curFix.acc * 0.8;
+        const reallyMoved = moved > Math.max(curFix.acc * 0.6, 20);
+        
+        if (!better && !reallyMoved) return;
+      }
+
+      const precise = acc <= 100;
+      const first = !curFix;
+      const movedEnough = first || map.distance(curFix.ll, ll) > 10;
+
+      curFix = { ll: ll, acc: acc };
+      hideIpMarker();
+
+      myLatLng = ll;
+      updateUserMarker(precise);
+      updateAccCircle(ll, acc);
+
+      // центр на себя — только когда карта не под пальцами:
+      // иначе анимация GPS и жест складываются, и карта улетает
+      if (follow && !gestureBusy && (first || (precise && movedEnough))) {
+        map.setView(ll, map.getZoom(), { animate: true });
+      }
+      
+      let speedText = '';
+      if (pos.coords.speed && pos.coords.speed > 0.5) {
+        speedText = ' · ⚡ ' + Math.round(pos.coords.speed * 3.6) + ' км/ч';
+      }
+      const src = precise ? 'GPS' : 'сеть, уточняю…';
+      const base = 'Вы: ' + ll.lat.toFixed(5) + ', ' + ll.lng.toFixed(5) +
+        ' ±' + Math.round(acc) + ' м (' + src + ')' + speedText;
+      if (!info().classList.contains('error')) setInfo(base, precise ? null : 'warn');
+
+      fetchWeather(ll);
+      checkVoice();
+    }
+
+    function onError(err) {
+      let msg = '';
+      switch (err.code) {
+        case 1:
+          msg = '❌ Доступ к геолокации запрещён. Настройки → Приложения → это приложение → Разрешения → Местоположение → «Точное»';
+          break;
+        case 2:
+          msg = '❌ Нет сигнала GPS и сети. Выйдите под открытое небо и проверьте интернет';
+          break;
+        case 3:
+          msg = '❌ GPS не ответил. Проверьте, что геолокация включена в настройках телефона';
+          break;
+        default:
+          msg = '❌ Неизвестная ошибка геолокации';
+      }
+      if (err.message) msg += ' [' + err.message + ']';
+      setInfo(msg, 'error');
+    }
+
+    function updateUserMarker(precise) {
+      if (!myMarker) {
+        myMarker = L.marker(myLatLng, {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="me-wrap"><div class="me-pulse"></div><div class="me-dot"></div></div>',
+            iconSize: [28, 28], iconAnchor: [14, 14]
+          }),
+          zIndexOffset: 1000, interactive: false
+        }).addTo(map);
+        map.setView(myLatLng, 15);
+      } else {
+        myMarker.setLatLng(myLatLng);
+        const dot = myMarker.getElement() && myMarker.getElement().querySelector('.me-dot');
+        if (dot) dot.classList.toggle('coarse', !precise);
+      }
+    }
+
+    function updateAccCircle(ll, radius) {
+      if (!accuracyCircle) {
+        accuracyCircle = L.circle(ll, {
+          radius: radius, color: '#1a73e8', weight: 1,
+          fillColor: '#1a73e8', fillOpacity: 0.08
+        }).addTo(map);
+      } else {
+        accuracyCircle.setLatLng(ll);
+        accuracyCircle.setRadius(radius);
+      }
+    }
+
+    function showIpMarker(ll) {
+      if (!ipMarker) {
+        ipMarker = L.marker(ll, {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="ip-wrap"><div class="ip-dot"></div></div>',
+            iconSize: [24, 24], iconAnchor: [12, 12]
+          }),
+          interactive: false
+        }).addTo(map);
+      } else {
+        ipMarker.setLatLng(ll);
+      }
+    }
+
+    function hideIpMarker() {
+      if (ipMarker) { map.removeLayer(ipMarker); ipMarker = null; }
+    }
+
+    function goToMe() {
+      if (!myLatLng) { setInfo('Точка ещё не определена', 'error'); return; }
+      setFollow(true);
+      map.setView(myLatLng, Math.max(map.getZoom(), 15), { animate: true });
+    }
+
+    function setFollow(v) {
+      follow = v;
+      document.getElementById('locate-btn').classList.toggle('active', v);
+    }
+
+    // ================== ПОГОДА ==================
+
+    function weatherEmoji(code) {
+      if (code === 0) return '☀️';
+      if (code <= 3) return '⛅';
+      if (code <= 48) return '🌫️';
+      if (code <= 67) return '🌧️';
+      if (code <= 77) return '🌨️';
+      if (code <= 82) return '🌧️';
+      if (code <= 86) return '🌨️';
+      return '⛈️';
+    }
+
+    async function fetchWeather(ll) {
+      const now = Date.now();
+      if (now - lastWeatherFetch < 10 * 60 * 1000) return;
+      lastWeatherFetch = now;
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + ll.lat.toFixed(3) +
+                    '&longitude=' + ll.lng.toFixed(3) + '&current=temperature_2m,weather_code';
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (data.current && !info().classList.contains('error') && !info().classList.contains('warn')) {
+          const t = Math.round(data.current.temperature_2m);
+          const e = weatherEmoji(data.current.weather_code);
+          setInfo(info().textContent + ' · ' + e + ' ' + (t > 0 ? '+' : '') + t + '°');
+        }
+      } catch (e) {}
+    }
+
+    // ================== ПОИСК ==================
+
+    async function doSearch() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      const box = document.getElementById('search-results');
+      box.innerHTML = '<div class="item">Ищу…</div>';
+      box.style.display = 'block';
+      try {
+        const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru&limit=6&q=' + encodeURIComponent(q);
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!data.length) {
+          box.innerHTML = '<div class="item">Ничего не нашлось 🤷</div>';
+          return;
+        }
+        box.innerHTML = '';
+        data.forEach(function (r) {
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = '<b>' + r.display_name.split(',')[0] + '</b><small>' + r.display_name + '</small>';
+          div.onclick = function () {
+            box.style.display = 'none';
+            setFollow(false);
+            map.setView([r.lat, r.lon], 16);
+            document.getElementById('search-input').blur();
+          };
+          box.appendChild(div);
+        });
+      } catch (e) {
+        box.innerHTML = '<div class="item">Нет связи с поиском</div>';
+      }
+    }
+
+    document.getElementById('search-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') doSearch();
+    });
+
+    // ================== ПРОСМОТР МЕСТА (👁️) ==================
+
+    function showPlaceCard(latlng) {
+      setInfo('👁️ Смотрю, что здесь…');
+      if (viewPopup) map.closePopup(viewPopup);
+
+      viewPopup = L.popup({ maxWidth: 290 })
+        .setLatLng(latlng)
+        .setContent('<div class="view-title">Уточняю адрес…</div>')
+        .openOn(map);
+
+      const lat = latlng.lat, lng = latlng.lng;
+      const d = myLatLng ? map.distance(myLatLng, latlng) : null;
+      const distStr = d !== null ? '<div class="view-sub">От вас: ' + distText(d) + '</div>' : '';
+
+      fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ru&lat=' + lat + '&lon=' + lng)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          const name = data.name || (data.address && (data.address.road || data.address.city)) || 'Это место';
+          const parts = [];
+          if (data.address) {
+            if (data.address.road) parts.push(data.address.road);
+            if (data.address.house_number) parts.push(data.address.house_number);
+            if (data.address.city || data.address.town || data.address.suburb)
+              parts.push(data.address.city || data.address.town || data.address.suburb);
+          }
+          const sub = parts.join(', ') || (data.display_name || '');
+          viewPopup.setContent(
+            '<div class="view-title">📍 ' + name + '</div>' +
+            '<div class="view-sub">' + sub + '</div>' + distStr +
+            '<div class="view-actions">' +
+              '<a href="#" onclick="routeTo(' + lat + ',' + lng + ');return false;">🚗 Сюда</a>' +
+              '<a href="#" onclick="taxiTo(' + lat + ',' + lng + ');return false;">🚕 Такси</a>' +
+              '<a href="#" onclick="pano(' + lat + ',' + lng + ');return false;">🌐 Панорама</a>' +
+            '</div>'
+          );
+        })
+        .catch(function () {
+          viewPopup.setContent(
+            '<div class="view-title">📍 Место</div>' +
+            '<div class="view-sub">' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '</div>' + distStr +
+            '<div class="view-actions">' +
+              '<a href="#" onclick="routeTo(' + lat + ',' + lng + ');return false;">🚗 Сюда</a>' +
+              '<a href="#" onclick="taxiTo(' + lat + ',' + lng + ');return false;">🚕 Такси</a>' +
+              '<a href="#" onclick="pano(' + lat + ',' + lng + ');return false;">🌐 Панорама</a>' +
+            '</div>'
+          );
+          setInfo('Адрес не узнал, но кнопки на месте', 'warn');
+        });
+    }
+
+    function routeTo(lat, lng) {
+      if (!myLatLng) { setInfo('Жду ваш GPS для старта маршрута', 'error'); return; }
+      const route = {
+        points: [myLatLng, L.latLng(lat, lng)],
+        dot: null, line: null,
+        color: COLORS[colorIndex % COLORS.length],
+        mode: routeProfile,
+        steps: [], nextStep: 0, kmAnnounced: -1, arrived: false
+      };
+      colorIndex++;
+      routes.push(route);
+      route.dot = L.circleMarker(L.latLng(lat, lng), {
+        radius: 7, color: '#fff', fillColor: route.color, fillOpacity: 1, weight: 3
+      }).addTo(map);
+      buildRoute(route);
+    }
+
+    function pano(lat, lon) {
+      window.open('https://yandex.ru/maps/?panorama%5Bpoint%5D=' + lon.toFixed(6) + ',' + lat.toFixed(6), '_blank');
+    }
+
+    // ================== ОСТАНОВКИ ==================
+
+    function toggleStops() {
+      stopsOn = !stopsOn;
+      document.getElementById('btn-stops').classList.toggle('active', stopsOn);
+      if (!stopsOn) {
+        if (stopsLayer) { map.removeLayer(stopsLayer); stopsLayer = null; }
+        setInfo('Остановки скрыты');
+        return;
+      }
+      if (!myLatLng) { setInfo('Жду ваш GPS…', 'error'); stopsOn = false; return; }
+
+      setInfo('Ищу остановки рядом…');
+
+      const R = 900;
+      const q = '[out:json][timeout:20];(' +
+        'node(around:' + R + ',' + myLatLng.lat + ',' + myLatLng.lng + ')["highway"="bus_stop"];' +
+        'node(around:' + R + ',' + myLatLng.lat + ',' + myLatLng.lng + ')["railway"="tram_stop"];' +
+        'node(around:' + R + ',' + myLatLng.lat + ',' + myLatLng.lng + ')["amenity"="bus_station"];' +
+        ');out center 40;';
+
+      if (!stopsLayer) stopsLayer = L.layerGroup().addTo(map);
+
+      fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          stopsLayer.clearLayers();
+          let count = 0;
+          (data.elements || []).forEach(function (el) {
+            const lat = el.lat || (el.center && el.center.lat);
+            const lon = el.lon || (el.center && el.center.lon);
+            if (!lat || !lon) return;
+            const t = el.tags || {};
+            const name = t.name || 'Остановка';
+            const rts = t.route_ref || '';
+            const icon = t.railway === 'tram_stop' ? '🚊' : '🚌';
+
+            const popup = '<b>' + icon + ' ' + name + '</b>' +
+              (rts ? '<br>Маршруты: ' + rts : '') +
+              '<br><a href="#" onclick="stopArrive(' + lat + ',' + lon + ');return false;">🕐 Когда приедет</a>' +
+              '<a href="#" onclick="taxiTo(' + lat + ',' + lon + ');return false;">🚕 Такси</a>';
+
+            L.marker([lat, lon], {
+              icon: L.divIcon({ className: '', html: '<div class="stop-icon">' + icon + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
+            }).bindPopup(popup).addTo(stopsLayer);
+            count++;
+          });
+          setInfo(count ? 'Остановок рядом: ' + count : 'Остановок рядом не нашлось');
+        })
+        .catch(function () { setInfo('Нет связи со службой остановок', 'error'); });
+    }
+
+    function stopArrive(lat, lon) {
+      window.open('https://yandex.ru/maps/?pt=' + lon.toFixed(6) + ',' + lat.toFixed(6) + '&z=17&l=trf,trsp', '_blank');
+    }
+
+    function taxiTo(lat, lon) {
+      window.open('https://taxi.yandex.ru/?from_geo_point=' + lon + '_' + lat, '_blank');
+      say('Открываю такси');
+    }
+
+    // ================== МЕТКИ ==================
+
+    function addMarker(lat, lng, title) {
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({ className: '', html: '<div class="pin-icon">📍</div>', iconSize: [34, 34], iconAnchor: [17, 30] })
+      }).addTo(map)
+        .bindPopup('<b>' + title + '</b><br>' + lat.toFixed(5) + ', ' + lng.toFixed(5) +
+          '<br><a href="#" onclick="routeTo(' + lat + ',' + lng + ');return false;">🚗 Сюда</a>' +
+          '<a href="#" onclick="taxiTo(' + lat + ',' + lng + ');return false;">🚕 Такси</a>');
+      markers.push({ marker: marker, title: title, lat: lat, lng: lng });
+    }
+
+    // ================== КЛИК ПО КАРТЕ ==================
+
+    function onMapClick(e) {
+      const lat = e.latlng.lat;
+      const lng = e.latlng.lng;
+      document.getElementById('search-results').style.display = 'none';
+
+      if (currentMode === 'view') {
+        showPlaceCard(e.latlng);
+        return;
+      }
+
+      if (currentMode === 'marker') {
+        const title = prompt('Название метки:', 'Новая точка');
+        if (title) {
+          addMarker(lat, lng, title);
+          saveState();
+        }
+        return;
+      }
+
+      if (currentMode === 'ruler') {
+        ruler.points.push(e.latlng);
+        const dot = L.circleMarker(e.latlng, {
+          radius: 4, color: '#9334e6', fillColor: '#9334e6', fillOpacity: 1, weight: 2
+        }).addTo(map);
+        ruler.dots.push(dot);
+
+        if (ruler.line) map.removeLayer(ruler.line);
+        ruler.labels.forEach(function (l) { map.removeLayer(l); });
+        ruler.labels = [];
+
+        if (ruler.points.length >= 2) {
+          ruler.line = L.polyline(ruler.points, { color: '#9334e6', weight: 3, dashArray: '6 8' }).addTo(map);
+          let total = 0;
+          for (let i = 1; i < ruler.points.length; i++) total += map.distance(ruler.points[i - 1], ruler.points[i]);
+          const label = L.marker(ruler.points[ruler.points.length - 1], {
+            icon: L.divIcon({ className: '', html: '<div class="ruler-label">' + distText(total) + '</div>' })
+          }).addTo(map);
+          ruler.labels.push(label);
+          setInfo('📏 Расстояние: ' + distText(total) + ' (ещё клик — продолжить)');
+        } else {
+          setInfo('📏 Поставьте вторую точку');
+        }
+        return;
+      }
+
+      // ---------- маршрут ----------
+      if (!myLatLng) {
+        setInfo('Жду ваш GPS, попробуйте через пару секунд', 'error');
+        return;
+      }
+      if (curFix && curFix.acc > 150) {
+        setInfo('⚠️ GPS ещё уточняется (±' + Math.round(curFix.acc) + ' м). Подожди 10–20 секунд или выйди под открытое небо', 'warn');
+        return;
+      }
+      
+
+      const route = {
+        points: [myLatLng, e.latlng],
+        dot: null, line: null,
+        color: COLORS[colorIndex % COLORS.length],
+        mode: routeProfile,
+        steps: [], nextStep: 0, kmAnnounced: -1, arrived: false
+      };
+      colorIndex++;
+      routes.push(route);
+
+      route.dot = L.circleMarker(e.latlng, {
+        radius: 7, color: '#fff', fillColor: route.color, fillOpacity: 1, weight: 3
+      }).addTo(map);
+
+      buildRoute(route);
+    }
+
+    // ================== ПОСТРОЕНИЕ МАРШРУТА ==================
+    async function buildRoute(route) {
+      const profile = ROUTERS[route.mode];
+
+      // сервис маршрутов бывает перегружен — пробуем до 3 раз с паузой
+      async function ask() {
+        const coords = route.points.map(function (p) {
+          return p.lng.toFixed(6) + ',' + p.lat.toFixed(6);
+        }).join(';');
+        const url = profile + coords + '?overview=full&geometries=geojson&steps=true&alternatives=3&radiuses=300';
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const resp = await fetch(url);
+            const data = await resp.json();
+            if (data.code === 'Ok' && data.routes && data.routes.length) return data;
+          } catch (e) {}
+          if (attempt < 3) await new Promise(function (r) { setTimeout(r, 800); });
+        }
+        return null;
+      }
+      setInfo('Строю маршрут…');
+
+      // запоминаем, куда тапнули на самом деле — маршрут доведём до этого места
+      route.destReal = route.points[1];
+
+      // привязываем обе точки к ближайшим дорогам: маршрут пойдёт по дороге,
+      // а последний отрезок дорисуем прямо до здания
+      try {
+        const snapUrl = 'https://router.project-osrm.org/nearest/v1/driving/' +
+          route.points[0].lng.toFixed(6) + ',' + route.points[0].lat.toFixed(6) + ';' +
+          route.points[1].lng.toFixed(6) + ',' + route.points[1].lat.toFixed(6) + '?number=1';
+        const nr = await fetch(snapUrl);
+        const nd = await nr.json();
+        const locs = (nd && nd.locations) || [];
+        if (locs[0] && locs[0].location) {
+          route.points[0] = L.latLng(locs[0].location[1], locs[0].location[0]);
+        }
+        if (locs[1] && locs[1].location) {
+          route.points[1] = L.latLng(locs[1].location[1], locs[1].location[0]);
+        }
+      } catch (e) {}
+
+
+      let data = await ask();
+
+      // точка попала мимо дорог — привязываем её к ближайшей дороге и пробуем снова
+      if (!data && route.points[1]) {
+        setInfo('Точка не на дороге — ищу ближайшую…');
+        try {
+          const nearUrl = 'https://router.project-osrm.org/nearest/v1/driving/' +
+            route.points[1].lng.toFixed(6) + ',' + route.points[1].lat.toFixed(6) + '?number=1';
+          const nr = await fetch(nearUrl);
+          const nd = await nr.json();
+          const loc = nd && nd.locations && nd.locations[0] && nd.locations[0].location;
+          if (loc) {
+            route.points[1] = L.latLng(loc[1], loc[0]);
+            if (route.dot) route.dot.setLatLng(route.points[1]);
+            data = await ask();
+          }
+        } catch (e) {}
+      }
+
+      const straight = map.distance(route.points[0], route.points[1]);
+
+      if (data) {
+        let best = data.routes[0];
+        for (const cand of data.routes) {
+          if (cand.distance < best.distance) best = cand;
+        }
+
+        const isAbsurdHook = best.distance > straight * 2 && straight > 300;
+        if (isAbsurdHook) {
+          const hookExtra = (route.destReal && map.distance(route.points[1], route.destReal) > 5) ? [route.destReal] : [];
+          route.line = L.polyline(route.points.concat(hookExtra), {
+            color: route.color, weight: 4, dashArray: '8 10', opacity: 0.8
+          }).addTo(map);
+          if (hookExtra.length) route.points[1] = route.destReal;
+          
+          route.dashed = true;
+          setInfo('Сервис нарисовал крюк — соединил по прямой (' + distText(straight) + ')');
+          say('Дорога не найдена, показываю прямую линию');
+        } else {
+          const latlngs = best.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+          route.line = L.polyline(latlngs, {
+            color: route.color, weight: 5, opacity: 0.9, lineCap: 'round'
+          }).addTo(map);
+
+          // хвост от дороги до места, куда тапнули (здание, магазин, вход)
+          if (route.destReal && map.distance(route.points[1], route.destReal) > 5) {
+            route.approach = L.polyline([route.points[1], route.destReal], {
+              color: route.color, weight: 3, dashArray: '4 8', opacity: 0.8
+            }).addTo(map);
+            route.points[1] = route.destReal;
+          }
+
+
+          route.steps = [];
+          best.legs.forEach(function (leg) { route.steps.push.apply(route.steps, leg.steps); });
+          route.nextStep = 0;
+          route.kmAnnounced = -1;
+          route.arrived = false;
+          voiceRoute = route;
+
+          const dist = distText(best.distance);
+          const min = Math.round(best.duration / 60);
+          const modeName = route.mode === 'car' ? 'на машине' : route.mode === 'walk' ? 'пешком' : 'на велосипеде';
+
+          setInfo('Маршрут ' + modeName + ': ' + dist + ', ~' + min + ' мин' +
+            (data.routes.length > 1 ? ' (кратчайший из ' + data.routes.length + ')' : ''));
+          say('Маршрут готов: ' + dist + ', примерно ' + min + ' минут');
+
+          L.popup({ maxWidth: 260 }).setLatLng(route.points[1])
+            .setContent('<b>Маршрут ' + modeName + '</b><br>' + dist + ', ~' + min + ' мин<br>' +
+              '<a href="#" onclick="taxiTo(' + route.points[1].lat + ',' + route.points[1].lng + ');return false;">🚕 Вызвать такси</a>')
+            .openOn(map);
+        }
+
+        map.fitBounds(route.line.getBounds(), { padding: [60, 60] });
+        setFollow(false);
+        saveState();
+      } else {
+        const fbExtra = (route.destReal && map.distance(route.points[1], route.destReal) > 5) ? [route.destReal] : [];
+        route.line = L.polyline(route.points.concat(fbExtra), {
+          color: route.color, weight: 4, dashArray: '8 10', opacity: 0.8
+        }).addTo(map);
+        route.dashed = true;
+        if (fbExtra.length) route.points[1] = route.destReal;
+        setInfo('Дорогу так и не нашёл — пока прямая. Попробуй тапнуть ближе к улице', 'warn');
+        map.fitBounds(route.line.getBounds(), { padding: [60, 60] });
+        setFollow(false);
+        saveState();
+      }
+    }
+
+    // ================== РЕЖИМЫ ==================
+
+    function setMode(mode) {
+      currentMode = mode;
+      ['marker', 'view', 'route', 'ruler'].forEach(function (m) {
+        document.getElementById('btn-' + m).classList.toggle('active', m === mode);
+      });
+      document.getElementById('route-chooser').classList.toggle('show', mode === 'route');
+      if (viewPopup) { map.closePopup(viewPopup); viewPopup = null; }
+
+      if (mode === 'view') setInfo('👁️ Тапните в любую точку — покажу, что там');
+      else if (mode === 'route') setInfo('Выберите транспорт и кликните по карте — маршрут пойдёт от вас');
+      else if (mode === 'ruler') { setInfo('📏 Кликайте по карте — измерю расстояние'); resetRuler(); }
+      else setInfo('Режим меток');
+    }
+
+    function setProfile(p) {
+      routeProfile = p;
+      ['car', 'walk', 'bike'].forEach(function (k) {
+        document.getElementById('rc-' + k).classList.toggle('active', k === p);
+      });
+    }
+
+    function resetRuler() {
+      ruler.dots.forEach(function (d) { map.removeLayer(d); });
+      if (ruler.line) map.removeLayer(ruler.line);
+      ruler.labels.forEach(function (l) { map.removeLayer(l); });
+      ruler = { points: [], line: null, labels: [], dots: [] };
+    }
+
+    function undoLast() {
+      if (routes.length) {
+        const r = routes.pop();
+        if (r.dot) map.removeLayer(r.dot);
+        if (r.line) map.removeLayer(r.line);
+        if (voiceRoute === r) voiceRoute = null;
+        setInfo('Последний маршрут убран');
+      } else if (ruler.points.length) {
+        resetRuler();
+        setInfo('Линейка сброшена');
+      } else if (markers.length) {
+        const m = markers.pop();
+        map.removeLayer(m.marker);
+        setInfo('Последняя метка убрана');
+      } else {
+        setInfo('Уже пусто');
+      }
+      saveState();
+    }
+
+    function clearAll() {
+      markers.forEach(function (m) { map.removeLayer(m.marker); });
+      markers.length = 0;
+      routes.forEach(function (r) {
+        if (r.dot) map.removeLayer(r.dot);
+        if (r.line) map.removeLayer(r.line);
+      });
+      routes.length = 0;
+      colorIndex = 0;
+      voiceRoute = null;
+      resetRuler();
+      if (stopsLayer) { map.removeLayer(stopsLayer); stopsLayer = null; stopsOn = false; }
+      document.getElementById('btn-stops').classList.remove('active');
+      setInfo('Готово к работе');
+      saveState();
+    }
+  </script>
+</body>
+</html>
