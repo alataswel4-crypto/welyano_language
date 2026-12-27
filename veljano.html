@@ -3245,6 +3245,124 @@ searchInput.addEventListener('keydown', e => {
   window.addEventListener('veljano_lang_changed', updateBtn);
 })();
 </script>
+<style>
+  /* «На весь экран» — круглая кнопка рядом с «Найти»/«Назад» */
+  #fullBtn {
+    display: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1565c0, #2e7d32);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3);
+    user-select: none;
+  }
+  #fullBtn:active { transform: translateY(1px); }
+
+  /* «Свернуть» — плавает над аппом, пока тот на весь экран */
+  #minBtn {
+    display: none;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 10000;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1565c0, #2e7d32);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3);
+    user-select: none;
+  }
+  #minBtn:active { transform: translateY(1px); }
+
+  /* полный экран: рамка аппа растягивается на весь экран,
+     поиск, шапка и линия высоты остаются под ней */
+  body.velja-full .screen-frame {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* если экран был увеличен пальцами — в полный экран
+     заходим без зума */
+  body.velja-full .big-screen {
+    transform: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const wrap = document.querySelector('.search-wrap');
+  const btnSearch = document.getElementById('btnSearch');
+  if (!wrap || !btnSearch || !bigScreen) return;
+
+  /* круглая кнопка «На весь экран» — справа от «Найти»/«Назад» */
+  const fullBtn = document.createElement('button');
+  fullBtn.id = 'fullBtn';
+  fullBtn.type = 'button';
+  fullBtn.textContent = '⤢';
+  fullBtn.setAttribute('aria-label', 'На весь экран');
+  wrap.appendChild(fullBtn);
+
+  /* круглая кнопка «Свернуть» — поверх аппа в полном экране */
+  const minBtn = document.createElement('button');
+  minBtn.id = 'minBtn';
+  minBtn.type = 'button';
+  minBtn.textContent = '⤡';
+  minBtn.setAttribute('aria-label', 'Свернуть');
+  document.body.appendChild(minBtn);
+
+  function isAppOpen() { return bigScreen.classList.contains('show'); }
+  function isFull()    { return document.body.classList.contains('velja-full'); }
+
+  function sync() {
+    fullBtn.style.display = (isAppOpen() && !isFull()) ? 'block' : 'none';
+    minBtn.style.display  = isFull() ? 'block' : 'none';
+  }
+
+  fullBtn.addEventListener('click', function () {
+    if (!isAppOpen()) return;
+    document.body.classList.add('velja-full');
+    sync();
+  });
+
+  minBtn.addEventListener('click', function () {
+    document.body.classList.remove('velja-full');
+    sync();
+  });
+
+  /* если апп закрылся сам, пока был на весь экран (например,
+     Вэльянский ИИ показал ошибку) — выходим из полного экрана */
+  new MutationObserver(function () {
+    if (!isAppOpen() && isFull()) {
+      document.body.classList.remove('velja-full');
+    }
+    sync();
+  }).observe(bigScreen, { attributes: true, attributeFilter: ['class'] });
+
+  window.addEventListener('veljano_lang_changed', sync);
+  sync();
+})();
+</script>
 
 
 </body>
