@@ -3187,6 +3187,64 @@ searchInput.addEventListener('keydown', e => {
   refreshCaret();
 })();
 </script>
+<style>
+  /* «Назад» в шапке больше не нужна — её роль
+     теперь выполняет кнопка поиска */
+  #backBtn { display: none !important; }
+
+  /* режим «Назад»: круглая кнопка со стрелкой
+     на месте «Найти» */
+  .btn-go.btn-back {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 20px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const backBtn = document.getElementById('backBtn');
+
+  function isAppOpen() {
+    return bigScreen.classList.contains('show');
+  }
+
+  function updateBtn() {
+    if (isAppOpen()) {
+      btnSearch.classList.add('btn-back');
+      btnSearch.textContent = '←';
+    } else {
+      btnSearch.classList.remove('btn-back');
+      btnSearch.textContent = veljanoTr('Найти');
+    }
+  }
+
+  /* клик по стрелке закрывает апп и возвращает каталог —
+     переиспользуем готовую логику кнопки «Назад» */
+  document.addEventListener('click', function (e) {
+    if (!isAppOpen() || !btnSearch.contains(e.target)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (backBtn) backBtn.click();
+  }, true);
+
+  new MutationObserver(updateBtn).observe(bigScreen, {
+    attributes: true, attributeFilter: ['class']
+  });
+  updateBtn();
+
+  window.addEventListener('veljano_lang_changed', updateBtn);
+})();
+</script>
 
 
 </body>
