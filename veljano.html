@@ -3003,10 +3003,17 @@ searchInput.addEventListener('keydown', e => {
   }
 
 
-  /* сколько можно поднять: максимум на 200px выше начального уровня */
+  /* сколько можно поднять: поиск не должен заезжать под шапку.
+     Апп закрыт — поиск висит на 200px ниже, есть куда поднимать.
+     Апп открыт — поиск уже вплотную к шапке, выше нельзя.
+     Предел считаем по состоянию, а не по живой позиции поиска:
+     она едет с анимацией и запаздывает, из-за этого окно
+     поднималось, «доезжало» и падало обратно */
   function minLift() {
-    return -200;
+    return document.body.classList.contains('no-app') ? -200 : 0;
   }
+  
+  
 
 
   function applyLift() {
@@ -3042,6 +3049,18 @@ searchInput.addEventListener('keydown', e => {
   if (window.visualViewport) {
     visualViewport.addEventListener('resize', applyLift);
   }
+  /* поиск плавно съезжает, когда открывается или закрывается
+     вэлья-апп (анимация margin-top 2s): пересчитываем пределы
+     сразу и после конца анимации, чтобы он не уехал за экран */
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      applyLift();
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  search.addEventListener('transitionend', function (e) {
+    if (e.propertyName === 'margin-top') applyLift();
+  });
+
 })();
 </script>
 
