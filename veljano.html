@@ -452,6 +452,31 @@ body {
 .rec-ver { font-size: 11px; color: #777; }
 .rec-empty { grid-column: 1/-1; text-align: center; color: #fff; font-size: 14px; padding: 30px 10px; }
 
+/* ---------- подсказки первого запуска ---------- */
+#tipsOverlay { position: fixed; inset: 0; z-index: 950; display: none; }
+#tipsOverlay.on { display: block; }
+#tipSpot {
+  position: absolute;
+  border-radius: 16px;
+  box-shadow: 0 0 0 3000px rgba(0,0,0,.62);
+  border: 2px dashed rgba(255,255,255,.9);
+  transition: left .25s, top .25s, width .25s, height .25s;
+  pointer-events: none;
+}
+#tipBubble {
+  position: absolute; width: 260px; z-index: 2;
+  background: #fff; color: #1a1a1a;
+  border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  font-size: 14px; line-height: 1.4;
+}
+#tipBubble b { display: block; margin-bottom: 4px; font-size: 14px; }
+#tipNext {
+  margin-top: 8px; width: 100%;
+  border: none; border-radius: 10px; padding: 8px;
+  background: linear-gradient(135deg, #1565c0, #2e7d32);
+  color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+}
 
 </style>
 </head>
@@ -543,8 +568,19 @@ body {
 <!-- кнопка домой -->
 <button id="homeBtn" title="Главный экран"></button>
 
+<!-- подсказки первого запуска -->
+<div id="tipsOverlay">
+  <div id="tipSpot"></div>
+  <div id="tipBubble">
+    <b id="tipTitle"></b>
+    <span id="tipText"></span>
+    <button id="tipNext">Далее</button>
+  </div>
+</div>
+
 <!-- экран загрузки Вэльянского ИИ -->
 <div id="aiLoader">
+  
   
   <div class="rings"><div class="r"></div><div class="r"></div><div class="r"></div><div class="core"></div></div>
   <div id="aiMsg">Вэльянский ИИ думает…</div>
@@ -1770,8 +1806,66 @@ homeBtn.addEventListener('pointercancel', function () {
   clearTimeout(homeTimer);
 });
 
-/* ================= первый показ ================= */
+/* ================= подсказки первого запуска ================= */
+const TIPS_SEEN_KEY = 'veljano_tips_seen_v1';
+const tipsOverlay = document.getElementById('tipsOverlay');
+const tipSpot = document.getElementById('tipSpot');
 
+const TIPS = [
+  { sel: '#homeBtn', below: false,
+    title: 'Это кнопка «Домой»',
+    text: 'Нажми — вернёшься на главный экран. Держи палец — откроется список всех вэлья-аппов. Нажми два раза быстро — откроются недавние аппы.' },
+  { sel: '#searchBar', below: true,
+    title: 'Здесь три поиска',
+    text: 'Первая кнопка 🔍 ищет аппы и файлы. Вторая 🤖 — это Вэльянский ИИ: он напишет тебе новый апп по запросу. Третья 📖 откроет Википедию.' },
+  { sel: '#pager .dapp-icon', below: true,
+    title: 'Секрет: у иконок есть меню',
+    text: 'Держи палец на иконке — появится карточка: автор, версия и описание. Оттуда же можно открыть апп в маленьком окне или закрепить его здесь.' },
+  { sel: '#pageDots', below: false,
+    title: 'Иконки можно двигать',
+    text: 'Держи иконку и тяни на новое место — так соберёшь свой порядок. А чтобы перейти на другую страницу, просто свайпни экран в сторону.' }
+];
+let tipIdx = 0;
+
+function showTip(i) {
+  const t = TIPS[i];
+  const el = document.querySelector(t.sel);
+  if (!el) { nextTip(); return; } /* иконок нет — пропускаем подсказку */
+  const r = el.getBoundingClientRect();
+  tipSpot.style.left = (r.left - 10) + 'px';
+  tipSpot.style.top = (r.top - 10) + 'px';
+  tipSpot.style.width = (r.width + 20) + 'px';
+  tipSpot.style.height = (r.height + 20) + 'px';
+  tipSpot.style.opacity = '1';
+  document.getElementById('tipTitle').textContent = t.title;
+  document.getElementById('tipText').textContent = t.text;
+  const bw = 260;
+  const bl = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), window.innerWidth - bw - 12);
+  tipBubble.style.left = bl + 'px';
+  tipBubble.style.top = '';
+  tipBubble.style.bottom = '';
+  if (t.below) tipBubble.style.top = (r.bottom + 14) + 'px';
+  else tipBubble.style.bottom = (window.innerHeight - r.top + 14) + 'px';
+  tipsOverlay.classList.add('on');
+}
+
+function nextTip() {
+  tipIdx++;
+  if (tipIdx >= TIPS.length) {
+    tipsOverlay.classList.remove('on');
+    try { localStorage.setItem(TIPS_SEEN_KEY, '1'); } catch (e) {}
+    return;
+  }
+  showTip(tipIdx);
+}
+
+tipsOverlay.addEventListener('click', nextTip);
+
+if (!localStorage.getItem(TIPS_SEEN_KEY)) {
+  setTimeout(function () { showTip(0); }, 600);
+}
+
+/* ================= первый показ ================= */
 showDesktop();
 (async function () {
   try {
