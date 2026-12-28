@@ -286,16 +286,6 @@ body {
   transition: opacity .26s ease, transform .34s cubic-bezier(.22,1,.36,1);
 }
 #appFrame { width: 100%; height: 100%; border: none; display: block; }
-#appClose {
-  position: fixed; top: 12px; right: 12px; z-index: 600;
-  width: 46px; height: 46px; padding: 0; border: none; border-radius: 50%;
-  background: linear-gradient(135deg, #d32f2f, #ef5350);
-  color: #fff; font-size: 18px; cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0,0,0,.4);
-  opacity: 0; transform: scale(.5) rotate(90deg); pointer-events: none;
-  transition: opacity .22s ease .08s, transform .3s cubic-bezier(.34,1.56,.64,1) .08s;
-}
-#appClose.on { opacity: 1; transform: scale(1) rotate(0deg); pointer-events: auto; }
 
 /* ---------- анимации окошек и точек ---------- */
 @keyframes vjWinIn {
@@ -593,7 +583,6 @@ body {
 
 <!-- вэлья-апп на весь экран -->
 <div id="appLayer"><iframe id="appFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe></div>
-<button id="appClose" title="Закрыть вэлья-апп">✕</button>
 
 <!-- окна на рабочем столе -->
 <div id="windowsLayer"></div>
@@ -684,7 +673,11 @@ const APPS_PER_PAGE = 12; /* 3 × 4 вэлья-аппа в одном окне *
 
 const appLayer    = document.getElementById('appLayer');
 const appFrame    = document.getElementById('appFrame');
-const appClose    = document.getElementById('appClose');
+/* крестика больше нет: закрытие делает кнопка «Домой».
+   Заглушка ниже глотает старые вызовы classList.add/remove */
+const appClose    = document.getElementById('appClose') ||
+                    { classList: { add: function () {}, remove: function () {} } };
+                    
 const winLayer    = document.getElementById('windowsLayer');
 const infoModal   = document.getElementById('infoModal');
 
@@ -1555,6 +1548,7 @@ function autoFlipCheck() {
       goToPage(curGrid, t);
     }
     clearHoverFx(); /* на новой странице начинаем сдвиг заново */
+    beginHover(); /* пересобираем клетки новой страницы */
     
     if (navigator.vibrate) { try { navigator.vibrate(10); } catch (err) {} }
   }, 800);
@@ -1804,9 +1798,6 @@ function closeFullScreen() {
     }
   }, 340);
 }
-
-
-appClose.addEventListener('click', closeFullScreen);
 
 /* ================= загрузка содержимого в контейнер ================= */
 async function loadInto(body, frame, c) {
@@ -2280,7 +2271,51 @@ function pushRecent(c) {
   recents.unshift(c);
   if (recents.length > 12) recents.length = 12;
 }
+/* удаление карточки из недавних, как в Android:
+   1) карточка вылетает в сторону свайпа,
+   2) остальные карточки плавно доезжают на освободившиеся места */
+function dismissRecCard(card, c, dir) {
+  const dirSign = dir >= 0 ? 1 : -1;
+  /* где стоят остальные карточки до удаления */
+  const before = new Map();
+  document.querySelectorAll('#recentsList .rec-card').forEach(function (el) {
+    if (el === card) return;
+    before.set(el, el.getBoundingClientRect());
+  });
+  /* вылет в сторону свайпа */
+  card.style.animation = 'none';
+  card.style.transition = 'transform .26s cubic-bezier(.25,.8,.35,1), opacity .22s ease';
+  
+  card.style.transform = 'translateX(' + dirSign * (card.offsetWidth + 60) + 'px) scale(.9)';
+  card.style.opacity = '0';
+  /* через миг убираем из списка и перерисовываем */
+  setTimeout(function () {
+    recents = recents.filter(function (r) { return r.path !== c.path; });
+    renderRecents();
+    /* FLIP: каждую выжившую карточку ставим на старое место
+       и плавно доезжаем на новое — дыра закрывается плавно */
+    document.querySelectorAll('#recentsList .rec-card').forEach(function (el) {
+      const old = before.get(el);
+      if (!old) return;
+      const now = el.getBoundingClientRect();
+      const dx = old.left - now.left, dy = old.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.style.animation = 'none';
+      el.style.transition = 'none';
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          el.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1)';
+          el.style.transform = '';
+          setTimeout(function () { el.style.transition = ''; el.style.animation = ''; }, 320);
+        });
+      });
+    });
+  }, 180);
+}
+
 function renderRecents() {
+
   const list = document.getElementById('recentsList');
   list.innerHTML = '';
   if (!recents.length) {
@@ -2299,40 +2334,57 @@ function renderRecents() {
       '<div class="rec-name">' + escapeHtml(c.key) + '</div>' +
       '<div class="rec-ver">' + escapeHtml(c.ver + (c.verNum ? ' · ' + c.verNum : '')) + '</div>';
 
-    /* свайп влево/вправо — удалить карточку */
+    /* свайп карточки как в Android: идёт за пальцем один в один,
+       при отпускании вылетает по инерции или пружинит обратно,
+       остальные карточки плавно съезжаются на освободившееся место */
     let swX = 0, swY = 0, swDX = 0, swHoriz = null, swiped = false;
+    let swLastX = 0, swLastT = 0, swVel = 0;
     card.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.rec-x')) return;
-      swX = e.clientX; swY = e.clientY; swDX = 0; swHoriz = null; swiped = false;
+      swX = swLastX = e.clientX; swY = e.clientY;
+      swDX = 0; swHoriz = null; swiped = false;
+      swLastT = performance.now(); swVel = 0;
+      /* глушим recIn: с fill-mode both её последний кадр
+         перебивает инлайн-трансформации, и карточка не едет */
+      card.style.animation = 'none';
+      card.style.transition = 'none';
       try { card.setPointerCapture(e.pointerId); } catch (err) {}
     });
+
     card.addEventListener('pointermove', function (e) {
       if (swHoriz === null && (Math.abs(e.clientX - swX) > 10 || Math.abs(e.clientY - swY) > 10)) {
         swHoriz = Math.abs(e.clientX - swX) > Math.abs(e.clientY - swY);
       }
       if (!swHoriz) return;
+      /* скорость пальца в px/мс, сглаженная — для флинга */
+      const now = performance.now();
+      const dt = Math.max(1, now - swLastT);
+      swVel = 0.7 * ((e.clientX - swLastX) / dt) + 0.3 * swVel;
+      swLastX = e.clientX; swLastT = now;
       swDX = e.clientX - swX;
       swiped = true;
+      /* карточка идёт за пальцем, чуть сжимаясь и выцветая */
       card.style.transition = 'none';
-      card.style.transform = 'translateX(' + swDX + 'px)';
-      card.style.opacity = String(Math.max(0, 1 - Math.abs(swDX) / 300));
+      card.style.transform = 'translateX(' + swDX + 'px) scale(' +
+        (1 - Math.min(0.12, Math.abs(swDX) / 1400)).toFixed(3) + ')';
+      card.style.opacity = String(Math.max(0.15, 1 - Math.abs(swDX) / 320));
     });
     card.addEventListener('pointerup', function () {
-      card.style.transition = '';
-      if (swHoriz && Math.abs(swDX) > 90) {
-        card.style.transform = 'translateX(' + (swDX > 0 ? '110%' : '-110%') + ')';
-        card.style.opacity = '0';
-        setTimeout(function () {
-          recents = recents.filter(r => r.path !== c.path);
-          renderRecents();
-        }, 200);
+      if (!swiped) return;
+      const width = card.offsetWidth || 200;
+      /* довёл дальше 45% ширины ИЛИ дёрнул быстро — улетает */
+      const gone = Math.abs(swVel) > 0.55 || Math.abs(swDX) > width * 0.45;
+      if (gone) {
+        dismissRecCard(card, c, swDX);
       } else {
+        /* не дотащил — пружинка возвращает карточку на место */
+        card.style.transition = 'transform .34s cubic-bezier(.34,1.56,.64,1), opacity .22s ease';
         card.style.transform = '';
         card.style.opacity = '';
       }
     });
     card.addEventListener('pointercancel', function () {
-      card.style.transition = '';
+      card.style.transition = 'transform .3s cubic-bezier(.34,1.56,.64,1), opacity .2s ease';
       card.style.transform = '';
       card.style.opacity = '';
     });
@@ -2405,6 +2457,7 @@ homeBtn.addEventListener('pointercancel', function () {
 const TIPS_SEEN_KEY = 'veljano_tips_seen_v1';
 const tipsOverlay = document.getElementById('tipsOverlay');
 const tipSpot = document.getElementById('tipSpot');
+const tipBubble = document.getElementById('tipBubble');
 
 const TIPS = [
   { sel: '#homeBtn', below: false,
