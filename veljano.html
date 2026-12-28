@@ -157,6 +157,13 @@ body {
   cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3);
 }
 .dapp:active .dapp-icon { transform: scale(.93); }
+/* иконка с фото вместо зелёного кружка */
+.dapp-icon.dapp-img { background:#e8f0e8; padding:0; overflow:hidden; }
+.dapp-icon.dapp-img img {
+  width:100%; height:100%; object-fit:cover;
+  border-radius:50%; display:block;
+}
+
 .dapp-name {
   margin-top: 7px; font-size: 12.5px; font-weight: 700;
   color: #1a1a1a; line-height: 1.2; overflow-wrap: break-word;
@@ -534,31 +541,34 @@ async function loadCommands() {
     const text = await res.text();
     if (/^\s*stop\b/i.test(text)) { window.veljanoMaintenance = true; return commands; }
     window.veljanoMaintenance = false;
-    /* схема строки: "описание"<автор>([V]буква.пароль.цифры)[название]: ссылка */
+    /* схема строки: "описание"<автор>{фото}([V]буква.пароль.цифры)[название]: ссылка */
     /* V в начале скобок — флаг «создано КРВП», дальше — настоящая версия: (VA 0.0.0.0) */
-    const re = /\s*(?:"((?:[^"\\]|\\.)*)"\s*)?(?:<([^>]*)>\s*)?(?:\(\s*(?:([Vv])\s*\.?\s*)?([A-Da-d])?(?:\s*[.;]?\s*([A-Za-zА-Яа-яЁё]+))?(?:\s*[.;]?\s*(\d+(?:\.\d+)*))?\s*\))?\s*\[([^\]]+)\]\s*:\s*(\S+)/g;
+    /* {фото} — ссылка на jpg/png, показывается вместо иконки */
+    const re = /\s*(?:"((?:[^"\\]|\\.)*)"\s*)?(?:<([^>]*)>\s*)?(?:\{([^}]*)\}\s*)?(?:\(\s*(?:([Vv])\s*\.?\s*)?([A-Da-d])?(?:\s*[.;]?\s*([A-Za-zА-Яа-яЁё]+))?(?:\s*[.;]?\s*(\d+(?:\.\d+)*))?\s*\))?\s*\[([^\]]+)\]\s*:\s*(\S+)/g;
     let m;
     while ((m = re.exec(text)) !== null) {
-      let url = m[8].trim();
-      const krwp = !!m[3];
-      const ver = (m[4] || 'C').toUpperCase();
+      let url = m[9].trim();
+      const krwp = !!m[4];
+      const ver = (m[5] || 'C').toUpperCase();
+      let img = (m[3] || '').trim();
+      if (img && !/^https?:\/\//i.test(img)) img = RAW_BASE + img.replace(/^\/+/, '');
       if (url.startsWith('https://github.com/')) {
         url = url.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/');
       } else if (!url.startsWith('http')) {
         url = RAW_BASE + url.replace(/^\/+/, '');
       }
-      if (m[7].trim() && url) commands.push({
-        key: m[7].trim(),
+      if (m[8].trim() && url) commands.push({
+        key: m[8].trim(),
         path: url,
         ver,
         krwp,
-        pass: m[5] || '',
-        verNum: m[6] || '',
+        pass: m[6] || '',
+        verNum: m[7] || '',
         author: (m[2] || '').trim() || (krwp ? 'КРВП' : 'не указано'),
-        desc: (m[1] || '').trim() || 'не указано'
+        desc: (m[1] || '').trim() || 'не указано',
+        img: img || ''
       });
     }
-
 
   }
   return commands;
@@ -646,14 +656,17 @@ function renderDesktop() {
       const cell = document.createElement('div');
       cell.className = 'dapp';
       cell.dataset.path = c.path;
-      const ch = String(c.path).indexOf('profiligroka') !== -1
-        ? '👤'
-        : escapeHtml(c.key.trim().charAt(0).toUpperCase());
+      const isImg = !!c.img;
+      const iconInner = isImg
+        ? '<img src="' + escapeHtml(c.img).replace(/"/g, '&quot;') + '" alt="">'
+        : (String(c.path).indexOf('profiligroka') !== -1
+            ? '👤'
+            : escapeHtml(c.key.trim().charAt(0).toUpperCase()));
       cell.innerHTML =
         (c.krwp ? '<span class="v-gold">V</span>' : '') +
-        '<div class="dapp-icon">' + ch + '</div>' +
+        '<div class="dapp-icon' + (isImg ? ' dapp-img' : '') + '">' + iconInner + '</div>' +
         '<div class="dapp-name">' + escapeHtml(c.key) + '</div>';
-        
+
       pageGrid.appendChild(cell);
     });
     page.appendChild(pageGrid);
