@@ -1,292 +1,538 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вэлья-апп · Мини-приложение</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veljano NÜ</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg,
+    #d32f2f 0%, #f57c00 22%, #ffffff 45%,
+    #2e7d32 70%, #1565c0 100%);
+  background-attachment: fixed;
+}
 
-        body {
-            background: linear-gradient(145deg, #f6f9fc 0%, #e9f2f9 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+/* ---------- статус-бар ---------- */
+#statusBar {
+  flex-shrink: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 16px;
+  font-size: 13px; font-weight: 700;
+  background: rgba(0,0,0,.25);
+  user-select: none;
+}
+/* батарейка */
+.bat-cap { display:inline-block; width:2px; height:10px; background:#fff; border-radius:1px 0 0 1px; vertical-align:middle; }
+.bat-body { display:inline-block; width:24px; height:12px; border:2px solid rgba(255,255,255,.9); border-radius:3px; vertical-align:middle; margin-left:1px; overflow:hidden; }
+.bat-fill { display:block; height:100%; transition:width .4s, background .4s; }
+.bat-pct { font-size:12px; margin-left:4px; vertical-align:middle; }
+.bat-fallback { font-size:14px; }
 
-        .app-container {
-            max-width: 1000px;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-radius: 40px;
-            box-shadow: 0 20px 40px -10px rgba(0, 20, 50, 0.25),
-                        0 8px 20px rgba(0, 0, 0, 0.08),
-                        inset 0 1px 2px rgba(255, 255, 255, 0.8);
-            padding: 32px 28px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            transition: all 0.2s ease;
-        }
 
-        /* Заголовок */
-        .header {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 28px;
-        }
+/* ---------- шапка ---------- */
+#phoneTop {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 4px 0 2px;
+}
+#phoneTop h1 {
+  font-size: clamp(1.2rem, 4.5vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 10px rgba(0,0,0,.35);
+}
 
-        .title-block h1 {
-            font-size: 2.2rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            background: linear-gradient(135deg, #1B2A4A 0%, #2C3E6B 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            line-height: 1.2;
-        }
 
-        .title-block .subtitle {
-            font-size: 1rem;
-            color: #4A5C7A;
-            margin-top: 4px;
-            font-weight: 400;
-            border-left: 3px solid #3E7BFA;
-            padding-left: 14px;
-        }
+/* ---------- поиск ---------- */
+#searchBar {
+  flex-shrink: 0;
+  display: flex; gap: 6px;
+  width: min(700px, 94vw);
+  margin: 8px auto;
+}
+#searchBox {
+  flex: 1; min-width: 0; display: flex; align-items: center;
+  background: rgba(255,255,255,.95);
+  border-radius: 12px;
+  padding: 1px 4px 1px 10px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.25);
+}
+#searchBox .icon { margin-right: 6px; user-select: none; font-size: 15px; }
+#searchInput {
+  flex: 1; min-width: 0;
+  border: none; outline: none; background: transparent;
+  font-size: 15px; padding: 8px 0;
+  color: #1a1a1a;
+}
+#searchInput::placeholder { color: #888; }
+.btn-round {
+  flex-shrink: 0;
+  width: 38px; height: 38px; padding: 0;
+  border: none; border-radius: 50%;
+  background: linear-gradient(135deg, #1565c0, #2e7d32);
+  color: #fff; font-size: 16px; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
+.btn-round:active { transform: scale(.94); }
+#btnSearch { font-size: 16px; }
 
-        .badge {
-            background: #3E7BFA;
-            color: white;
-            font-weight: 600;
-            font-size: 0.8rem;
-            padding: 6px 14px;
-            border-radius: 100px;
-            letter-spacing: 0.3px;
-            box-shadow: 0 4px 10px rgba(62, 123, 250, 0.3);
-        }
+/* ---------- рабочий стол: окна-страницы 3×4 ---------- */
+#desktop {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+}
+#pager {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+.desktop-page {
+  flex: 0 0 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 14px 90px;
+  touch-action: none;
+}
 
-        /* Карточки-разделы */
-        .section {
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(4px);
-            border-radius: 24px;
-            padding: 20px 22px;
-            margin-bottom: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.7);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
-            transition: transform 0.1s ease;
-        }
+.desktop-page-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 18px 8px;
+  max-width: 560px;
+  margin: 0 auto;
+  height: 100%;
+}
+#pageDots {
+  position: absolute;
+  bottom: 12px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 8px;
+  pointer-events: none;
+}
+.pg-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(0,0,0,.25);
+}
+.pg-dot.on {
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0,0,0,.5);
+}
 
-        .section:hover {
-            background: rgba(255, 255, 255, 0.75);
-            border-color: rgba(62, 123, 250, 0.25);
-        }
+/* стрелочка карусели на краях */
+#wrapArrow {
+  position: absolute; top: 50%; left: 50%;
+  width: 66px; height: 66px; margin: -33px 0 0 -33px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transform: scale(.4);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none; z-index: 20;
+}
+#wrapArrow.on { opacity: 1; transform: scale(1); }
+.wa-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(#fff calc(var(--p,0)*1%), rgba(255,255,255,.18) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+.wa-icon { color: rgba(255,255,255,.55); font-size: 28px; font-weight: 900; transition: color .2s; }
+#wrapArrow.done .wa-icon { color: #fff; }
 
-        .section h2 {
-            font-size: 1.3rem;
-            font-weight: 600;
-            color: #1B2A4A;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
 
-        .section h2 .icon {
-            font-size: 1.6rem;
-        }
+.dapp { position: relative; text-align: center; user-select: none; -webkit-user-select: none; touch-action: none; }
+.dapp-icon {
+  width: 62px; height: 62px; border-radius: 50%;
+  background: linear-gradient(135deg, #2e7d32, #43a047);
+  color: #fff; font-size: 26px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
+.dapp:active .dapp-icon { transform: scale(.93); }
+.dapp-name {
+  margin-top: 7px; font-size: 12.5px; font-weight: 700;
+  color: #1a1a1a; line-height: 1.2; overflow-wrap: break-word;
+}
+.dapp.dragging { z-index: 50; }
+.dapp.dragging .dapp-icon { transform: scale(1.18); box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 
-        .text-block {
-            color: #2A3B5C;
-            line-height: 1.6;
-            font-size: 0.98rem;
-        }
+/* золотая буква V у версий V */
+.v-gold {
+  position: absolute; top: -2px; right: calc(50% - 38px);
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, #ffe066 0%, #ffd700 40%, #e6a800 100%);
+  color: #6b4d00; font-size: 13px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid rgba(255,248,200,.95);
+  box-shadow: 0 2px 8px rgba(255,183,0,.75), inset 0 1px 3px rgba(255,255,255,.85);
+  text-shadow: 0 1px 0 rgba(255,255,255,.55);
+  z-index: 2; pointer-events: none;
+}
 
-        .text-block strong {
-            color: #1B2A4A;
-            font-weight: 600;
-        }
+/* ---------- кнопка нового окна ---------- */
+#winAddBtn {
+  position: fixed; right: 14px; bottom: 14px; z-index: 400;
+  width: 52px; height: 52px; border: none; border-radius: 50%;
+  background: rgba(21,101,192,.94); color: #fff; font-size: 22px; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  display: none;
+}
+#winAddBtn.on { display: block; }
 
-        .text-block code {
-            background: #E9EEF6;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            font-size: 0.88rem;
-            color: #1B2A4A;
-        }
+/* ---------- вэлья-апп на весь экран ---------- */
+#appLayer {
+  position: fixed; inset: 0; z-index: 500;
+  display: none; background: #fff;
+}
+#appLayer.on { display: block; }
+#appFrame { width: 100%; height: 100%; border: none; display: block; }
+#appClose {
+  position: fixed; top: 12px; right: 12px; z-index: 600;
+  width: 46px; height: 46px; padding: 0; border: none; border-radius: 50%;
+  background: linear-gradient(135deg, #d32f2f, #ef5350);
+  color: #fff; font-size: 18px; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  display: none;
+}
+#appLayer.on ~ #appClose, #appClose.on { display: block; }
 
-        /* Два столбца для правил */
-        .rules-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-            margin-top: 8px;
-        }
+/* ---------- окна ---------- */
+#windowsLayer { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
+.vj-window {
+  position: fixed; pointer-events: auto;
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.45);
+  overflow: hidden; display: flex; flex-direction: column;
+  min-width: 220px; min-height: 160px;
+}
+.vj-window-head {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  background: linear-gradient(135deg, #1565c0, #2e7d32);
+  color: #fff; padding: 8px 10px; font-size: 13px; font-weight: 700;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.vj-wclose {
+  margin-left: auto; border: none; background: rgba(255,255,255,.25);
+  color: #fff; width: 28px; height: 28px; border-radius: 50%;
+  font-size: 15px; cursor: pointer; line-height: 1;
+}
+.vj-window-body { flex: 1; overflow: auto; background: #fff; position: relative; }
+.vj-window-body iframe { width: 100%; height: 100%; border: none; display: block; }
+.vj-winmsg { padding: 12px; color: #333; font-size: 14px; }
+.vj-winpick { padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow: auto; height: 100%; }
+.vj-winpick button {
+  text-align: left; padding: 10px 12px; border: none; border-radius: 10px;
+  background: #f1f5f9; color: #1a1a1a; font-size: 14px; font-weight: 700; cursor: pointer;
+}
 
-        .rule-column {
-            background: white;
-            border-radius: 20px;
-            padding: 16px 18px;
-            border: 1px solid rgba(0, 0, 0, 0.03);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-        }
+/* ---------- карточка вэлья-аппа ---------- */
+#infoModal {
+  position: fixed; inset: 0; z-index: 700; display: none;
+  background: rgba(0,0,0,.6);
+  align-items: center; justify-content: center; padding: 20px;
+}
+#infoModal.on { display: flex; }
+.vj-info-box {
+  background: #fff; color: #222; border-radius: 16px;
+  padding: 18px; max-width: 320px; width: 100%;
+  box-shadow: 0 10px 25px rgba(0,0,0,.4);
+}
+.vj-info-box h3 { margin: 0 0 12px; font-size: 17px; text-align: center; }
+.vj-info-row {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-size: 14px; padding: 7px 0; border-bottom: 1px solid #eee;
+}
+.vj-info-actions { display: flex; gap: 8px; margin-top: 14px; }
+.vj-info-actions button {
+  flex: 1; padding: 10px; border: none; border-radius: 10px;
+  font-weight: 700; font-size: 14px; cursor: pointer; color: #fff;
+}
+#infoRun { background: linear-gradient(135deg, #2e7d32, #43a047); }
+#infoWin { background: linear-gradient(135deg, #1565c0, #2e7d32); }
 
-        .rule-column h3 {
-            font-size: 1rem;
-            font-weight: 600;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+/* ---------- экран результатов поиска ---------- */
+#resultsScreen {
+  position: fixed; inset: 0; z-index: 450;
+  display: none; background: #fff; color: #1a1a1a;
+  flex-direction: column;
+}
+#resultsScreen.on { display: flex; }
+#resultsHead {
+  flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; background: linear-gradient(135deg, #1565c0, #2e7d32);
+  color: #fff; font-weight: 800; font-size: 15px;
+}
+#resultsBack {
+  border: none; background: rgba(255,255,255,.25); color: #fff;
+  width: 38px; height: 38px; border-radius: 50%; font-size: 18px; cursor: pointer;
+}
+#resultsList { flex: 1; overflow-y: auto; padding: 14px; }
+.res-title { font-size: 15px; font-weight: 800; margin: 10px 0 8px; color: #1a1a1a; }
+.res-card {
+  display: block; width: 100%; text-align: left; border: none;
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  cursor: pointer; color: #fff;
+  background: linear-gradient(135deg, #1565c0, #2e7d32);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+.res-card:active { transform: scale(.98); }
+.res-badge {
+  display: inline-block; font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,.25); padding: 3px 8px;
+  border-radius: 8px; margin-bottom: 6px;
+}
+.res-title-in { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.res-desc { font-size: 13px; opacity: .92; line-height: 1.4; }
 
-        .rule-column.forbidden h3 {
-            color: #B83B3B;
-        }
-
-        .rule-column.allowed h3 {
-            color: #2A7A4B;
-        }
-
-        .rule-list {
-            list-style: none;
-        }
-
-        .rule-list li {
-            font-size: 0.9rem;
-            color: #2A3B5C;
-            padding: 6px 0 6px 26px;
-            position: relative;
-            line-height: 1.45;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.02);
-        }
-
-        .rule-list li:last-child {
-            border-bottom: none;
-        }
-
-        .rule-list li::before {
-            content: "•";
-            position: absolute;
-            left: 8px;
-            font-weight: 700;
-            font-size: 1.2rem;
-        }
-
-        .forbidden .rule-list li::before {
-            color: #D14545;
-        }
-
-        .allowed .rule-list li::before {
-            color: #2A7A4B;
-        }
-
-        /* Адаптив */
-        @media (max-width: 700px) {
-            .app-container {
-                padding: 20px 16px;
-                border-radius: 28px;
-            }
-
-            .header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-            }
-
-            .title-block h1 {
-                font-size: 1.7rem;
-            }
-
-            .rules-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .section {
-                padding: 16px;
-            }
-
-            .rule-column {
-                padding: 14px;
-            }
-
-            .rule-list li {
-                font-size: 0.85rem;
-                padding-left: 22px;
-            }
-        }
-    </style>
+/* ---------- экран загрузки ИИ ---------- */
+#aiLoader {
+  position: fixed; inset: 0; z-index: 900; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: #0d0d12; color: #fff;
+}
+#aiLoader.on { display: flex; }
+#aiLoader .rings { position: relative; width: 90px; height: 90px; }
+#aiLoader .r {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid transparent;
+}
+#aiLoader .r:nth-child(1) { border-top-color: #7c5cff; animation: spin 1.2s linear infinite; }
+#aiLoader .r:nth-child(2) { inset: 10px; border-bottom-color: #00d4ff; animation: spin 1.6s linear infinite reverse; }
+#aiLoader .r:nth-child(3) { inset: 20px; border-top-color: #ff5cae; animation: spin 2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#aiLoader .core {
+  position: absolute; inset: 34px; border-radius: 50%; background: #fff;
+  animation: pulse 1.2s ease-in-out infinite;
+  box-shadow: 0 0 20px #7c5cff, 0 0 40px #00d4ff;
+}
+@keyframes pulse { 0%,100% { transform: scale(.7); opacity: .6; } 50% { transform: scale(1); opacity: 1; } }
+#aiMsg { font-size: 14px; color: rgba(255,255,255,.75); letter-spacing: 1px; }
+#aiFact {
+  width: 280px; min-height: 84px; padding: 14px 18px;
+  border-radius: 14px; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  text-align: center; font-size: 14px; line-height: 1.45;
+}
+#aiNote { font-size: 11px; color: rgba(255,255,255,.4); max-width: 280px; text-align: center; }
+</style>
 </head>
 <body>
-    <div class="app-container">
-        <!-- Шапка -->
-        <div class="header">
-            <div class="title-block">
-                <h1>Вэлья-апп</h1>
-                <div class="subtitle">Мини-приложение · Поисковик будущего</div>
-            </div>
-            <div class="badge">NÜ</div>
-        </div>
 
-        <!-- Что такое вэлья-апп -->
-        <div class="section">
-            <h2><span class="icon">🧩</span> Что такое вэлья-апп</h2>
-            <div class="text-block">
-                <p><strong>Вэлья-апп</strong> — это мини-приложение с информацией или игрой, написанное на HTML и выложенное в открытом репозитории на GitHub. Когда вы вводите запрос в поиск, приложение сопоставляет его с именем файла и открывает самый подходящий файл.</p>
-                <p style="margin-top: 10px;">Вместо скучного списка ссылок вы сразу получаете наглядную инструкцию с картинками, интерактивными кнопками, таблицами и настройками. Длинные и сложные тексты превращаются в удобные мини-приложения.</p>
-            </div>
-        </div>
+<div id="statusBar">
+  <span id="clock">--:--</span>
+  <span id="statusIcons">📶 <span id="battery"></span></span>
+  
+</div>
 
-        <!-- Как создать свой вэлья-апп -->
-        <div class="section">
-            <h2><span class="icon">🛠️</span> Как создать свой вэлья-апп</h2>
-            <div class="text-block">
-                <p>Напишите код на HTML и выложите его в открытом репозитории на GitHub в виде файла (имя файла любое, главное, чтобы оканчивалось на <code>.html</code>). Затем скопируйте ссылку <strong>на файл</strong> (не на репозиторий) и отправьте на почту <code>veljanwakontur@gmail.com</code> или в комментариях под постом в ТГК.</p>
-                <p style="margin-top: 10px;">Модераторы проверят ваш файл на вирусы и соответствие правилам. Если всё хорошо — он появится в едином файле приложения.</p>
-            </div>
-        </div>
+<div id="phoneTop"><h1>Veljano NÜ</h1></div>
 
-        <!-- Правила -->
-        <div class="section">
-            <h2><span class="icon">📋</span> Правила создания вэлья-аппа</h2>
-            <div class="rules-grid">
-                <div class="rule-column forbidden">
-                    <h3>⛔ Запрещено</h3>
-                    <ul class="rule-list">
-                        <li>Любые данные с 18+ и порнографией</li>
-                        <li>Любой мат (можно замазывать: б****)</li>
-                        <li>Информация, нарушающая законы РФ (насилие, пропаганда незаконных вещей, оскорбления и т.д.)</li>
-                        <li>Фашистская символика (исключение: строго историческая информация, но модератор вправе отказать)</li>
-                        <li>Ложная информация</li>
-                        <li>Вредоносные ссылки</li>
-                        <li>Непубличные файлы (могут быть исключения)</li>
-                    </ul>
-                </div>
-                <div class="rule-column allowed">
-                    <h3>✅ Разрешено</h3>
-                    <ul class="rule-list">
-                        <li>Создавать вэлья-апп из нескольких публичных файлов, связанных друг с другом</li>
-                        <li>Использовать любые публичные ссылки и файлы, которые не являются вредоносными и работают</li>
-                        <li>Использовать все функции HTML-кода</li>
-                        <li>Создавать информацию о себе и профиль в виде вэлья-аппа</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+<div id="searchBar">
+  <div id="searchBox">
+    <span class="icon">🔍</span>
+    <input id="searchInput" type="text" placeholder="Поиск вэлья-аппов" autocomplete="off">
+  </div>
+  <button class="btn-round" id="btnSearch" title="Найти вэлья-апп">🔍</button>
+  
+  <button class="btn-round" id="btnAI" title="Найти по ИИ">🤖</button>
+  <button class="btn-round" id="btnWiki" title="Найти по Википедии">📖</button>
+</div>
+
+<div id="desktop">
+  <div id="pager"></div>
+  <div id="pageDots"></div>
+  <div id="wrapArrow"><div class="wa-ring"></div><span class="wa-icon">→</span></div>
+</div>
+
+
+
+<!-- вэлья-апп на весь экран -->
+<div id="appLayer"><iframe id="appFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe></div>
+<button id="appClose" title="Закрыть вэлья-апп">✕</button>
+
+<!-- окна на рабочем столе -->
+<div id="windowsLayer"></div>
+<button id="winAddBtn" title="Новое окно">🪟</button>
+
+<!-- карточка вэлья-аппа -->
+<div id="infoModal">
+  <div class="vj-info-box">
+    <h3 id="infoName"></h3>
+    <div class="vj-info-row"><b>Название</b><span id="infoTitle"></span></div>
+    <div class="vj-info-row"><b>Версия</b><span id="infoVer"></span></div>
+    <div class="vj-info-row"><b>Автор</b><span id="infoAuthor"></span></div>
+    <div class="vj-info-row" style="align-items:flex-start;"><b>Описание</b><span id="infoDesc" style="text-align:right;"></span></div>
+    
+    <div class="vj-info-actions">
+      <button id="infoRun">Запустить</button>
+      <button id="infoWin">В окне</button>
     </div>
-</body>
-</html>
+  </div>
+</div>
+
+<!-- экран результатов поиска -->
+<div id="resultsScreen">
+  <div id="resultsHead">
+    <button id="resultsBack">←</button>
+    <span id="resultsQuery"></span>
+  </div>
+  <div id="resultsList"></div>
+</div>
+
+<!-- экран загрузки Вэльянского ИИ -->
+<div id="aiLoader">
+  <div class="rings"><div class="r"></div><div class="r"></div><div class="r"></div><div class="core"></div></div>
+  <div id="aiMsg">Вэльянский ИИ думает…</div>
+  <div id="aiFact">…</div>
+  <div id="aiNote">Вэльянский ИИ может ошибаться — проверяйте результат работы аппа</div>
+</div>
+
+<script>
+'use strict';
+
+/* ================= НАСТРОЙКИ ================= */
+const REPO_OWNER = 'alataswel4-crypto';
+const REPO_NAME  = 'welyano_language';
+const BRANCH     = 'main';
+const INDEX_FILE = 'index.html';
+const API_TREE   = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/git/trees/${BRANCH}?recursive=1`;
+const RAW_BASE   = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/`;
+const AI_URL     = 'https://functions.yandexcloud.net/d4e59hhukbvbdgn5mhvr';
+const PROFILE_URL = RAW_BASE + 'profiligroka.html';
+const ORDER_KEY  = 'veljano_desktop_order_v2';
+
+/* ================= элементы ================= */
+const searchInput = document.getElementById('searchInput');
+const desktopGrid = document.getElementById('pager');
+const pageDots = document.getElementById('pageDots');
+let currentPage = 0;
+const APPS_PER_PAGE = 12; /* 3 × 4 вэлья-аппа в одном окне */
+let pgStartX = 0, pgStartY = 0, pgDX = 0, pgHoriz = null;
+const appLayer    = document.getElementById('appLayer');
+const appFrame    = document.getElementById('appFrame');
+const appClose    = document.getElementById('appClose');
+const winLayer    = document.getElementById('windowsLayer');
+const winAddBtn   = document.getElementById('winAddBtn');
+const infoModal   = document.getElementById('infoModal');
+const resultsScr  = document.getElementById('resultsScreen');
+const resultsList = document.getElementById('resultsList');
+const aiLoader    = document.getElementById('aiLoader');
+const wrapArrow   = document.getElementById('wrapArrow');
+const wrapIcon    = wrapArrow ? wrapArrow.querySelector('.wa-icon') : null;
+let wrapDir = null, wrapStart = 0, wrapDone = false, wrapRAF = null;
+const WRAP_ON = 70, WRAP_OFF = 45;
+
+/* ================= язык интерфейса ================= */
+function veljanoTr(s) {
+  try {
+    const dict = JSON.parse(localStorage.getItem('veljano_profile_lang_dict') || '[]');
+    for (const p of dict) if (p.word === s) return p.tr;
+  } catch (e) {}
+  return s;
+}
+
+/* ================= часы в статус-баре ================= */
+function tickClock() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = h + ':' + m;
+}
+tickClock();
+setInterval(tickClock, 15000);
+
+/* ================= батарейка ================= */
+const batteryEl = document.getElementById('battery');
+
+/* цвет меняется от красного к зелёному: 1% — hue 0 (красный), 100% — hue 120 (зелёный) */
+function batteryColor(p) {
+  const hue = Math.max(0, Math.min(100, p)) * 1.2;
+  return 'hsl(' + hue.toFixed(1) + ', 75%, 42%)';
+}
+
+function renderBattery(pct, charging) {
+  const p = Math.max(1, Math.min(100, Math.round(pct)));
+  batteryEl.innerHTML =
+    '<span class="bat-cap"></span>' +
+    '<span class="bat-body"><span class="bat-fill" style="width:' + p + '%;background:' + batteryColor(p) + ';"></span></span>' +
+    '<span class="bat-pct">' + p + '%' + (charging ? '⚡' : '') + '</span>';
+}
+
+function initBattery() {
+  if (!navigator.getBattery) {
+    batteryEl.innerHTML = '<span class="bat-fallback">🔋</span>';
+    return;
+  }
+  navigator.getBattery().then(function (b) {
+    const upd = function () { renderBattery(b.level * 100, b.charging); };
+    upd();
+    b.addEventListener('levelchange', upd);
+    b.addEventListener('chargingchange', upd);
+  }).catch(function () {
+    batteryEl.innerHTML = '<span class="bat-fallback">🔋</span>';
+  });
+}
+initBattery();
+
+/* ================= вспомогательное ================= */
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function mdToHtml(md) {
+  let html = escapeHtml(md)
+    .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^- (.*)$/gm, '<li>$1</li>')
+    .replace(/\n{2,}/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  return '<div style="font-family:sans-serif;padding:24px;max-width:800px;margin:0 auto;color:#1a1a1a;line-height:1.6;"><p>' + html + '</p></div>';
+}
+function codeToHtml(code, path) {
+  return '<div style="background:#0d1117;color:#c9d1d9;font-family:Consolas,monospace;padding:20px;font-size:14px;white-space:pre-wrap;overflow:auto;"><div style="color:#8b949e;border-bottom:1px solid #30363d;padding-bottom:8px;margin-bottom:14px;">📄 ' + escapeHtml(path) + '</div>' + escapeHtml(code) + '</div>';
+}
+
+/* «вес» в ГБ: стабильное число из имени файла.
+   Реальный размер GitHub в браузере не отдаёт, поэтому пока так */
+function fakeSizeGB(path) {
+  let h = 0;
+  const s = String(path);
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
+  return (0.2 + (h % 280) / 100).toFixed(1);
+}
+
+/* ================= каталог с GitHub ================= */
+let fileListCache = null;
+let fileListHour = -1;
+
+async function loadFileList() {
+  const h = Math.floor(Date.now() / 3600000);
+  if (fileListCache && fileListHour === h) return fileListCache;
+  const res = await fetch(API_TREE + '&t=' + Date.now());
+  if (!res.ok) throw new Error('GitHub API: ' + res.status);
+  const data = await res.json();
+  fileListCache = data.tree.filter(i => i.type === 'blob').map(i => i.path);
+  fileListHour = h;
+  return fileListCache;
+}
+
+/* разбор index.html: (буква.пароль.цифры)[название]: ссылка */
+window.veljanoMaintenance = false;
+async function loadCommands() {
+  const res = await fetch(RAW_BASE + INDEX_FILE + '?t=' + Date.now());
+  const commands = [];
+  if (res.ok) {
+    const text = await res.text();
+    if (/^\s*stop\b/i.test(text)) { window.veljanoMaintenance = true; return commands; }
+    window.veljanoMaintenance = false;
+    /* схема строки: "описание"<автор>([V]буква.пароль.цифры)[название]: ссылка */
+    /* V в начале скобок — флаг «создано КРВП», дальше — настоящая версия: (VA 0.0.0.0) */
