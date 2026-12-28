@@ -208,8 +208,12 @@ function splitNumUnit(t) {
 const isSecUnit = t => /^(с|c|сек|cек|секунд\w*|cекунд\w*)$/i.test(t);
 
 // ===== Разбор строки: 1 строка = 1 команда =====
-// «N угол», «N угла», «N углов», «Nугольник» — N-угольник.
-// «угол K V» — задать угол номер K равным V.
+// Разные объекты:
+//   «3 угол», «3угольник», «угол3»? — нет: «угол3» это ЗАДАНИЕ УГЛА 3.
+//   «3 угол», «3 угла», «3угольник» — цифра ПЕРЕД словом на «уголь…» = N-угольник;
+//   «угол 3», «угол3» — задать угол номер 3.
+// Число-ЗНАЧЕНИЕ угла (как 30° в «угол 1 30°») никогда не склеивается
+// со следующим «угол…» — решение принимается по контексту, а не вслепую.
 function parseLine(line) {
   const quoted = [];
   line.replace(/"([^"]*)"/g, (_, id) => { quoted.push(id.trim()); return _; });
@@ -217,13 +221,19 @@ function parseLine(line) {
   const clean = line.replace(/"[^"]*"/g, ' ').toLowerCase().replace(/ё/g, 'е');
   const raw = clean.replace(/[^а-яa-z0-9\s.-]/gi, ' ').split(/\s+/).filter(Boolean);
 
-  // Склейка «цифра + угол...»: 7угольник, 7 угол, 7 угла, 4 углов, 100 угольник
+  // Токенизатор склеивает ТОЛЬКО однозначное:
+  //   «угол3» — задание угла номер 3 (слово «угол» ПЕРЕД цифрой);
+  //   «7угольник», «100 угольник» — многоугольник (слово на «уголь…»).
+  // Склейку «цифра + угол» здесь НЕТ — она неоднозначна, её решает основной
+  // разбор, где уже видно, ждётся ли значение угла.
   const words = [];
   for (let i = 0; i < raw.length; i++) {
     const t = raw[i];
+    const angGlued = t.match(/^угол(\d+)$/);
+    if (angGlued) { words.push({ angleNum: parseInt(angGlued[1], 10) }); continue; }
     const glued = t.match(/^(\d+)(уголь[а-я]*)$/);
     if (glued) { words.push({ poly: parseInt(glued[1], 10) }); continue; }
-    if (/^\d+$/.test(t) && raw[i + 1] && /^угол/.test(raw[i + 1])) {
+    if (/^\d+$/.test(t) && raw[i + 1] && /^уголь/.test(raw[i + 1])) {
       words.push({ poly: parseInt(t, 10) });
       i++;
       continue;
@@ -248,8 +258,23 @@ function parseLine(line) {
   let circleAngle = false;
   const notes = [];
 
-  for (const wd of words) {
+  for (let wi = 0; wi < words.length; wi++) {
+    const wd = words[wi];
+
     if (typeof wd !== 'string') {
+      // «угол3» слитно — задать угол номер N
+      if (wd.angleNum !== undefined) {
+        if (cmd && cmd.kind === 'round') {
+          notes.push('у круга нет углов — числа после «угол» не использую');
+          circleAngle = true;
+          continue;
+        }
+        if (angleIdx !== null) notes.push(`не понял величину угла ${angleIdx}`);
+        angleIdx = wd.angleNum;
+        angleWord = false;
+        continue;
+      }
+      // «3угольник» — многоугольник
       if (wd.poly >= 3) {
         if (cmd && cmd.kind === 'poly' && cmd.sides === wd.poly) {
           // повтор той же команды — не мешает
@@ -300,15 +325,26 @@ function parseLine(line) {
 
       if (circleAngle) { dropped.push(String(num)); continue; }
 
+      // 1) ждётся номер угла — число становится номером
       if (angleWord && angleIdx === null) {
         angleIdx = num;
         continue;
       }
+      // 2) ждётся значение угла — число всегда значение, даже если
+      //    сразу за ним идёт новое «угол…» (это и был баг «30угольника»)
       if (angleIdx !== null) {
         angles[angleIdx] = num;
         angleIdx = null;
         angleWord = false;
         continue;
+      }
+      // 3) команды ещё нет, а число стоит перед «угол…» — это Nугольник
+      //    («3 угол», «7 угол 2 30°»). Если команда уже есть, число — размер.
+      const nxt = words[wi + 1];
+      if (!cmd && typeof nxt === 'string' && /^угол/.test(nxt) &&
+          Number.isInteger(num) && num >= 3) {
+        cmd = { name: num + 'угольник', kind: 'poly', sides: num };
+        continue; // слово «угол» дальше само начнёт задание угла, если оно там есть
       }
 
       if (marker === 'x') { x = num; marker = null; }
