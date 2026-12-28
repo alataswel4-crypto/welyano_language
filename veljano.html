@@ -12,9 +12,7 @@ body {
   color: #fff;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(160deg,
-    #d32f2f 0%, #f57c00 22%, #ffffff 45%,
-    #2e7d32 70%, #1565c0 100%);
+  background: linear-gradient(160deg, #d32f2f 0%, #f57c00 22%, #ffffff 45%, #2e7d32 70%, #1565c0 100%);
   background-attachment: fixed;
 }
 
@@ -27,13 +25,11 @@ body {
   background: rgba(0,0,0,.25);
   user-select: none;
 }
-/* батарейка */
 .bat-cap { display:inline-block; width:2px; height:10px; background:#fff; border-radius:1px 0 0 1px; vertical-align:middle; }
 .bat-body { display:inline-block; width:24px; height:12px; border:2px solid rgba(255,255,255,.9); border-radius:3px; vertical-align:middle; margin-left:1px; overflow:hidden; }
 .bat-fill { display:block; height:100%; transition:width .4s, background .4s; }
 .bat-pct { font-size:12px; margin-left:4px; vertical-align:middle; }
 .bat-fallback { font-size:14px; }
-
 
 /* ---------- шапка ---------- */
 #phoneTop {
@@ -48,7 +44,6 @@ body {
   text-shadow: 0 2px 10px rgba(0,0,0,.35);
 }
 
-
 /* ---------- поиск ---------- */
 #searchBar {
   order: 1;
@@ -58,7 +53,6 @@ body {
   margin: 8px auto;
 }
 #desktop { order: 2; }
-
 
 #searchBox {
   flex: 1; min-width: 0; display: flex; align-items: center;
@@ -95,7 +89,8 @@ body {
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -8px 30px rgba(0,0,0,.4);
   transform: translateY(105%);
-  transition: transform .28s ease;
+  transition: transform .42s cubic-bezier(.22,1,.36,1);
+  
   display: flex; flex-direction: column;
   overflow: hidden;
 }
@@ -140,7 +135,6 @@ body {
 #infoPin.off { background: linear-gradient(135deg, #757575, #616161); }
 
 /* ---------- рабочий стол: окна-страницы 3×4 ---------- */
-
 #desktop {
   flex: 1;
   overflow: hidden;
@@ -205,8 +199,8 @@ body {
 .wa-icon { color: rgba(255,255,255,.55); font-size: 28px; font-weight: 900; transition: color .2s; }
 #wrapArrow.done .wa-icon { color: #fff; }
 
+.dapp { position: relative; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
 
-.dapp { position: relative; text-align: center; user-select: none; -webkit-user-select: none; touch-action: none; }
 .dapp-icon {
   width: 62px; height: 62px; border-radius: 50%;
   background: linear-gradient(135deg, #2e7d32, #43a047);
@@ -215,7 +209,6 @@ body {
   cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3);
 }
 .dapp:active .dapp-icon { transform: scale(.93); }
-/* иконка с фото вместо зелёного кружка */
 .dapp-icon.dapp-img { background:#e8f0e8; padding:0; overflow:hidden; }
 .dapp-icon.dapp-img img {
   width:100%; height:100%; object-fit:cover;
@@ -226,10 +219,39 @@ body {
   margin-top: 7px; font-size: 12.5px; font-weight: 700;
   color: #1a1a1a; line-height: 1.2; overflow-wrap: break-word;
 }
-.dapp.dragging { z-index: 50; }
-.dapp.dragging .dapp-icon { transform: scale(1.18); box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+
+/* ---------- ЧЕТКАЯ СЕТКА И ПРИЛИПАНИЕ ---------- */
+.dapp-target::after {
+  content: ''; position: absolute; inset: -7px;
+  border: 2px solid rgba(255,255,255,.95);
+  border-radius: 16px;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.25), 0 0 30px rgba(140,255,160,.85);
+}
+.dapp-ghost {
+  position: fixed; left: 0; top: 0; z-index: 820;
+  pointer-events: none; margin: 0;
+  filter: drop-shadow(0 16px 20px rgba(0,0,0,.5));
+  will-change: transform;
+}
+.dapp-ghost .dapp-icon { transform: none !important; }
+
+.drop-box {
+  position: fixed; z-index: 810;
+  border: 2px dashed rgba(21,101,192,.9);
+  border-radius: 16px;
+  background: rgba(255,255,255,.35);
+  display: none; pointer-events: none;
+}
+.dapp-ghost-fly { transition: transform .19s cubic-bezier(.3,.9,.4,1); }
+
+/* живая перестановка как в Android: иконка с занятой клетки
+   уезжает на соседнюю, цепочка сдвигается за призраком */
+.dapp.dapp-live {
+  transition: transform .2s cubic-bezier(.3,.9,.4,1);
+}
 
 /* золотая буква V у версий V */
+
 .v-gold {
   position: absolute; top: -2px; right: calc(50% - 38px);
   width: 22px; height: 22px; border-radius: 50%;
@@ -252,12 +274,17 @@ body {
 }
 #winAddBtn.on { display: block; }
 
-/* ---------- вэлья-апп на весь экран ---------- */
+/* ---------- вэлья-апп на весь экран (плавно) ---------- */
 #appLayer {
   position: fixed; inset: 0; z-index: 500;
-  display: none; background: #fff;
+  background: #fff;
+  opacity: 0; visibility: hidden; transform: scale(.94);
+  transition: opacity .26s ease, transform .34s cubic-bezier(.22,1,.36,1), visibility 0s linear .34s;
 }
-#appLayer.on { display: block; }
+#appLayer.on {
+  opacity: 1; visibility: visible; transform: scale(1);
+  transition: opacity .26s ease, transform .34s cubic-bezier(.22,1,.36,1);
+}
 #appFrame { width: 100%; height: 100%; border: none; display: block; }
 #appClose {
   position: fixed; top: 12px; right: 12px; z-index: 600;
@@ -265,9 +292,23 @@ body {
   background: linear-gradient(135deg, #d32f2f, #ef5350);
   color: #fff; font-size: 18px; cursor: pointer;
   box-shadow: 0 4px 14px rgba(0,0,0,.4);
-  display: none;
+  opacity: 0; transform: scale(.5) rotate(90deg); pointer-events: none;
+  transition: opacity .22s ease .08s, transform .3s cubic-bezier(.34,1.56,.64,1) .08s;
 }
-#appLayer.on ~ #appClose, #appClose.on { display: block; }
+#appClose.on { opacity: 1; transform: scale(1) rotate(0deg); pointer-events: auto; }
+
+/* ---------- анимации окошек и точек ---------- */
+@keyframes vjWinIn {
+  from { transform: translateY(46px) scale(.88); opacity: 0; }
+  to   { transform: translateY(0)   scale(1);   opacity: 1; }
+}
+.vj-window.vj-open { animation: vjWinIn .34s cubic-bezier(.22,1,.36,1) both; }
+@keyframes dotPop {
+  from { transform: scale(.4); opacity: .2; }
+  to   { transform: scale(1);  opacity: 1; }
+}
+.pg-dot { transition: background .25s ease, transform .25s cubic-bezier(.34,1.56,.64,1); }
+.pg-dot.on { animation: dotPop .3s cubic-bezier(.34,1.56,.64,1); }
 
 /* ---------- окна ---------- */
 #windowsLayer { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
@@ -300,16 +341,25 @@ body {
 
 /* ---------- карточка вэлья-аппа ---------- */
 #infoModal {
-  position: fixed; inset: 0; z-index: 700; display: none;
+  position: fixed; inset: 0; z-index: 700; display: flex;
   background: rgba(0,0,0,.6);
   align-items: center; justify-content: center; padding: 20px;
+  opacity: 0; visibility: hidden;
+  transition: opacity .22s ease, visibility 0s linear .22s;
 }
-#infoModal.on { display: flex; }
+#infoModal.on {
+  opacity: 1; visibility: visible;
+  transition: opacity .22s ease;
+}
 .vj-info-box {
   background: #fff; color: #222; border-radius: 16px;
   padding: 18px; max-width: 320px; width: 100%;
   box-shadow: 0 10px 25px rgba(0,0,0,.4);
+  transform: translateY(30px) scale(.88); opacity: 0;
+  transition: transform .32s cubic-bezier(.34,1.56,.64,1), opacity .22s ease;
 }
+#infoModal.on .vj-info-box { transform: translateY(0) scale(1); opacity: 1; }
+
 .vj-info-box h3 { margin: 0 0 12px; font-size: 17px; text-align: center; }
 .vj-info-row {
   display: flex; justify-content: space-between; gap: 10px;
@@ -326,10 +376,16 @@ body {
 /* ---------- экран результатов поиска ---------- */
 #resultsScreen {
   position: fixed; inset: 0; z-index: 450;
-  display: none; background: #fff; color: #1a1a1a;
+  background: #fff; color: #1a1a1a;
   flex-direction: column;
+  opacity: 0; visibility: hidden; transform: translateY(28px);
+  transition: opacity .26s ease, transform .3s cubic-bezier(.22,1,.36,1), visibility 0s linear .3s;
 }
-#resultsScreen.on { display: flex; }
+#resultsScreen.on {
+  opacity: 1; visibility: visible; transform: translateY(0);
+  transition: opacity .26s ease, transform .3s cubic-bezier(.22,1,.36,1);
+}
+
 #resultsHead {
   flex-shrink: 0; display: flex; align-items: center; gap: 10px;
   padding: 12px 14px; background: linear-gradient(135deg, #1565c0, #2e7d32);
@@ -411,10 +467,21 @@ body {
 /* ---------- недавние приложения ---------- */
 #recentsScreen {
   position: fixed; inset: 0; z-index: 620;
-  display: none; flex-direction: column;
+  flex-direction: column;
   background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+  opacity: 0; visibility: hidden;
+  transition: opacity .24s ease, visibility 0s linear .24s;
 }
-#recentsScreen.on { display: flex; }
+#recentsScreen.on {
+  opacity: 1; visibility: visible;
+  transition: opacity .24s ease;
+}
+.rec-card { animation: recIn .32s cubic-bezier(.22,1,.36,1) both; }
+@keyframes recIn {
+  from { opacity: 0; transform: translateY(26px) scale(.92); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
 #recentsHead {
   flex-shrink: 0; text-align: center; color: #fff;
   font-weight: 800; font-size: 15px; padding: 16px 0 6px;
@@ -477,8 +544,8 @@ body {
   background: linear-gradient(135deg, #1565c0, #2e7d32);
   color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
 }
-
 </style>
+
 </head>
 <body>
 
@@ -783,14 +850,20 @@ function appsList(cmds) {
 }
 
 function loadOrder() {
-  try { return JSON.parse(localStorage.getItem(ORDER_KEY) || '[]'); } catch (e) { return []; }
+  try {
+    const a = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    /* старые сохранения могут содержать объекты вместо путей */
+    return a.map(p => (p && typeof p === 'object') ? p.path : p);
+  } catch (e) { return []; }
 }
+
 function saveOrder(arr) {
   try { localStorage.setItem(ORDER_KEY, JSON.stringify(arr)); } catch (e) {}
 }
 function orderedApps(cmds) {
   const apps = appsList(cmds);
-  const order = loadOrder().filter(p => apps.some(c => c.path === p));
+  const order = loadOrder().filter(p => p !== null && apps.some(c => c.path === p));
   apps.sort((a, b) => {
     const ia = order.indexOf(a.path), ib = order.indexOf(b.path);
     if (ia !== -1 && ib !== -1) return ia - ib;
@@ -800,6 +873,34 @@ function orderedApps(cmds) {
   });
   return apps;
 }
+/* последовательность рабочего стола: индекс = номер клетки сетки,
+   null — пустая клетка. Позиции никогда не сдвигаются */
+function desktopSeq() {
+  const apps = appsList(catalog);
+  const order = loadOrder();
+  const seq = [];
+  order.forEach(p => {
+    if (p === null) { seq.push(null); return; }
+    const c = apps.find(a => a.path === p);
+    seq.push(c && isPinned(c.path) ? c : null);
+  });
+  /* новые закреплённые (авто-pin, Профиль) — в первые свободные клетки */
+  apps.forEach(c => {
+    if (isPinned(c.path) && order.indexOf(c.path) === -1) {
+      const i = seq.indexOf(null);
+      seq[i === -1 ? seq.length : i] = c;
+    }
+  });
+  while (seq.length && seq[seq.length - 1] === null) seq.pop();
+  return seq;
+}
+
+function restSeq() {
+  const used = new Set(desktopSeq().filter(Boolean).map(c => c.path));
+  const apps = appsList(catalog);
+  return loadOrder().filter(p => p !== null && !used.has(p) && apps.some(a => a.path === p));
+}
+
 function findApp(path) {
   return appsList(catalog).find(c => c.path === path) || null;
 }
@@ -819,8 +920,26 @@ function isPinned(path) { return pinnedArr().indexOf(path) !== -1; }
 function togglePin(path) {
   const arr = pinnedArr();
   const i = arr.indexOf(path);
-  if (i === -1) arr.push(path); else arr.splice(i, 1);
-  try { localStorage.setItem(PIN_KEY, JSON.stringify(arr)); } catch (e) {}
+
+  if (i === -1) {
+    arr.push(path);
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(arr)); } catch (e) {}
+
+    /* Ищем первую свободную клетку, а не добавляем в конец.
+       insertOrderDesktop сам сохранит положение приложения. */
+    const seq = desktopSeq();
+    let at = seq.findIndex(s => !s || s.path === path);
+    if (at === -1) at = seq.length;
+
+    const page = Math.floor(at / APPS_PER_PAGE);
+    const slot = at % APPS_PER_PAGE;
+    insertOrderDesktop(path, page, slot);
+    currentPage = page;
+  } else {
+    arr.splice(i, 1);
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+
   renderDesktop();
   renderDrawer();
 }
@@ -848,9 +967,10 @@ function goToPage(g, n) {
   const maxPage = Math.max(1, Math.ceil(shownCountOf(g) / APPS_PER_PAGE)) - 1;
   const nn = Math.max(0, Math.min(maxPage, n));
   if (g === desktopGrid) currentPage = nn; else drawerPage = nn;
-  g.style.transition = 'transform .3s ease';
+  g.style.transition = 'transform .5s cubic-bezier(.22,1,.36,1)';
   g.style.transform = 'translateX(' + (-nn * g.clientWidth) + 'px)';
   renderDots(g, nn);
+  
 }
 
 /* одна и та же сборка страниц 3×4 для стола и для окошка */
@@ -870,9 +990,16 @@ function buildPages(g, shown, emptyMsg) {
       pageGrid.appendChild(d);
     }
     slice.forEach(c => {
+      if (c === null) {
+        const ph = document.createElement('div');
+        ph.className = 'dapp dapp-empty';
+        pageGrid.appendChild(ph);
+        return;
+      }
       const cell = document.createElement('div');
       cell.className = 'dapp';
       cell.dataset.path = c.path;
+      
       const isImg = !!c.img;
       const iconInner = isImg
         ? '<img src="' + escapeHtml(c.img).replace(/"/g, '&quot;') + '" alt="">'
@@ -892,15 +1019,18 @@ function buildPages(g, shown, emptyMsg) {
 }
 
 function renderDesktop() {
-  const pinned = orderedApps(catalog).filter(c => isPinned(c.path));
-  const shown = filterShown(pinned);
-  lastShownCount = shown.length;
-  if (currentPage > lastShownCount / APPS_PER_PAGE) currentPage = 0;
-  buildPages(desktopGrid, shown, lastShownCount ? veljanoTr('Ничего не найдено') : veljanoTr('Пусто. Зажми иконку в окошке и нажми «Добавить на рабочий стол»'));
+  const q = currentFilter.trim().toLowerCase();
+  let seq = desktopSeq();
+  if (q) seq = seq.filter(s => s && s.key.toLowerCase().includes(q));
+  lastShownCount = seq.length;
+  const pages = Math.max(1, Math.ceil(seq.length / APPS_PER_PAGE));
+  if (currentPage > pages - 1) currentPage = 0;
+  buildPages(desktopGrid, seq, q ? veljanoTr('Ничего не найдено') : veljanoTr('Пусто. Зажми иконку в окошке и нажми «Добавить на рабочий стол»'));
   desktopGrid.style.transition = 'none';
   desktopGrid.style.transform = 'translateX(' + (-currentPage * desktopGrid.clientWidth) + 'px)';
   renderDots(desktopGrid, currentPage);
 }
+
 
 function renderDrawer() {
   const shown = filterShown(orderedApps(catalog), drawerFilter);
@@ -968,18 +1098,49 @@ function gridDown(e) {
   dragging = false; dragMoved = false; swipeMoved = false;
   startX = e.clientX; startY = e.clientY;
   try { cell.setPointerCapture(e.pointerId); } catch (err) {}
-  /* зажатие полсекунды: дальше — перетаскивание или карточка данных */
+  /* зажатие полсекунды: на столе — перетаскивание, в окошке — карточка */
   pressTimer = setTimeout(function () {
     if (!activeCell) return;
-    dragging = true;
-    activeCell.classList.add('dragging');
-  }, 480);
+    if (curGrid !== desktopGrid) {
+      /* в белом окошке перетаскивания нет: показываем карточку данных */
+      const c = findApp(activeCell.dataset.path);
+      if (c) showInfo(c);
+      swipeMoved = true; /* чтобы тап после зажатия не открыл апп */
+      return;
+    }
+    pickupCell(activeCell, e);
+}, 120);
+
   if (curGrid === desktopGrid) e.preventDefault();
 }
-
-
 desktopGrid.addEventListener('pointerdown', gridDown);
 drawerPager.addEventListener('pointerdown', gridDown);
+
+/* Запрещаем браузеру забирать жест ещё на touchstart.
+   Иначе после подпрыгивания иконки он присылает pointercancel. */
+document.addEventListener('touchstart', function (e) {
+  if (e.cancelable && e.target.closest &&
+      e.target.closest('#pager .dapp, #homeBtn')) e.preventDefault();
+      
+}, { passive: false, capture: true });
+
+document.addEventListener('touchmove', function (e) {
+  if (e.cancelable && activeCell && curGrid === desktopGrid) e.preventDefault();
+  
+}, { passive: false, capture: true });
+
+/* Отключаем родные долгий тап, перетаскивание картинки и выделение */
+document.addEventListener('contextmenu', function (e) {
+  if (e.target.closest && e.target.closest('.dapp, #homeBtn')) e.preventDefault();
+}, true);
+
+document.addEventListener('dragstart', function (e) {
+  if (e.target.closest && e.target.closest('.dapp')) e.preventDefault();
+}, true);
+
+document.addEventListener('selectstart', function (e) {
+  if (e.target.closest && e.target.closest('.dapp')) e.preventDefault();
+}, true);
 
 function pageTranslate(off) {
   curGrid.style.transition = 'none';
@@ -987,8 +1148,10 @@ function pageTranslate(off) {
 }
 
 function gridMove(e) {
+  ptrX = e.clientX; ptrY = e.clientY;
   if (!curGrid) return;
   if (!activeCell) {
+    
     if (curGrid !== desktopGrid) return; /* окошко скроллится вертикально */
     /* свайп страницы по пустому месту */
     if (!pgStartX) return;
@@ -1024,34 +1187,378 @@ function gridMove(e) {
       return;
       
     }
-    if (Math.hypot(dx, dy) > 10) { clearTimeout(pressTimer); swipeMoved = true; }
+    if (Math.hypot(dx, dy) > 20) { clearTimeout(pressTimer); swipeMoved = true; }
+    
     return;
   }
   if (!dragMoved && Math.hypot(dx, dy) > 6) dragMoved = true;
-  if (dragMoved) activeCell.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  /* наклон по скорости — иконка «отклоняется», как настоящая карточка */
+  const tilt = Math.max(-14, Math.min(14, (ptrX - lastGX) * 0.7));
+  lastGX = ptrX;
+  applyGhost(tilt);
+  /* невидимая сетка: клетка под пальцем ЗАПОМИНАЕТСЯ здесь,
+     чтобы при отпускании встать ровно туда, где рамка */
+  const c = cellFromPointer();
+  if (c) {
+    lastCell = { slot: c.slot, grid: curGrid, page: curPage() };
+    showDropBox(c.rect);
+    androidShift(c.slot);
+  }
+  
+  if (curGrid === desktopGrid) autoFlipCheck();
   e.preventDefault();
 }
 
 desktopGrid.addEventListener('pointermove', gridMove);
 drawerPager.addEventListener('pointermove', gridMove);
 
-function reorderFromCell(cell, e) {
-  const cells = Array.prototype.slice.call(curGrid.querySelectorAll('.dapp'));
-  let best = null, bestDist = Infinity;
-  cells.forEach(other => {
-    if (other === cell || !other.dataset.path) return;
-    const r = other.getBoundingClientRect();
-    const d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
-    if (d < bestDist) { bestDist = d; best = other; }
+/* ================= красивое перетаскивание ================= */
+let dragGhost = null, targetCell = null, dropFlipTimer = null;
+let ptrX = 0, ptrY = 0, ghostOffX = 0, ghostOffY = 0, lastGX = 0;
+let lastCell = null; /* клетка под пальцем в последний момент движения */
+let hoverSlots = []; /* клетки текущей страницы в порядке слотов */
+let dragCur = -1;    /* текущий логический слот перетаскиваемой иконки */
+
+function applyGhost(tilt) {
+  if (!dragGhost) return;
+  const x = ptrX - ghostOffX, y = ptrY - ghostOffY;
+  dragGhost.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + tilt.toFixed(1) + 'deg) scale(1.22)';
+}
+
+function clearShifts() {
+  Array.prototype.forEach.call(document.querySelectorAll('.dapp.dapp-shift'), function (c) {
+    c.classList.remove('dapp-shift');
+    c.style.transform = '';
   });
-  if (!best || best.dataset.path === cell.dataset.path) return;
-  const paths = orderedApps(catalog).map(a => a.path);
-  const from = paths.indexOf(cell.dataset.path);
-  const to = paths.indexOf(best.dataset.path);
-  if (from !== -1 && to !== -1) {
-    paths.splice(to, 0, paths.splice(from, 1)[0]);
-    saveOrder(paths);
+}
+/* прямоугольник слота k на текущей странице (3 колонки × 4 ряда) */
+function slotRect(k, g) {
+  const colW = g.width / 3, rowH = g.height / 4;
+  return { left: g.left + (k % 3) * colW, top: g.top + Math.floor(k / 3) * rowH,
+           w: colW, h: rowH };
+}
+
+/* запоминаем клетки страницы при старте перетаскивания */
+function beginHover() {
+  hoverSlots = [];
+  dragCur = -1;
+  if (curGrid !== desktopGrid) return;
+  const pageEl = desktopGrid.children[curPage()];
+  if (!pageEl) return;
+  hoverSlots = Array.prototype.slice.call(pageEl.querySelectorAll('.dapp'));
+  hoverSlots.forEach(function (c, i) { c._domSlot = i; });
+  dragCur = hoverSlots.indexOf(activeCell);
+}
+
+/* сброс: все иконки возвращаются на свои клетки */
+function clearHoverFx() {
+  hoverSlots.forEach(function (c) {
+    c.style.transform = '';
+    c.style.transition = '';
+    c.style.zIndex = '';
+    try { delete c._domSlot; } catch (err) {}
+  });
+  hoverSlots = [];
+  dragCur = -1;
+}
+
+/* живая перестановка: цепочка иконок сдвигается за призраком,
+   вытесненная иконка уезжает на соседнюю клетку */
+function androidShift(target) {
+  if (curGrid !== desktopGrid || !hoverSlots.length) return;
+  if (target >= hoverSlots.length) return; /* за пределами заполнения — просто рамка */
+
+  if (dragCur !== -1) {
+    /* иконка с этой же страницы: сдвигаем цепочку между старым и новым слотом */
+    if (target === dragCur) return;
+    const dir = target > dragCur ? 1 : -1;
+    let cur = dragCur;
+    while (cur !== target) {
+      const next = cur + dir;
+      hoverSlots[cur] = hoverSlots[next];
+      hoverSlots[next] = activeCell;
+      cur = next;
+    }
+    dragCur = target;
+  } else {
+    /* иконка с другой страницы: выталкиваем цепочку к ближайшей свободной клетке */
+    let free = -1, best = Infinity;
+    for (let i = 0; i < hoverSlots.length; i++) {
+      if (!hoverSlots[i].dataset.path) {
+        const d = Math.abs(i - target);
+        if (d < best) { best = d; free = i; }
+      }
+    }
+    if (free === -1) return; /* страница полна — просто рамка */
+    if (free > target) {
+      for (let i = free; i > target; i--) hoverSlots[i] = hoverSlots[i - 1];
+    } else {
+      for (let i = free; i < target; i++) hoverSlots[i] = hoverSlots[i + 1];
+    }
+    hoverSlots[target] = activeCell;
+    dragCur = target;
   }
+  applySlotTransforms();
+  if (navigator.vibrate) { try { navigator.vibrate(6); } catch (err) {} }
+}
+
+/* каждое переезжание — плавный переход на соседнюю клетку */
+function applySlotTransforms() {
+  const pageEl = desktopGrid.children[curPage()];
+  const grid = pageEl && pageEl.querySelector('.desktop-page-grid');
+  if (!grid) return;
+  const g = grid.getBoundingClientRect();
+  hoverSlots.forEach(function (cell, i) {
+    if (cell === activeCell || !cell.dataset.path) return;
+    const d = cell._domSlot;
+    if (d === i) {
+      cell.style.transform = '';
+      cell.style.zIndex = '';
+      return;
+    }
+    const dx = ((i % 3) - (d % 3)) * g.width / 3;
+    const dy = (Math.floor(i / 3) - Math.floor(d / 3)) * g.height / 4;
+    cell.classList.add('dapp-live');
+    cell.style.transition = 'transform .2s cubic-bezier(.3,.9,.4,1)';
+    cell.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+    cell.style.zIndex = '2';
+  });
+}
+
+function clearDragFx(srcCell) {
+  if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+  if (srcCell) srcCell.classList.remove('dapp-src');
+  if (targetCell) { targetCell.classList.remove('dapp-target'); targetCell = null; }
+  if (dropFlipTimer) { clearInterval(dropFlipTimer); dropFlipTimer = null; }
+  hideDropBox();
+  clearHoverFx();
+  insertIndex = -1;
+}
+
+
+
+
+let pageSlots = [], srcDomIndex = -1, insertIndex = -1, slotsDirty = false;
+
+function rebuildSlots() {
+  pageSlots = [];
+  srcDomIndex = -1;
+  /* только клетки ТЕКУЩЕЙ страницы: на столе это дочерняя страница,
+     в окошке — единственная сетка */
+  const pageEl = (curGrid === desktopGrid) ? curGrid.children[curPage()] : curGrid.firstElementChild;
+  if (!pageEl) return;
+  Array.prototype.forEach.call(pageEl.querySelectorAll('.dapp'), function (c, i) {
+    const cr = c.getBoundingClientRect();
+    if (cr.width < 5) return;
+    if (c === activeCell) srcDomIndex = i;
+    pageSlots.push({ cell: c, left: cr.left, top: cr.top, w: cr.width, h: cr.height });
+  });
+}
+
+function pickupCell(cell, e) {
+  dragging = true;
+  ptrX = e.clientX; ptrY = e.clientY;
+  lastGX = ptrX;
+  const r = cell.getBoundingClientRect();
+  cell.classList.add('dapp-src');
+  const g = cell.cloneNode(true);
+  g.classList.remove('dapp-src');
+  g.classList.add('dapp-ghost');
+  
+  g.style.width = r.width + 'px';
+  g.style.height = r.height + 'px';
+  ghostOffX = ptrX - r.left;
+  ghostOffY = ptrY - r.top;
+  g.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px) rotate(0deg) scale(1)';
+  document.body.appendChild(g);
+  dragGhost = g;
+  /* пружинка: призрак вырастает до боевого размера */
+  g.style.transition = 'transform .18s cubic-bezier(.34,1.56,.64,1)';
+  requestAnimationFrame(function () { if (dragGhost) applyGhost(0); });
+  setTimeout(function () { if (dragGhost) dragGhost.style.transition = 'none'; }, 200);
+  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+  beginHover();
+}
+
+/* соседи расступаются: каждый встаёт на свой новый слот */
+function shiftCells() {
+  pageSlots.forEach(function (s, i) {
+    if (s.cell === activeCell) return;
+    let p = (srcDomIndex !== -1 && i > srcDomIndex) ? i - 1 : i;
+    if (insertIndex !== -1 && p >= insertIndex) p = p + 1;
+    if (p >= pageSlots.length) { s.cell.style.transform = ''; return; }
+    const ddx = pageSlots[p].left - s.left;
+    const ddy = pageSlots[p].top - s.top;
+    s.cell.style.transform = (Math.abs(ddx) > 1 || Math.abs(ddy) > 1)
+      ? 'translate(' + ddx + 'px,' + ddy + 'px)' : '';
+  });
+}
+
+function reorderToTarget(srcPath, tCell) {
+  if (!tCell) return;
+  const paths = orderedApps(catalog).map(a => a.path);
+  const from = paths.indexOf(srcPath);
+  const to = paths.indexOf(tCell.dataset.path);
+  if (from === -1 || to === -1) return;
+  paths.splice(from, 1);
+  paths.splice(paths.indexOf(tCell.dataset.path), 0, srcPath);
+  saveOrder(paths);
+}
+
+function renderDotsExtra(count, active) {
+  pageDots.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'pg-dot' + (i === active ? ' on' : '');
+    pageDots.appendChild(d);
+  }
+}
+/* невидимая сетка: клетка под пальцем считается по геометрии страницы */
+function cellFromPointer() {
+  if (!curGrid) return null;
+  const pageEl = (curGrid === desktopGrid) ? curGrid.children[curPage()] : curGrid.firstElementChild;
+  const grid = pageEl ? pageEl.querySelector('.desktop-page-grid, .drawer-grid') : null;
+  if (grid) {
+    const g = grid.getBoundingClientRect();
+    const colW = g.width / 3;
+    const cell0 = grid.querySelector('.dapp');
+    const rowH = (curGrid === desktopGrid)
+      ? g.height / 4
+      : (cell0 ? cell0.getBoundingClientRect().height + 18 : 92);
+    const rows = (curGrid === desktopGrid) ? 4 : Math.max(1, Math.ceil(lastDrawerCount / 3));
+    const col = Math.max(0, Math.min(2, Math.floor((ptrX - g.left) / colW)));
+    const row = Math.max(0, Math.min(rows - 1, Math.floor((ptrY - g.top) / rowH)));
+    return { slot: row * 3 + col,
+             rect: { left: g.left + col * colW + colW / 2 - 36,
+                     top: g.top + row * rowH + 4, w: 72, h: 84 } };
+  }
+  /* новая страница за краем: сетка как у настоящей страницы стола */
+  const gw = Math.min(560, window.innerWidth - 28);
+  const gx0 = (window.innerWidth - gw) / 2;
+  const top0 = Math.min(240, window.innerHeight * 0.28);
+  const bot = window.innerHeight - 130;
+  const rowH = (bot - top0) / 4;
+  const col = Math.max(0, Math.min(2, Math.floor((ptrX - gx0) / (gw / 3))));
+  const row = Math.max(0, Math.min(3, Math.floor((ptrY - top0) / rowH)));
+  return { slot: row * 3 + col,
+           rect: { left: gx0 + col * (gw / 3) + (gw / 3 - 72) / 2,
+                   top: top0 + row * rowH + 4, w: 72, h: 84 } };
+}
+/* рамка сохранённой клетки: считаем от запомненных страницы и слота */
+function cellFromSlot(cellInfo) {
+  const pageEl = (cellInfo.grid === desktopGrid)
+    ? desktopGrid.children[cellInfo.page]
+    : drawerPager.firstElementChild;
+  const grid = pageEl ? pageEl.querySelector('.desktop-page-grid, .drawer-grid') : null;
+  if (!grid) return { left: ptrX - 40, top: ptrY - 40, w: 80, h: 80 };
+  const g = grid.getBoundingClientRect();
+  const colW = g.width / 3;
+  const rowH = (cellInfo.grid === desktopGrid)
+    ? g.height / 4
+    : (g.height / Math.max(1, Math.ceil(lastDrawerCount / 3)));
+  const col = cellInfo.slot % 3;
+  const row = Math.floor(cellInfo.slot / 3);
+  return { left: g.left + col * colW + colW / 2 - 36,
+           top: g.top + row * rowH + 4, w: 72, h: 84 };
+}
+
+let dropBox = null;
+function showDropBox(r) {
+  if (!dropBox) { dropBox = document.createElement('div'); dropBox.className = 'drop-box'; document.body.appendChild(dropBox); }
+  dropBox.style.display = 'block';
+  dropBox.style.left = r.left + 'px';
+  dropBox.style.top = r.top + 'px';
+  dropBox.style.width = r.w + 'px';
+  dropBox.style.height = r.h + 'px';
+}
+function hideDropBox() { if (dropBox) dropBox.style.display = 'none'; }
+
+/* бросок: иконка встаёт ровно в клетку.
+   Клетка занята — иконки меняются местами. Пуста — переезжает,
+   а её старая клетка становится пустой. Никаких сдвигов */
+function insertOrderDesktop(srcPath, pageIdx, slotIdx) {
+  if (!isPinned(srcPath)) {
+    const pins = pinnedArr();
+    pins.push(srcPath);
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {}
+  }
+  const seq = desktopSeq().slice();
+  const at = pageIdx * APPS_PER_PAGE + slotIdx;
+  while (seq.length <= at) seq.push(null);
+  const from = seq.findIndex(s => s && s.path === srcPath);
+  if (from !== -1) {
+    if (from !== at) {
+      /* сдвиг цепочки, как в Android: иконки между старым
+         и новым местом переезжают на одну клетку к освободившейся */
+      const dir = at > from ? 1 : -1;
+      for (let i = from; i !== at; i += dir) seq[i] = seq[i + dir];
+      seq[at] = findApp(srcPath);
+    }
+  } else {
+    /* иконка с другой страницы: выталкиваем цепочку к ближайшей пустой клетке */
+    let free = -1, best = Infinity;
+    for (let i = 0; i < seq.length; i++) {
+      if (seq[i] === null) {
+        const d = Math.abs(i - at);
+        if (d < best) { best = d; free = i; }
+      }
+    }
+    if (free !== -1 && free > at) {
+      for (let i = free; i > at; i--) seq[i] = seq[i - 1];
+      seq[at] = findApp(srcPath);
+    } else if (free !== -1 && free < at) {
+      for (let i = free; i < at; i++) seq[i] = seq[i + 1];
+      seq[at] = findApp(srcPath);
+    } else {
+      seq[at] = findApp(srcPath); /* страница полна — встаёт с заменой */
+    }
+  }
+  while (seq.length && seq[seq.length - 1] === null) seq.pop();
+  /* ГЛАВНОЕ: превращаем объекты в пути-строки перед сохранением */
+  saveOrder(seq.map(s => s ? (typeof s === 'string' ? s : s.path) : null).concat(restSeq()));
+  return true;
+}
+
+
+/* бросок в окошке: вставка перед иконкой, на которую нацелился */
+function insertOrderFlat(srcPath, targetPath) {
+  const seq = loadOrder().slice();
+  const i = seq.indexOf(srcPath);
+  if (i === -1) return false;
+  seq.splice(i, 1);
+  let t = targetPath ? seq.indexOf(targetPath) : seq.length;
+  if (t === -1) t = seq.length;
+  seq.splice(t, 0, srcPath);
+  saveOrder(seq);
+  return true;
+}
+
+function autoFlipCheck() {
+  const edge = ptrX < 36 ? -1 : (ptrX > window.innerWidth - 36 ? 1 : 0);
+  if (!edge) {
+    if (dropFlipTimer) { clearInterval(dropFlipTimer); dropFlipTimer = null; }
+    return;
+  }
+  if (dropFlipTimer) return;
+  dropFlipTimer = setInterval(function () {
+    if (!dragging || !dragGhost) { clearInterval(dropFlipTimer); dropFlipTimer = null; return; }
+    const t = curPage() + edge;
+    /* вправо можно и на новую страницу — она создастся после броска */
+    const maxT = pageCount() - 1 + (curGrid === desktopGrid && edge === 1 ? 1 : 0);
+    if (t < 0 || t > maxT) return;
+    if (curGrid === desktopGrid) {
+      currentPage = t;
+      curGrid.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)';
+      curGrid.style.transform = 'translateX(' + (-t * curGrid.clientWidth) + 'px)';
+      renderDotsExtra(Math.max(pageCount(), t + 1), t);
+    } else {
+      goToPage(curGrid, t);
+    }
+    clearHoverFx(); /* на новой странице начинаем сдвиг заново */
+    
+    if (navigator.vibrate) { try { navigator.vibrate(10); } catch (err) {} }
+  }, 800);
+  
 }
 
 function snapPage() {
@@ -1125,13 +1632,71 @@ function gridUp(e) {
   const path = pressPath;
   pressPath = null;
   if (dragging) {
-    cell.style.transform = '';
-    cell.classList.remove('dragging');
+    const wasMoved = dragMoved;
+    const cellNow = lastCell; /* клетка, где была рамка при последнем движении */
+    if (dragGhost) {
+      const r = cellNow ? cellFromSlot(cellNow) : { left: ptrX - 40, top: ptrY - 40, w: 80, h: 80 };
+      dragGhost.classList.add('dapp-ghost-fly');
+      dragGhost.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px) rotate(0deg) scale(1)';
+      setTimeout(function () {
+        clearDragFx(cell);
+        hideDropBox();
+        lastCell = null;
+        if (wasMoved && cellNow) {
+          let ok = false;
+          if (cellNow.grid === desktopGrid) {
+            ok = insertOrderDesktop(path, cellNow.page, cellNow.slot);
+            const pages = Math.max(1, Math.ceil(desktopSeq().length / APPS_PER_PAGE));
+            currentPage = Math.min(cellNow.page, pages - 1);
+          } else {
+            /* в белом окошке перестановка запрещена — порядок не меняем */
+            ok = false;
+          }
+          
+          if (ok) {
+            (function flipDesktopRender() {
+              /* 1. Фиксируем, где стояла каждая иконка до перерисовки */
+              const before = new Map();
+              desktopGrid.querySelectorAll('.dapp[data-path]').forEach(function (c) {
+                const r = c.getBoundingClientRect();
+                if (r.width > 0) before.set(c.dataset.path, r);
+              });
+              /* 2. Перерисовываем стол в новом порядке */
+              renderDesktop(); renderDrawer();
+              /* 3. Каждую иконку ставим на старое место и плавно доезжаем */
+              desktopGrid.querySelectorAll('.dapp[data-path]').forEach(function (c) {
+                const old = before.get(c.dataset.path);
+                if (!old) return;
+                const r = c.getBoundingClientRect();
+                const dx = old.left - r.left, dy = old.top - r.top;
+                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+                if (Math.abs(dx) > window.innerWidth || Math.abs(dy) > window.innerHeight) return;
+                c.style.transition = 'none';
+                c.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+                c.style.zIndex = '5';
+                requestAnimationFrame(function () {
+                  requestAnimationFrame(function () {
+                    c.style.transition = 'transform .42s cubic-bezier(.22,1,.36,1)';
+                    c.style.transform = '';
+                    setTimeout(function () { c.style.zIndex = ''; c.style.transition = ''; }, 460);
+                  });
+                });
+              });
+            })();
+            if (navigator.vibrate) { try { navigator.vibrate(25); } catch (err) {} }
+          }
+
+        } else {
+          const c2 = findApp(path);
+          if (c2) showInfo(c2);
+        }
+      }, 190);
+      return;
+    }
     dragging = false;
-    if (dragMoved) { reorderFromCell(cell, e); renderDesktop(); renderDrawer(); }
-    else { const c = findApp(path); if (c) showInfo(c); }
     return;
   }
+
   if (swipeMoved) {
     if (pgHoriz !== null) {
       if (wrapDir) {
@@ -1151,13 +1716,22 @@ function gridUp(e) {
 desktopGrid.addEventListener('pointerup', gridUp);
 drawerPager.addEventListener('pointerup', gridUp);
 function gridCancel() {
+  /* Отмена касания — не отпускание пальца.
+     Никаких карточек и действий здесь не открываем. */
   clearTimeout(pressTimer);
+  pressTimer = null;
   if (wrapDir) wrapHide();
   if (pgStartX && curGrid === desktopGrid) snapPage();
-  
-  if (activeCell) { activeCell.style.transform = ''; activeCell.classList.remove('dragging'); }
-  activeCell = null; pressPath = null; dragging = false; curGrid = null;
+
+  clearDragFx(activeCell);
+  lastCell = null;
+  activeCell = null;
+  pressPath = null;
+  dragging = false;
+  dragMoved = false;
+  curGrid = null;
 }
+
 desktopGrid.addEventListener('pointercancel', gridCancel);
 drawerPager.addEventListener('pointercancel', gridCancel);
 
@@ -1175,6 +1749,13 @@ function showInfo(c) {
   document.getElementById('infoVer').textContent = verLine;
   document.getElementById('infoAuthor').textContent = c.author || 'не указано';
   document.getElementById('infoDesc').textContent = c.desc || 'не указано';
+  /* Кнопка одна на все карточки — каждый раз показываем состояние
+     именно открытого приложения */
+  const pinBtn = document.getElementById('infoPin');
+  const pinned = isPinned(c.path);
+  pinBtn.textContent = pinned ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол';
+  pinBtn.classList.toggle('off', pinned);
+
   infoModal.classList.add('on');
   
 }
@@ -1209,11 +1790,21 @@ function launchApp(c) {
 }
 
 function closeFullScreen() {
+  if (!appLayer.classList.contains('on')) {
+    appFrame.srcdoc = '';
+    appFrame.removeAttribute('src');
+    return;
+  }
   appLayer.classList.remove('on');
   appClose.classList.remove('on');
-  appFrame.srcdoc = '';
-  appFrame.removeAttribute('src');
+  setTimeout(function () {
+    if (!appLayer.classList.contains('on')) {
+      appFrame.srcdoc = '';
+      appFrame.removeAttribute('src');
+    }
+  }, 340);
 }
+
 
 appClose.addEventListener('click', closeFullScreen);
 
@@ -1326,16 +1917,20 @@ function openWindow(app) {
   const frame = makeFrame();
   frame.style.display = 'none';
   body.appendChild(frame);
-
   w.appendChild(head);
   w.appendChild(body);
   winLayer.appendChild(w);
   winLayer.style.display = 'block';
-
+  w.classList.add('vj-open');
+  setTimeout(function () { if (w.classList) w.classList.remove('vj-open'); }, 400);
   x.addEventListener('click', function () {
-    if (w.parentNode) w.parentNode.removeChild(w);
+    if (!w.parentNode) return;
+    w.style.transition = 'transform .22s cubic-bezier(.4,0,.7,.2), opacity .2s ease';
+    w.style.transform = 'translateY(30px) scale(.86)';
+    w.style.opacity = '0';
+    setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 220);
   });
-
+  
   /* перемещение окна свайпом по шапке */
   let sx = 0, sy = 0, ox = 0, oy = 0, mv = false;
   head.addEventListener('pointerdown', function (e) {
