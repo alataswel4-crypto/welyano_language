@@ -2564,6 +2564,1532 @@ showDesktop();
 })();
 
 </script>
+<!-- Шторка настроек и настраиваемые кнопки навигации.
+     Вставь этот фрагмент перед </body>. -->
+
+<style>
+  /* Область свайпа сверху */
+  #vjTopSwipe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 42px;
+    z-index: 960;
+    touch-action: none;
+  }
+
+  #vjTopSwipe::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 42px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 4px;
+    background: rgba(255,255,255,.5);
+    pointer-events: none;
+  }
+
+  /* Панель навигации */
+  #vjNavBar {
+    position: fixed;
+    left: 50%;
+    bottom: 6px;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  #vjNavBar .vj-nav-btn {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    background: rgba(0,0,0,.35);
+    box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    cursor: pointer;
+    animation: vjBreath 3.2s ease-in-out infinite;
+    transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
+    touch-action: none;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform;
+  }
+
+  /* Палец на кнопке: прогиб вниз */
+  #vjNavBar .vj-nav-btn.pressed {
+    animation: none;
+    transform: translate(0, 5px) scale(.9);
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+    transition: transform .1s ease-out, box-shadow .1s;
+  }
+
+  /* Отпустил: подпрыгивание и возврат */
+  #vjNavBar .vj-nav-btn.bounce {
+    transform-origin: 50% 50%;
+    animation: vjBounce .5s cubic-bezier(.3,1.4,.5,1);
+  }
+  
+  @keyframes vjBreath {
+    0%, 100% {
+      transform: translateY(0) scale(1);
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+    50% {
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 5px 14px rgba(0,0,0,.42);
+    }
+  }
+
+  @keyframes vjBounce {
+    0% {
+      transform: translate(0, 5px) scale(.9);
+    }
+    40% {
+      transform: translate(0, -5px) scale(1.09);
+    }
+    70% {
+      transform: translate(0, 1px) scale(.98);
+    }
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+  }
+  
+  #vjNavBar .vj-nav-btn[hidden] {
+    display: none;
+  }
+
+  #vjNavBar #homeBtn::after {
+    display: none;
+  }
+
+  .vj-nav-shape {
+    display: block;
+    width: 21px;
+    height: 21px;
+    margin: auto;
+    background: rgba(255,255,255,.94);
+    pointer-events: none;
+  }
+
+  .vj-shape-circle {
+    border-radius: 50%;
+  }
+
+  .vj-shape-square {
+    border-radius: 3px;
+  }
+
+  .vj-shape-triangle-right {
+    clip-path: polygon(12% 5%, 94% 50%, 12% 95%);
+  }
+
+  .vj-shape-triangle-up {
+    clip-path: polygon(50% 6%, 95% 92%, 5% 92%);
+  }
+
+  .vj-shape-triangle-left {
+    clip-path: polygon(88% 5%, 6% 50%, 88% 95%);
+  }
+
+  .vj-shape-triangle-down {
+    clip-path: polygon(5% 8%, 95% 8%, 50% 94%);
+  }
+
+  .vj-shape-pentagon {
+    clip-path: polygon(50% 0, 98% 35%, 80% 100%, 20% 100%, 2% 35%);
+  }
+
+  .vj-shape-hexagon {
+    clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  }
+
+  /* Полупрозрачные подсказки свайпа */
+  .vj-swipe-hint {
+    position: absolute;
+    top: 50%;
+    color: rgba(255,255,255,.55);
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -3px;
+    pointer-events: none;
+    transition: opacity .15s;
+  }
+
+  .vj-swipe-hint-left {
+    left: -26px;
+    animation: vjHintLeft 2.4s ease-in-out infinite;
+  }
+
+  .vj-swipe-hint-right {
+    right: -26px;
+    animation: vjHintRight 2.4s ease-in-out infinite;
+  }
+
+  .vj-swipe-hint.active {
+    animation: none;
+    color: rgba(255,255,255,.95);
+    transform: translate(0, -50%) scale(1.12);
+  }
+
+  @keyframes vjHintLeft {
+    0%, 100% {
+      opacity: .3;
+      transform: translate(0, -50%) scale(.92);
+    }
+    50% {
+      opacity: .85;
+      transform: translate(-5px, -50%) scale(1.08);
+    }
+  }
+
+  @keyframes vjHintRight {
+    0%, 100% {
+      opacity: .3;
+      transform: translate(0, -50%) scale(.92);
+    }
+    50% {
+      opacity: .85;
+      transform: translate(5px, -50%) scale(1.08);
+    }
+  }
+
+  /* Полноэкранная шторка настроек */
+  #vjSettings {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    background: #f3f6f9;
+    color: #1a1a1a;
+    transform: translateY(-102%);
+    visibility: hidden;
+    transition:
+      transform .38s cubic-bezier(.22,1,.36,1),
+      visibility 0s linear .38s;
+  }
+
+  #vjSettings.on {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .38s cubic-bezier(.22,1,.36,1);
+  }
+
+  #vjSettingsHead {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    padding: 10px 14px;
+    color: #fff;
+    background: linear-gradient(135deg, #1565c0, #2e7d32);
+    box-shadow: 0 3px 12px rgba(0,0,0,.18);
+  }
+
+  #vjSettingsBack {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255,255,255,.22);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  #vjSettingsTitle {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  #vjSettingsSearchBox {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    margin: 14px 14px 8px;
+    padding: 2px 12px;
+    border: 1px solid #dce3e9;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(0,0,0,.06);
+  }
+
+  #vjSettingsSearch {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0 12px 8px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 15px;
+  }
+
+  #vjSettingsBody {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 14px 40px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .vj-settings-group {
+    max-width: 680px;
+    margin: 0 auto 12px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 3px 14px rgba(0,0,0,.07);
+  }
+
+  .vj-settings-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 16px;
+    border: none;
+    border-bottom: 1px solid #edf0f3;
+    background: #fff;
+    color: #1a1a1a;
+    text-align: left;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .vj-settings-item:last-child {
+    border-bottom: none;
+  }
+
+  .vj-settings-item:active {
+    background: #edf3f7;
+  }
+
+  .vj-settings-item-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .vj-settings-item-name {
+    display: block;
+    font-weight: 700;
+  }
+
+  .vj-settings-item-value {
+    display: block;
+    margin-top: 4px;
+    color: #73808a;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .vj-settings-arrow {
+    flex-shrink: 0;
+    color: #84919a;
+    font-size: 19px;
+  }
+
+  .vj-settings-function-button {
+    flex-shrink: 0;
+    min-width: 45px;
+    height: 38px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #1565c0, #2e7d32);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .vj-settings-selected {
+    background: #e8f3eb;
+  }
+
+  .vj-settings-selected::after {
+    content: '✓';
+    margin-left: auto;
+    color: #2e7d32;
+    font-size: 20px;
+    font-weight: 900;
+  }
+
+  .vj-settings-description {
+    max-width: 680px;
+    margin: 8px auto 14px;
+    padding: 0 6px;
+    color: #6f7b84;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .vj-settings-empty {
+    padding: 36px 16px;
+    color: #73808a;
+    text-align: center;
+    font-size: 14px;
+  }
+
+  @media (max-width: 380px) {
+    #vjNavBar {
+      gap: 30px;
+    }
+  }
+</style>
+
+<div id="vjTopSwipe" aria-label="Свайп вниз для открытия настроек"></div>
+
+<div id="vjSettings" aria-hidden="true">
+  <div id="vjSettingsHead">
+    <button id="vjSettingsBack" type="button" aria-label="Назад">←</button>
+    <div id="vjSettingsTitle">Настройки</div>
+  </div>
+
+  <div id="vjSettingsSearchBox">
+    <span>🔍</span>
+    <input
+      id="vjSettingsSearch"
+      type="text"
+      placeholder="Поиск настроек"
+      autocomplete="off"
+    >
+  </div>
+
+  <div id="vjSettingsBody"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'veljano_navigation_settings_v1';
+
+  const ACTIONS = {
+    back: 'Назад',
+    redo: 'Вернуться вперёд',
+    home: 'Вернуться домой',
+    recents: 'Вызов недавних',
+    drawer: 'Меню вэлья-аппов',
+    settings: 'Открыть настройки',
+    none: 'Нет'
+  };
+
+  const GESTURES = {
+    tap: 'Нажатие',
+    double: 'Двойной тап',
+    hold: 'Зажатие',
+    left: 'Свайп влево',
+    right: 'Свайп вправо'
+  };
+
+  const SHAPES = {
+    circle: 'Круг',
+    square: 'Квадрат',
+    'triangle-right': 'Треугольник →',
+    'triangle-up': 'Треугольник ↑',
+    'triangle-left': 'Треугольник ←',
+    'triangle-down': 'Треугольник ↓',
+    pentagon: 'Пятиугольник',
+    hexagon: 'Шестиугольник'
+  };
+
+  const DEFAULT_CONFIG = {
+    actions: {
+      1: {
+        tap: 'none',
+        hold: 'none',
+        double: 'none',
+        left: 'none',
+        right: 'none'
+      },
+      2: {
+        tap: 'home',
+        hold: 'drawer',
+        double: 'recents',
+        left: 'none',
+        right: 'none'
+      },
+      3: {
+        tap: 'none',
+        hold: 'none',
+        double: 'none',
+        left: 'none',
+        right: 'none'
+      }
+    },
+    shapes: {
+      1: 'circle',
+      2: 'square',
+      3: 'triangle-up'
+    }
+  };
+
+  function freshDefaults() {
+    return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  }
+
+  function loadConfig() {
+    const result = freshDefaults();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved || typeof saved !== 'object') return result;
+
+      [1, 2, 3].forEach(function (number) {
+        if (saved.shapes && SHAPES[saved.shapes[number]]) {
+          result.shapes[number] = saved.shapes[number];
+        }
+
+        Object.keys(GESTURES).forEach(function (gesture) {
+          const value =
+            saved.actions &&
+            saved.actions[number] &&
+            saved.actions[number][gesture];
+
+          if (ACTIONS[value]) {
+            result.actions[number][gesture] = value;
+          }
+        });
+      });
+    } catch (error) {}
+
+    return result;
+  }
+
+  let config = loadConfig();
+
+  function saveConfig() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    } catch (error) {}
+  }
+
+  /* ---------- Создание панели навигации ---------- */
+
+  const oldHomeButton = document.getElementById('homeBtn');
+  const navBar = document.createElement('div');
+  navBar.id = 'vjNavBar';
+
+  const navButtons = {};
+
+  [1, 2, 3].forEach(function (number) {
+    let button;
+
+    if (number === 2 && oldHomeButton) {
+      /* Клонирование убирает старые обработчики кнопки «Домой». */
+      button = oldHomeButton.cloneNode(false);
+      oldHomeButton.remove();
+    } else {
+      button = document.createElement('button');
+    }
+
+    button.type = 'button';
+    button.id = number === 2 ? 'homeBtn' : 'vjNavButton' + number;
+    button.className = 'vj-nav-btn';
+    button.dataset.navButton = String(number);
+    button.setAttribute('aria-label', 'Кнопка навигации ' + number);
+
+    const shape = document.createElement('span');
+    shape.className = 'vj-nav-shape';
+    button.appendChild(shape);
+
+    const hintLeft = document.createElement('span');
+    hintLeft.className = 'vj-swipe-hint vj-swipe-hint-left';
+    hintLeft.textContent = '‹‹';
+    
+    button.appendChild(hintLeft);
+
+    const hintRight = document.createElement('span');
+    hintRight.className = 'vj-swipe-hint vj-swipe-hint-right';
+    hintRight.textContent = '››';
+    
+    button.appendChild(hintRight);
+
+    navButtons[number] = button;
+    navBar.appendChild(button);
+  });
+
+  document.body.appendChild(navBar);
+
+  function buttonIsEnabled(number) {
+    return Object.keys(GESTURES).some(function (gesture) {
+      return config.actions[number][gesture] !== 'none';
+    });
+  }
+
+  function renderNavigation() {
+    [1, 2, 3].forEach(function (number) {
+      const button = navButtons[number];
+      const shape = button.querySelector('.vj-nav-shape');
+      const hintLeft = button.querySelector('.vj-swipe-hint-left');
+      const hintRight = button.querySelector('.vj-swipe-hint-right');
+
+      button.hidden = number !== 2 && !buttonIsEnabled(number);
+      shape.className =
+        'vj-nav-shape vj-shape-' + config.shapes[number];
+
+      /* Подсказки свайпа показываем, только если свайп назначен. */
+      hintLeft.style.display =
+        config.actions[number].left === 'none' ? 'none' : '';
+      hintRight.style.display =
+        config.actions[number].right === 'none' ? 'none' : '';
+
+      const enabledActions = Object.keys(GESTURES)
+        .filter(function (gesture) {
+          return config.actions[number][gesture] !== 'none';
+        })
+        .map(function (gesture) {
+          return GESTURES[gesture] + ': ' +
+            ACTIONS[config.actions[number][gesture]];
+        });
+
+      button.title = enabledActions.length
+        ? enabledActions.join('\n')
+        : 'Функции не назначены';
+    });
+  }
+
+  /* ---------- Действия навигации ---------- */
+
+  const settings = document.getElementById('vjSettings');
+  const settingsBody = document.getElementById('vjSettingsBody');
+  const settingsTitle = document.getElementById('vjSettingsTitle');
+  const settingsSearch = document.getElementById('vjSettingsSearch');
+  const settingsBack = document.getElementById('vjSettingsBack');
+
+  let currentFullScreenApp = null;
+  const redoStack = [];
+
+  /* Запоминаем приложение, чтобы «Вернуться вперёд» могло открыть его снова. */
+  if (typeof window.openFullScreen === 'function') {
+    const originalOpenFullScreen = window.openFullScreen;
+
+    window.openFullScreen = function (app) {
+      currentFullScreenApp = app;
+      return originalOpenFullScreen.apply(this, arguments);
+    };
+  }
+
+  function openSettings() {
+    settings.classList.add('on');
+    settings.setAttribute('aria-hidden', 'false');
+    renderSettings();
+  }
+
+  function closeSettings() {
+    settings.classList.remove('on');
+    settings.setAttribute('aria-hidden', 'true');
+    settingsSearch.value = '';
+    settingsSearch.blur();
+  }
+
+  /*
+   * Снимок всего, что сейчас открыто: настройки (с точной страницей),
+   * недавние, результаты поиска, меню вэлья-аппов и приложение.
+   * «Вернуться вперёд» восстановит ровно это состояние.
+   */
+  function snapshotOverlays() {
+    const snapshot = [];
+
+    if (settings.classList.contains('on')) {
+      const savedState = JSON.parse(JSON.stringify(settingsState));
+      const savedHistory = settingsHistory.slice();
+      const savedSearch = settingsSearch.value;
+
+      snapshot.push(function () {
+        settingsState = savedState;
+        settingsHistory.length = 0;
+        savedHistory.forEach(function (item) {
+          settingsHistory.push(item);
+        });
+        settingsSearch.value = savedSearch;
+        openSettings();
+      });
+    }
+
+    const recents = document.getElementById('recentsScreen');
+    if (recents && recents.classList.contains('on')) {
+      snapshot.push(function () {
+        if (typeof window.renderRecents === 'function') {
+          window.renderRecents();
+        }
+        recents.classList.add('on');
+      });
+    }
+
+    const results = document.getElementById('resultsScreen');
+    if (results && results.classList.contains('on')) {
+      snapshot.push(function () {
+        results.classList.add('on');
+      });
+    }
+
+    const drawerElement = document.getElementById('drawer');
+    if (drawerElement && drawerElement.classList.contains('on')) {
+      snapshot.push(function () {
+        if (typeof window.openDrawer === 'function') {
+          window.openDrawer();
+        } else {
+          drawerElement.classList.add('on');
+        }
+      });
+    }
+
+    const info = document.getElementById('infoModal');
+    if (info && info.classList.contains('on')) {
+      snapshot.push(function () {
+        info.classList.add('on');
+      });
+    }
+
+    const appElement = document.getElementById('appLayer');
+    if (appElement && appElement.classList.contains('on')) {
+      const appToRestore = currentFullScreenApp;
+
+      snapshot.push(function () {
+        if (
+          appToRestore &&
+          typeof window.openFullScreen === 'function'
+        ) {
+          window.openFullScreen(appToRestore);
+        } else {
+          appElement.classList.add('on');
+        }
+      });
+    }
+
+    return snapshot;
+  }
+
+  function restoreOverlays(snapshot) {
+    for (let i = snapshot.length - 1; i >= 0; i--) {
+      snapshot[i]();
+    }
+  }
+
+  function systemBack() {
+    if (settings.classList.contains('on')) {
+      if (settingsHistory.length) {
+        /* Внутри настроек «Назад» ходит по страницам меню. */
+        settingsGoBack();
+      } else {
+        /* На главном экране настроек «Назад» закрывает их,
+           и «Вернуться вперёд» сможет открыть их снова. */
+        const snapshot = snapshotOverlays();
+        closeSettings();
+
+        if (snapshot.length) {
+          redoStack.push(function () {
+            restoreOverlays(snapshot);
+          });
+        }
+      }
+      return;
+    }
+
+    const info = document.getElementById('infoModal');
+    if (info && info.classList.contains('on')) {
+      info.classList.remove('on');
+      redoStack.push(function () {
+        info.classList.add('on');
+      });
+      return;
+    }
+
+    const recents = document.getElementById('recentsScreen');
+    if (recents && recents.classList.contains('on')) {
+      recents.classList.remove('on');
+      redoStack.push(function () {
+        if (typeof window.renderRecents === 'function') {
+          window.renderRecents();
+        }
+        recents.classList.add('on');
+      });
+      return;
+    }
+
+    const results = document.getElementById('resultsScreen');
+    if (results && results.classList.contains('on')) {
+      results.classList.remove('on');
+      redoStack.push(function () {
+        results.classList.add('on');
+      });
+      return;
+    }
+
+    const drawerElement = document.getElementById('drawer');
+    if (drawerElement && drawerElement.classList.contains('on')) {
+      if (typeof window.closeDrawer === 'function') {
+        window.closeDrawer();
+      } else {
+        drawerElement.classList.remove('on');
+      }
+
+      redoStack.push(function () {
+        if (typeof window.openDrawer === 'function') {
+          window.openDrawer();
+        } else {
+          drawerElement.classList.add('on');
+        }
+      });
+      return;
+    }
+
+    const fullScreen = document.getElementById('appLayer');
+    if (fullScreen && fullScreen.classList.contains('on')) {
+      const appToRestore = currentFullScreenApp;
+
+      if (typeof window.closeFullScreen === 'function') {
+        window.closeFullScreen();
+      } else {
+        fullScreen.classList.remove('on');
+      }
+
+      if (typeof window.showDesktop === 'function') {
+        window.showDesktop();
+      }
+
+      if (appToRestore) {
+        redoStack.push(function () {
+          if (typeof window.openFullScreen === 'function') {
+            window.openFullScreen(appToRestore);
+          }
+        });
+      }
+    }
+  }
+
+  function goForward() {
+    const restore = redoStack.pop();
+    if (restore) restore();
+  }
+
+  function runAction(action) {
+    if (action === 'none') return;
+
+    switch (action) {
+      case 'home': {
+        const snapshot = snapshotOverlays();
+
+        closeSettings();
+
+        if (typeof window.goHome === 'function') {
+          window.goHome();
+        } else {
+          const recents = document.getElementById('recentsScreen');
+          if (recents) recents.classList.remove('on');
+
+          const results = document.getElementById('resultsScreen');
+          if (results) results.classList.remove('on');
+
+          if (typeof window.closeDrawer === 'function') {
+            window.closeDrawer();
+          }
+          if (typeof window.showDesktop === 'function') {
+            window.showDesktop();
+          }
+        }
+
+        if (snapshot.length) {
+          redoStack.push(function () {
+            restoreOverlays(snapshot);
+          });
+        }
+        break;
+      }
+
+      case 'recents': {
+        const snapshot = snapshotOverlays();
+
+        closeSettings();
+
+        if (typeof window.toggleRecents === 'function') {
+          window.toggleRecents();
+        } else {
+          const recents = document.getElementById('recentsScreen');
+          if (recents) recents.classList.add('on');
+        }
+
+        if (snapshot.length) {
+          redoStack.push(function () {
+            restoreOverlays(snapshot);
+          });
+        }
+        break;
+      }
+
+      case 'back':
+        systemBack();
+        break;
+
+      case 'drawer': {
+        const snapshot = snapshotOverlays();
+
+        closeSettings();
+
+        if (typeof window.goHome === 'function') {
+          window.goHome();
+        }
+        if (typeof window.openDrawer === 'function') {
+          window.openDrawer();
+        } else {
+          const drawerElement = document.getElementById('drawer');
+          if (drawerElement) drawerElement.classList.add('on');
+        }
+
+        if (snapshot.length) {
+          redoStack.push(function () {
+            restoreOverlays(snapshot);
+          });
+        }
+        break;
+      }
+
+      case 'redo':
+        goForward();
+        break;
+
+      case 'settings':
+        openSettings();
+        break;
+    }
+  }
+
+  /* ---------- Жесты кнопок ---------- */
+
+  [1, 2, 3].forEach(function (number) {
+    const button = navButtons[number];
+
+    let startX = 0;
+    let startY = 0;
+    let pointerActive = false;
+    let held = false;
+    let holdTimer = null;
+    let singleTimer = null;
+    let lastTap = 0;
+    let activeHint = null;
+
+    function clearHoldTimer() {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+
+    function setHint(direction) {
+      const next = direction
+        ? button.querySelector(
+            direction === 'left'
+              ? '.vj-swipe-hint-left'
+              : '.vj-swipe-hint-right'
+          )
+        : null;
+
+      if (next === activeHint) return;
+
+      if (activeHint) activeHint.classList.remove('active');
+      activeHint = next;
+      if (activeHint) activeHint.classList.add('active');
+    }
+
+    button.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+
+      pointerActive = true;
+      held = false;
+      startX = event.clientX;
+      startY = event.clientY;
+
+      button.classList.remove('bounce');
+      button.classList.add('pressed');
+      
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch (error) {}
+
+      clearHoldTimer();
+      holdTimer = setTimeout(function () {
+        if (!pointerActive) return;
+
+        held = true;
+        setHint(null);
+        runAction(config.actions[number].hold);
+
+        if (navigator.vibrate) {
+          navigator.vibrate(25);
+        }
+      }, 500);
+
+      event.preventDefault();
+    });
+
+    button.addEventListener('pointermove', function (event) {
+      if (!pointerActive || held) return;
+
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+
+      if (
+        Math.abs(dx) > 16 ||
+        Math.abs(dy) > 16
+      ) {
+        clearHoldTimer();
+      }
+
+      /* Подсвечиваем стрелку в ту сторону, куда тянет палец. */
+      if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        setHint('left');
+      } else if (dx > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        setHint('right');
+      } else {
+        setHint(null);
+      }
+    });
+
+    button.addEventListener('pointerup', function (event) {
+      if (!pointerActive) return;
+
+      pointerActive = false;
+      clearHoldTimer();
+      setHint(null);
+
+      button.classList.remove('pressed');
+      button.classList.add('bounce');
+      setTimeout(function () {
+        button.classList.remove('bounce');
+      }, 520);
+      
+      if (held) {
+        held = false;
+        return;
+      }
+
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+
+      if (
+        Math.abs(dx) > 48 &&
+        Math.abs(dx) > Math.abs(dy) * 1.25
+      ) {
+        runAction(
+          config.actions[number][dx < 0 ? 'left' : 'right']
+        );
+        lastTap = 0;
+        clearTimeout(singleTimer);
+        return;
+      }
+
+      if (Math.abs(dx) > 20 || Math.abs(dy) > 20) return;
+
+      const now = Date.now();
+
+      if (now - lastTap < 330) {
+        lastTap = 0;
+        clearTimeout(singleTimer);
+        runAction(config.actions[number].double);
+      } else {
+        lastTap = now;
+        clearTimeout(singleTimer);
+
+        singleTimer = setTimeout(function () {
+          lastTap = 0;
+          runAction(config.actions[number].tap);
+        }, 330);
+      }
+    });
+
+    function cancelGesture() {
+      if (pointerActive) {
+        button.classList.remove('pressed');
+        button.classList.add('bounce');
+        setTimeout(function () {
+          button.classList.remove('bounce');
+        }, 520);
+      }
+
+      pointerActive = false;
+      held = false;
+      clearHoldTimer();
+      setHint(null);
+    }
+    
+    button.addEventListener('pointercancel', cancelGesture);
+    button.addEventListener('lostpointercapture', function () {
+      if (pointerActive) cancelGesture();
+    });
+
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+    });
+
+    button.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+    });
+  });
+
+  /* ---------- Свайп сверху вниз ---------- */
+
+  const topSwipe = document.getElementById('vjTopSwipe');
+  let shadeStartX = 0;
+  let shadeStartY = 0;
+  let shadePointer = null;
+
+  topSwipe.addEventListener('pointerdown', function (event) {
+    shadePointer = event.pointerId;
+    shadeStartX = event.clientX;
+    shadeStartY = event.clientY;
+
+    try {
+      topSwipe.setPointerCapture(event.pointerId);
+    } catch (error) {}
+
+    event.preventDefault();
+  });
+
+  topSwipe.addEventListener('pointermove', function (event) {
+    if (shadePointer !== event.pointerId) return;
+
+    const dx = event.clientX - shadeStartX;
+    const dy = event.clientY - shadeStartY;
+
+    if (dy > 68 && dy > Math.abs(dx) * 1.3) {
+      shadePointer = null;
+      openSettings();
+    }
+
+    event.preventDefault();
+  });
+
+  topSwipe.addEventListener('pointerup', function (event) {
+    if (shadePointer !== event.pointerId) return;
+
+    const dx = event.clientX - shadeStartX;
+    const dy = event.clientY - shadeStartY;
+
+    if (dy > 42 && dy > Math.abs(dx)) {
+      openSettings();
+    }
+
+    shadePointer = null;
+  });
+
+  topSwipe.addEventListener('pointercancel', function () {
+    shadePointer = null;
+  });
+
+  /* ---------- Меню настроек ---------- */
+
+  let settingsState = { page: 'root' };
+  const settingsHistory = [];
+
+  const PAGE_TITLES = {
+    root: 'Настройки',
+    navigation: 'Кнопки навигации',
+    functions: 'Функции кнопок навигации',
+    shapes: 'Формы кнопок навигации',
+    functionButton: 'Функции кнопки',
+    actionSelect: 'Выбор функции',
+    shapeButton: 'Форма кнопки',
+    shapeSelect: 'Выбор формы'
+  };
+
+  function settingsNavigate(page, data) {
+    settingsHistory.push(settingsState);
+    settingsState = Object.assign({ page: page }, data || {});
+    settingsSearch.value = '';
+    renderSettings();
+    settingsBody.scrollTop = 0;
+  }
+
+  function settingsGoBack() {
+    settingsSearch.value = '';
+
+    if (settingsHistory.length) {
+      settingsState = settingsHistory.pop();
+      renderSettings();
+    } else {
+      closeSettings();
+    }
+  }
+
+  settingsBack.addEventListener('click', settingsGoBack);
+
+  document.addEventListener('keydown', function (event) {
+    if (
+      event.key === 'Escape' &&
+      settings.classList.contains('on')
+    ) {
+      settingsGoBack();
+    }
+  });
+  function makeGroup() {
+    const group = document.createElement('div');
+    group.className = 'vj-settings-group';
+    settingsBody.appendChild(group);
+    return group;
+  }
+
+  function makeItem(group, name, value, onClick, options) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'vj-settings-item';
+
+    if (options && options.selected) {
+      item.classList.add('vj-settings-selected');
+    }
+
+    const main = document.createElement('span');
+    main.className = 'vj-settings-item-main';
+
+    const nameElement = document.createElement('span');
+    nameElement.className = 'vj-settings-item-name';
+    nameElement.textContent = name;
+    main.appendChild(nameElement);
+
+    if (value) {
+      const valueElement = document.createElement('span');
+      valueElement.className = 'vj-settings-item-value';
+      valueElement.textContent = value;
+      main.appendChild(valueElement);
+    }
+
+    item.appendChild(main);
+
+    if (options && options.selector) {
+      const selector = document.createElement('span');
+      selector.className = 'vj-settings-function-button';
+      selector.textContent = '↕';
+      item.appendChild(selector);
+    } else if (!(options && options.selected)) {
+      const arrow = document.createElement('span');
+      arrow.className = 'vj-settings-arrow';
+      arrow.textContent = '›';
+      item.appendChild(arrow);
+    }
+
+    item.addEventListener('click', onClick);
+    group.appendChild(item);
+    return item;
+  }
+
+  function addDescription(text) {
+    const description = document.createElement('div');
+    description.className = 'vj-settings-description';
+    description.textContent = text;
+    settingsBody.appendChild(description);
+  }
+
+  function functionSummary(number) {
+    const enabled = Object.keys(GESTURES).filter(function (gesture) {
+      return config.actions[number][gesture] !== 'none';
+    });
+
+    if (!enabled.length) return 'Все функции: нет';
+
+    return enabled.map(function (gesture) {
+      return GESTURES[gesture] + ' — ' +
+        ACTIONS[config.actions[number][gesture]].toLowerCase();
+    }).join('; ');
+  }
+
+  function renderRoot() {
+    const group = makeGroup();
+
+    makeItem(
+      group,
+      'Кнопки навигации',
+      'Функции и внешний вид кнопок',
+      function () {
+        settingsNavigate('navigation');
+      }
+    );
+  }
+
+  function renderNavigationSettings() {
+    const group = makeGroup();
+
+    makeItem(
+      group,
+      'Функции кнопок навигации',
+      'Нажатия, зажатия, двойные тапы и свайпы',
+      function () {
+        settingsNavigate('functions');
+      }
+    );
+
+    makeItem(
+      group,
+      'Формы кнопок навигации',
+      'Круг, квадрат, треугольники и другие формы',
+      function () {
+        settingsNavigate('shapes');
+      }
+    );
+  }
+
+  function renderFunctions() {
+    const group = makeGroup();
+
+    [1, 2, 3].forEach(function (number) {
+      makeItem(
+        group,
+        'Кнопка функции ' + number,
+        functionSummary(number),
+        function () {
+          settingsNavigate('functionButton', { button: number });
+        }
+      );
+    });
+
+    addDescription(
+      'Боковые кнопки появятся внизу после назначения им хотя бы одной функции.'
+    );
+  }
+
+  function renderFunctionButton(number) {
+    settingsTitle.textContent = 'Кнопка функции ' + number;
+
+    const group = makeGroup();
+
+    Object.keys(GESTURES).forEach(function (gesture) {
+      makeItem(
+        group,
+        GESTURES[gesture],
+        ACTIONS[config.actions[number][gesture]],
+        function () {
+          settingsNavigate('actionSelect', {
+            button: number,
+            gesture: gesture
+          });
+        },
+        { selector: true }
+      );
+    });
+  }
+
+  function renderActionSelect(number, gesture) {
+    settingsTitle.textContent =
+      GESTURES[gesture] + ' · кнопка ' + number;
+
+    const group = makeGroup();
+
+    Object.keys(ACTIONS).forEach(function (action) {
+      makeItem(
+        group,
+        ACTIONS[action],
+        '',
+        function () {
+          config.actions[number][gesture] = action;
+          saveConfig();
+          renderNavigation();
+          settingsGoBack();
+        },
+        {
+          selected: config.actions[number][gesture] === action
+        }
+      );
+    });
+  }
+
+  function renderShapes() {
+    const group = makeGroup();
+
+    [1, 2, 3].forEach(function (number) {
+      makeItem(
+        group,
+        'Кнопка ' + number,
+        SHAPES[config.shapes[number]],
+        function () {
+          settingsNavigate('shapeSelect', { button: number });
+        }
+      );
+    });
+  }
+
+  function renderShapeSelect(number) {
+    settingsTitle.textContent = 'Форма кнопки ' + number;
+
+    const group = makeGroup();
+
+    Object.keys(SHAPES).forEach(function (shape) {
+      makeItem(
+        group,
+        SHAPES[shape],
+        '',
+        function () {
+          config.shapes[number] = shape;
+          saveConfig();
+          renderNavigation();
+          settingsGoBack();
+        },
+        {
+          selected: config.shapes[number] === shape
+        }
+      );
+    });
+  }
+
+  function renderSearchResults(query) {
+    settingsTitle.textContent = 'Поиск настроек';
+
+    const normalized = query.trim().toLowerCase();
+    const entries = [
+      {
+        name: 'Кнопки навигации',
+        keywords: 'навигация кнопки внизу управление',
+        open: function () {
+          settingsNavigate('navigation');
+        }
+      },
+      {
+        name: 'Функции кнопок навигации',
+        keywords: 'нажатие зажатие двойной тап свайп функции',
+        open: function () {
+          settingsNavigate('functions');
+        }
+      },
+      {
+        name: 'Формы кнопок навигации',
+        keywords: 'форма круг квадрат треугольник пятиугольник шестиугольник',
+        open: function () {
+          settingsNavigate('shapes');
+        }
+      }
+    ];
+
+    [1, 2, 3].forEach(function (number) {
+      entries.push({
+        name: 'Кнопка функции ' + number,
+        keywords:
+          'кнопка функции ' + number +
+          ' нажатие зажатие двойной тап свайп влево вправо',
+        open: function () {
+          settingsNavigate('functionButton', { button: number });
+        }
+      });
+
+      entries.push({
+        name: 'Форма кнопки ' + number,
+        keywords:
+          'форма кнопка ' + number + ' ' +
+          Object.values(SHAPES).join(' ').toLowerCase(),
+        open: function () {
+          settingsNavigate('shapeSelect', { button: number });
+        }
+      });
+    });
+
+    const found = entries.filter(function (entry) {
+      return (
+        entry.name.toLowerCase().includes(normalized) ||
+        entry.keywords.includes(normalized)
+      );
+    });
+
+    if (!found.length) {
+      const empty = document.createElement('div');
+      empty.className = 'vj-settings-empty';
+      empty.textContent = 'Ничего не найдено';
+      settingsBody.appendChild(empty);
+      return;
+    }
+
+    const group = makeGroup();
+
+    found.forEach(function (entry) {
+      makeItem(group, entry.name, '', function () {
+        settingsSearch.value = '';
+        entry.open();
+      });
+    });
+  }
+
+  function renderSettings() {
+    settingsBody.innerHTML = '';
+
+    const query = settingsSearch.value.trim();
+
+    if (query) {
+      renderSearchResults(query);
+      return;
+    }
+
+    settingsTitle.textContent =
+      PAGE_TITLES[settingsState.page] || 'Настройки';
+
+    switch (settingsState.page) {
+      case 'root':
+        renderRoot();
+        break;
+
+      case 'navigation':
+        renderNavigationSettings();
+        break;
+
+      case 'functions':
+        renderFunctions();
+        break;
+
+      case 'functionButton':
+        renderFunctionButton(settingsState.button);
+        break;
+
+      case 'actionSelect':
+        renderActionSelect(
+          settingsState.button,
+          settingsState.gesture
+        );
+        break;
+
+      case 'shapes':
+        renderShapes();
+        break;
+
+      case 'shapeSelect':
+        renderShapeSelect(settingsState.button);
+        break;
+
+      default:
+        settingsState = { page: 'root' };
+        settingsHistory.length = 0;
+        renderRoot();
+        settingsTitle.textContent = 'Настройки';
+    }
+  }
+
+  settingsSearch.addEventListener('input', renderSettings);
+
+  settingsSearch.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      settingsSearch.value = '';
+      settingsSearch.blur();
+      renderSettings();
+    }
+  });
+
+  renderNavigation();
+  renderSettings();
+})();
+</script>
+
 
 </body>
 </html>
