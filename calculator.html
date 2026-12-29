@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор Pro</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131722;
+    --panel-2: #1a1f2e;
+    --btn: #1e2433;
+    --btn-hover: #262e40;
+    --btn-active: #2f394e;
+    --fn-bg: #161b27;
+    --op-bg: #243044;
+    --op-text: #7aa2ff;
+    --text: #e6ebf5;
+    --muted: #7d879e;
+    --accent: #4c8dff;
+    --accent-2: #7c5cff;
+    --danger: #ff5c5c;
+    --success: #37d67a;
+    --border: #232a3a;
+    --shadow: 0 24px 70px rgba(0,0,0,.55);
+  }
+
+  body.light {
+    --bg: #eef2f8;
+    --panel: #ffffff;
+    --panel-2: #f6f8fc;
+    --btn: #ffffff;
+    --btn-hover: #eef2f8;
+    --btn-active: #e1e8f4;
+    --fn-bg: #f2f5fa;
+    --op-bg: #e6efff;
+    --op-text: #2563eb;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 24px 70px rgba(15,23,42,.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: background .3s ease, color .3s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    gap: 18px;
+    width: 100%;
+    max-width: 880px;
+    align-items: stretch;
+  }
+
+  /* ---------- История ---------- */
+  .history-panel {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+    transition: background .3s, border-color .3s;
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .mini-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .mini-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 520px;
+    scrollbar-width: thin;
+  }
+  .history-list::-webkit-scrollbar { width: 6px; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .history-empty {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 24px 8px;
+    opacity: .6;
+  }
+
+  .history-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all .15s;
+    animation: slideIn .25s ease;
+  }
+  .history-item:hover {
+    border-color: var(--accent);
+    transform: translateX(-2px);
+  }
+  .history-item .h-expr {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    word-break: break-all;
+    margin-bottom: 4px;
+  }
+  .history-item .h-res {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    word-break: break-all;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Калькулятор ---------- */
+  .calculator {
+    flex: 1;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: background .3s, border-color .3s;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .angle-group {
+    display: flex;
+    gap: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+  }
+
+  .chip {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .chip:hover { color: var(--text); }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .spacer { flex: 1; }
+
+  .mem-indicator {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 9px;
+    opacity: .35;
+    transition: all .2s;
+    user-select: none;
+  }
+  .mem-indicator.on {
+    opacity: 1;
+    color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(76,141,255,.35);
+  }
+
+  .icon-chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all .15s;
+  }
+  .icon-chip:hover { background: var(--btn-hover); }
+
+  /* ---------- Дисплей ---------- */
+  .display {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    min-height: 108px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .expr {
+    font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    font-size: 15px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    min-height: 22px;
+    direction: ltr;
+  }
+  .expr::-webkit-scrollbar { display: none; }
+
+  .result {
+    font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    font-size: 32px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 40px;
+    transition: color .2s, opacity .2s, font-size .2s;
+    letter-spacing: -.01em;
+  }
+  .result::-webkit-scrollbar { display: none; }
+
+  .result.preview { opacity: .45; font-size: 26px; }
+  .result.error { color: var(--danger); font-size: 17px; opacity: 1; }
+  .result.pop { animation: pop .18s ease; }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- Клавиатура ---------- */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--btn);
+    border: 1px solid transparent;
+    border-radius: 13px;
+    height: 48px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .12s, transform .06s, box-shadow .12s, color .12s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:hover { background: var(--btn-hover); }
+  .btn:active, .btn.pressed {
+    background: var(--btn-active);
+    transform: scale(.96);
+  }
+
+  .btn.fn {
+    background: var(--fn-bg);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .btn.fn:hover { color: var(--text); background: var(--btn-hover); }
+
+  .btn.op {
+    background: var(--op-bg);
+    color: var(--op-text);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .btn.op:hover { filter: brightness(1.15); }
+
+  .btn.num {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .btn.eq {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(76,141,255,.3);
+  }
+  .btn.eq:hover { filter: brightness(1.08); }
+  .btn.eq:active { transform: scale(.97); }
+
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { background: rgba(255,92,92,.12); }
+
+  .btn.span-2 { grid-column: span 2; }
+
+  .btn.second-toggle.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ---------- Адаптив ---------- */
+  @media (max-width: 820px) {
+    .app { max-width: 560px; }
+    .history-panel {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 270px;
+      border-radius: 0 20px 20px 0;
+      z-index: 1000;
+      transform: translateX(-105%);
+      transition: transform .28s cubic-bezier(.4,0,.2,1);
+      max-height: none;
+    }
+    .history-panel.open { transform: translateX(0); }
+    .history-list { max-height: none; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 10px; }
+    .calculator { padding: 12px; gap: 10px; border-radius: 18px; }
+    .btn { height: 44px; font-size: 14px; border-radius: 11px; }
+    .btn.fn { font-size: 11.5px; }
+    .btn.num, .btn.op { font-size: 16px; }
+    .result { font-size: 26px; }
+    .keypad { gap: 6px; }
+    .display { min-height: 92px; padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- История -->
+  <aside class="history-panel" id="historyPanel">
+    <div class="history-header">
+      <span>История</span>
+      <button class="mini-btn" id="clearHistoryBtn">Очистить</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Пока пусто</div>
+    </div>
+  </aside>
+
+  <!-- Калькулятор -->
+  <main class="calculator">
+
+    <header class="topbar">
+      <div class="angle-group">
+        <button class="chip active" data-angle="DEG">DEG</button>
+        <button class="chip" data-angle="RAD">RAD</button>
+        <button class="chip" data-angle="GRAD">GRAD</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="mem-indicator" id="memIndicator" title="Память">M</div>
+      <button class="icon-chip" id="themeBtn" title="Сменить тему">🌙</button>
+      <button class="icon-chip" id="historyBtn" title="История">🕘</button>
+    </header>
+
+    <div class="display">
+      <div class="expr" id="exprEl">0</div>
+      <div class="result" id="resultEl"></div>
+    </div>
+
+    <div class="keypad" id="keypad">
+
+      <!-- Ряд 1 -->
+      <button class="btn fn" data-action="mc" title="Очистить память">MC</button>
+      <button class="btn fn" data-action="mr" title="Вставить из памяти">MR</button>
+      <button class="btn fn" data-action="m+" title="Прибавить к памяти">M+</button>
+      <button class="btn fn" data-action="m-" title="Вычесть из памяти">M−</button>
+      <button class="btn fn second-toggle" data-action="second" title="Дополнительные функции">2nd</button>
+      <button class="btn fn danger" data-action="backspace" title="Удалить">⌫</button>
+
+      <!-- Ряд 2 -->
+      <button class="btn fn" data-ins="sin(" data-alt-label="sinh" data-alt-ins="sinh(">sin</button>
+      <button class="btn fn" data-ins="cos(" data-alt-label="cosh" data-alt-ins="cosh(">cos</button>
+      <button class="btn fn" data-ins="tan(" data-alt-label="tanh" data-alt-ins="tanh(">tan</button>
+      <button class="btn fn" data-ins="ln(" data-alt-label="log₂" data-alt-ins="log2(">ln</button>
+      <button class="btn fn" data-ins="log(" data-alt-label="∛" data-alt-ins="cbrt(">log</button>
+      <button class="btn fn" data-ins="√(" data-alt-label="x³" data-alt-ins="^3">√</button>
+
+      <!-- Ряд 3 -->
+      <button class="btn fn" data-ins="asin(" data-alt-label="asinh" data-alt-ins="asinh(">asin</button>
+      <button class="btn fn" data-ins="acos(" data-alt-label="acosh" data-alt-ins="acosh(">acos</button>
+      <button class="btn fn" data-ins="atan(" data-alt-label="atanh" data-alt-ins="atanh(">atan</button>
+      <button class="btn fn" data-ins="e^" data-alt-label="2ˣ" data-alt-ins="2^">eˣ</button>
+      <button class="btn fn" data-ins="10^" data-alt-label="x³" data-alt-ins="^3">10ˣ</button>
+      <button class="btn fn" data-ins="^2" data-alt-label="abs" data-alt-ins="abs(">x²</button>
+
+      <!-- Ряд 4 -->
+      <button class="btn fn" data-ins="(">(</button>
+      <button class="btn fn" data-ins=")">)</button>
+      <button class="btn fn" data-ins="π">π</button>
+      <button class="btn fn" data-ins="e">e</button>
+      <button class="btn fn" data-ins="!">n!</button>
+      <button class="btn fn" data-ins="abs(">abs</button>
+
+      <!-- Ряд 5 -->
+      <button class="btn num" data-ins="7">7</button>
+      <button class="btn num" data-ins="8">8</button>
+      <button class="btn num" data-ins="9">9</button>
+      <button class="btn op" data-ins="÷">÷</button>
+      <button class="btn danger" data-action="clear" title="Очистить всё">C</button>
+      <button class="btn fn" data-ins="%" title="Процент">%</button>
+
+      <!-- Ряд 6 -->
+      <button class="btn num" data-ins="4">4</button>
+      <button class="btn num" data-ins="5">5</button>
+      <button class="btn num" data-ins="6">6</button>
+      <button class="btn op" data-ins="×">×</button>
+      <button class="btn fn" data-ins="^">xʸ</button>
+      <button class="btn fn" data-ins="^(-1)" title="Обратное число">1/x</button>
+
+      <!-- Ряд 7 -->
+      <button class="btn num" data-ins="1">1</button>
+      <button class="btn num" data-ins="2">2</button>
+      <button class="btn num" data-ins="3">3</button>
+      <button class="btn op" data-ins="−">−</button>
+      <button class="btn fn" data-ins="ans" title="Предыдущий ответ">ANS</button>
+      <button class="btn fn" data-action="sign" title="Сменить знак">±</button>
+
+      <!-- Ряд 8 -->
+      <button class="btn num" data-ins="0">0</button>
+      <button class="btn num" data-ins=".">.</button>
+      <button class="btn fn" data-ins=" mod ">mod</button>
+      <button class="btn op" data-ins="+">+</button>
+      <button class="btn eq span-2" data-action="equals">=</button>
+
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     МАТЕМАТИЧЕСКОЕ ЯДРО
+     ============================================================ */
+
+  class CalcError extends Error {}
+
+  const PHI = (1 + Math.sqrt(5)) / 2;
+
+  const CONSTANTS = {
+    pi: Math.PI,
+    tau: Math.PI * 2,
+    e: Math.E,
+    phi: PHI
+  };
+
+  const FUNC_NAMES = [
+    'sin', 'cos', 'tan', 'asin', 'acos', 'atan',
+    'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+    'ln', 'log', 'log2', 'log10', 'sqrt', 'cbrt',
+    'abs', 'exp', 'floor', 'ceil', 'round', 'sign', 'trunc',
+    'fact', 'mod'
+  ];
+
+  const FUNC_SET = new Set(FUNC_NAMES);
+
+  /* ---------- Углы ---------- */
+  function toRad(x, mode) {
+    if (mode === 'DEG') return x * Math.PI / 180;
+    if (mode === 'GRAD') return x * Math.PI / 200;
+    return x;
+  }
+  function fromRad(x, mode) {
+    if (mode === 'DEG') return x * 180 / Math.PI;
+    if (mode === 'GRAD') return x * 200 / Math.PI;
+    return x;
+  }
+
+  /* ---------- Очистка от шума плавающей точки ---------- */
+  function snap(x) {
+    return Math.abs(x) < 1e-12 ? 0 : x;
+  }
+
+  function finite(x, msg) {
+    if (typeof x !== 'number' || isNaN(x)) {
+      throw new CalcError(msg || 'Математическая ошибка');
+    }
+    if (!isFinite(x)) {
+      throw new CalcError(msg || 'Результат слишком велик');
+    }
+    return x;
+  }
+
+  /* ---------- Гамма-функция (для нецелых факториалов) ---------- */
+  function gamma(z) {
+    const g = 7;
+    const C = [
+      0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    ];
+    if (z < 0.5) {
+      return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+    }
+    z -= 1;
+    let x = C[0];
+    for (let i = 1; i < g + 2; i++) x += C[i] / (z + i);
+    const t = z + g + 0.5;
+    return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+  }
+
+  function factorial(n) {
+    if (Number.isInteger(n)) {
+      if (n < 0) throw new CalcError('Факториал отрицательного числа');
+      if (n > 170) throw new CalcError('Слишком большое число');
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+    if (n < 0 && Number.isInteger(n)) throw new CalcError('Факториал отрицательного числа');
+    return finite(gamma(n + 1), 'Факториал не определён');
+  }
+
+  /* ---------- Функции ---------- */
+  const FUNCS = {
+    sin:  (x, c) => snap(Math.sin(toRad(x, c.angleMode))),
+    cos:  (x, c) => snap(Math.cos(toRad(x, c.angleMode))),
+    tan:  (x, c) => {
+      const r = Math.tan(toRad(x, c.angleMode));
+      if (Math.abs(r) > 1e15) throw new CalcError('Тангенс не определён');
+      return snap(r);
+    },
+    asin: (x, c) => {
+      if (x < -1 || x > 1) throw new CalcError('asin определён на [−1; 1]');
+      return fromRad(Math.asin(x), c.angleMode);
+    },
+    acos: (x, c) => {
+      if (x < -1 || x > 1) throw new CalcError('acos определён на [−1; 1]');
+      return fromRad(Math.acos(x), c.angleMode);
+    },
+    atan: (x, c) => fromRad(Math.atan(x), c.angleMode),
+    sinh: (x) => Math.sinh(x),
+    cosh: (x) => Math.cosh(x),
+    tanh: (x) => Math.tanh(x),
+    asinh: (x) => Math.asinh(x),
+    acosh: (x) => {
+      if (x < 1) throw new CalcError('acosh определён на [1; ∞)');
+      return Math.acosh(x);
+    },
+    atanh: (x) => {
+      if (x <= -1 || x >= 1) throw new CalcError('atanh определён на (−1; 1)');
+      return Math.atanh(x);
+    },
+    ln: (x) => {
+      if (x <= 0) throw new CalcError('Логарифм определён только для x > 0');
+      return Math.log(x);
+    },
+    log: (x) => {
+      if (x <= 0) throw new CalcError('Логарифм определён только для x > 0');
+      return Math.log10(x);
+    },
+    log10: (x) => {
+      if (x <= 0) throw new CalcError('Логарифм определён только для x > 0');
+      return Math.log10(x);
+    },
+    log2: (x) => {
+      if (x <= 0) throw new CalcError('Логарифм определён только для x > 0');
+      return Math.log2(x);
+    },
+    sqrt: (x) => {
+      if (x < 0) throw new CalcError('Корень из отрицательного числа');
+      return Math.sqrt(x);
+    },
+    cbrt: (x) => Math.cbrt(x),
+    abs: (x) => Math.abs(x),
+    exp: (x) => Math.exp(x),
+    floor: (x) => Math.floor(x),
+    ceil: (x) => Math.ceil(x),
+    round: (x) => Math.round(x),
+    sign: (x) => Math.sign(x),
+    trunc: (x) => Math.trunc(x),
+    fact: (x) => factorial(x),
+    mod: (a, b) => {
+      if (b === 0) throw new CalcError('Деление на ноль');
+      return ((a % b) + b) % b;
+    }
+  };
+
+  const FUNC_ARITY = {
+    mod: 2
+  };
+
+  /* ============================================================
+     ТОКЕНИЗАТОР
+     ============================================================ */
+
+  function tokenize(input) {
+    const s = input;
+    const tokens = [];
+    let i = 0;
+
+    while (i < s.length) {
+      const c = s[i];
+
+      // Пробелы
+      if (c === ' ' || c === '\t' || c === '\u00A0') { i++; continue; }
+
+      // Число
+      if ((c >= '0' && c <= '9') || c === '.') {
+        let j = i;
+        let num = '';
+        let dotCount = 0;
+        while (j < s.length) {
+          const ch = s[j];
+          if (ch >= '0' && ch <= '9') { num += ch; j++; }
+          else if (ch === '.' && dotCount === 0) { num += ch; dotCount++; j++; }
+          else break;
+        }
+        // Экспоненциальная запись: 1e5, 1e-5, 1E+5
+        if (j < s.length && (s[j] === 'e' || s[j] === 'E')) {
+          let k = j + 1;
+          if (k < s.length && (s[k] === '+' || s[k] === '-')) k++;
+          if (k < s.length && s[k] >= '0' && s[k] <= '9') {
+            num += s[j];
+            j++;
+            if (s[j] === '+' || s[j] === '-') { num += s[j]; j++; }
+            while (j < s.length && s[j] >= '0' && s[j] <= '9') { num += s[j]; j++; }
+          }
+        }
+        const v = parseFloat(num);
+        if (isNaN(v)) throw new CalcError('Некорректное число: ' + num);
+        tokens.push({ type: 'num', value: v });
+        i = j;
+        continue;
+      }
+
+      // Идентификатор (функция / константа / ans / mod)
+      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_') {
+        let j = i;
+        let name = '';
+        while (j < s.length && ((s[j] >= 'a' && s[j] <= 'z') ||
+               (s[j] >= 'A' && s[j] <= 'Z') || s[j] === '_' ||
+               (s[j] >= '0' && s[j] <= '9'))) {
+          name += s[j++];
+        }
+        const lower = name.toLowerCase();
+
+        if (lower === 'mod') {
+          tokens.push({ type: 'op', value: 'mod' });
+        } else if (lower === 'ans') {
+          tokens.push({ type: 'ans' });
+        } else if (FUNC_SET.has(lower)) {
+          tokens.push({ type: 'func', value: lower });
+        } else if (lower in CONSTANTS) {
+          tokens.push({ type: 'const', value: lower });
+        } else {
+          throw new CalcError('Неизвестная функция: ' + name);
+        }
+        i = j;
+        continue;
+      }
+
+      // Юникод-символы
+      if (c === 'π') { tokens.push({ type: 'const', value: 'pi' }); i++; continue; }
+      if (c === 'τ') { tokens.push({ type: 'const', value: 'tau' }); i++; continue; }
+      if (c === 'φ') { tokens.push({ type: 'const', value: 'phi' }); i++; continue; }
+      if (c === '×' || c === '·' || c === '⋅') { tokens.push({ type: 'op', value: '*' }); i++; continue; }
+      if (c === '÷') { tokens.push({ type: 'op', value: '/' }); i++; continue; }
+      if (c === '−' || c === '–' || c === '—') { tokens.push({ type: 'op', value: '-' }); i++; continue; }
+      if (c === '√') { tokens.push({ type: 'func', value: 'sqrt' }); i++; continue; }
+      if (c === '∛') { tokens.push({ type: 'func', value: 'cbrt' }); i++; continue; }
+
+      // Операторы и разделители
+      if ('+-*/^%!(),'.indexOf(c) !== -1) {
+        tokens.push({ type: 'op', value: c });
+        i++;
+        continue;
+      }
+
+      throw new CalcError('Неизвестный символ: ' + c);
+    }
+
+    return tokens;
+  }
+
+  /* ============================================================
+     НЕЯВНОЕ УМНОЖЕНИЕ
+     ============================================================ */
+
+  function insertImplicitMultiplication(tokens) {
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (out.length > 0) {
+        const p = out[out.length - 1];
+
+        const prevIsValue =
+          p.type === 'num' ||
+          p.type === 'const' ||
+          p.type === 'ans' ||
+          (p.type === 'op' && (p.value === ')' || p.value === '!' || p.value === '%'));
+
+        const curStartsValue =
+          t.type === 'num' ||
+          t.type === 'const' ||
+          t.type === 'ans' ||
+          t.type === 'func' ||
+          (t.type === 'op' && t.value === '(');
+
+        if (prevIsValue && curStartsValue) {
+          out.push({ type: 'op', value: '*' });
+        }
+      }
+      out.push(t);
+    }
+    return out;
+  }
+
+  /* ============================================================
+     АЛГОРИТМ СОРТИРОВОЧНОЙ СТАНЦИИ
+     ============================================================ */
+
+  const PREC = {
+    '+': 1, '-': 1,
+    '*': 2, '/': 2, 'mod': 2,
+    'u-': 3, 'u+': 3,
+    '^': 5,
+    '!': 9, '%': 9
+  };
+
+  const RIGHT_ASSOC = { '^': true, 'u-': true, 'u+': true };
+
+  const FUNC_PREC = 8; // ниже постфиксных операторов
+
+  function toRPN(tokens) {
+    const output = [];
+    const stack = [];
+    let expectOperand = true;
+
+    for (let idx = 0; idx < tokens.length; idx++) {
+      const t = tokens[idx];
+
+      if (t.type === 'num' || t.type === 'const' || t.type === 'ans') {
+        output.push(t);
+        expectOperand = false;
+      }
+      else if (t.type === 'func') {
+        stack.push(t);
+        expectOperand = true;
+      }
+      else if (t.type === 'op' && t.value === '(') {
+        stack.push(t);
+        expectOperand = true;
+      }
+      else if (t.type === 'op' && t.value === ')') {
+        let found = false;
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          if (top.type === 'op' && top.value === '(') { found = true; break; }
+          output.push(stack.pop());
+        }
+        if (!found) throw new CalcError('Лишняя закрывающая скобка');
+        stack.pop(); // удаляем '('
+
+        if (stack.length && stack[stack.length - 1].type === 'func') {
+          output.push(stack.pop());
+        }
+        expectOperand = false;
+      }
+      else if (t.type === 'op' && t.value === ',') {
+        let found = false;
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          if (top.type === 'op' && top.value === '(') { found = true; break; }
+          output.push(stack.pop());
+        }
+        if (!found) throw new CalcError('Лишняя запятая');
+      }
+      else if (t.type === 'op') {
+        const op = t.value;
+
+        // Постфиксные операторы
+        if (op === '!' || op === '%') {
+          const prec = PREC[op];
+          while (stack.length) {
+            const top = stack[stack.length - 1];
+            if (top.type === 'op' && top.value === '(') break;
+            const topPrec = top.type === 'func' ? FUNC_PREC : PREC[top.value];
+            if (topPrec !== undefined && topPrec > prec) {
+              output.push(stack.pop());
+            } else break;
+          }
+          output.push({ type: 'op', value: op });
+          // expectOperand остаётся false — это постфикс
+          continue;
+        }
+
+        // Унарные операторы
+        if ((op === '-' || op === '+') && expectOperand) {
+          const uop = op === '-' ? 'u-' : 'u+';
+          // Префиксные операторы кладутся в стек без выталкивания
+          stack.push({ type: 'op', value: uop });
+          expectOperand = true;
+          continue;
+        }
+
+        // Бинарные операторы
+        const prec = PREC[op];
+        if (prec === undefined) throw new CalcError('Неизвестный оператор: ' + op);
+
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          if (top.type === 'op' && top.value === '(') break;
+          const topPrec = top.type === 'func' ? FUNC_PREC : PREC[top.value];
+          if (topPrec === undefined) break;
+
+          if (topPrec > prec || (topPrec === prec && !RIGHT_ASSOC[op])) {
+            output.push(stack.pop());
+          } else break;
+        }
+        stack.push({ type: 'op', value: op });
+        expectOperand = true;
+      }
+    }
+
+    while (stack.length) {
+      const top = stack.pop();
+      if (top.type === 'op' && top.value === '(') {
+        throw new CalcError('Незакрытая скобка');
+      }
+      output.push(top);
+    }
+
+    return output;
+  }
+
+  /* ============================================================
+     ВЫЧИСЛИТЕЛЬ RPN
+     ============================================================ */
+
+  function evaluateRPN(rpn, ctx) {
+    const stack = [];
+
+    for (let i = 0; i < rpn.length; i++) {
+      const t = rpn[i];
+
+      if (t.type === 'num') {
+        stack.push(t.value);
+      }
+      else if (t.type === 'const') {
+        stack.push(CONSTANTS[t.value]);
+      }
+      else if (t.type === 'ans') {
+        stack.push(ctx.ans);
+      }
+      else if (t.type === 'func') {
+        const name = t.value;
+        const fn = FUNCS[name];
+        if (!fn) throw new CalcError('Неизвестная функция: ' + name);
+        const arity = FUNC_ARITY[name] || 1;
+        if (stack.length < arity) {
+          throw new CalcError('Недостаточно аргументов для ' + name);
+        }
+        const args = stack.splice(stack.length - arity, arity);
+        const res = fn.apply(null, args.concat([ctx]));
+        if (typeof res !== 'number' || isNaN(res)) {
+          throw new CalcError('Ошибка в функции ' + name);
+        }
+        stack.push(res);
+      }
+      else if (t.type === 'op') {
+        const op = t.value;
+
+        if (op === 'u-') {
+          if (stack.length < 1) throw new CalcError('Незавершённое выражение');
+          stack.push(-stack.pop());
+        }
+        else if (op === 'u+') {
+          if (stack.length < 1) throw new CalcError('Незавершённое выражение');
+          // ничего не делаем
+        }
+        else if (op === '!') {
+          if (stack.length < 1) throw new CalcError('Незавершённое выражение');
+          stack.push(factorial(stack.pop()));
+        }
+        else if (op === '%') {
+          if (stack.length < 1) throw new CalcError('Незавершённое выражение');
+          stack.push(stack.pop() / 100);
+        }
+        else {
+          if (stack.length < 2) throw new CalcError('Незавершённое выражение');
+          const b = stack.pop();
+          const a = stack.pop();
+
+          switch (op) {
+            case '+': stack.push(a + b); break;
+            case '-': stack.push(a - b); break;
+            case '*': stack.push(a * b); break;
+            case '/':
+              if (b === 0) throw new CalcError('Деление на ноль');
+              stack.push(a / b);
+              break;
+            case '^': {
+              // Особая обработка: отрицательное основание и дробная степень
+              if (a < 0 && !Number.isInteger(b)) {
+                const inv = 1 / b;
+                if (Number.isInteger(inv) && Math.abs(inv % 2) === 1) {
+                  stack.push(-Math.pow(-a, b));
+                  break;
+                }
+                throw new CalcError('Не определено для отрицательного основания');
+              }
+              if (a === 0 && b === 0) { stack.push(1); break; }
+              const r = Math.pow(a, b);
+              if (isNaN(r)) throw new CalcError('Не определено');
+              stack.push(r);
+              break;
+            }
+            case 'mod': {
+              if (b === 0) throw new CalcError('Деление на ноль');
+              stack.push(((a % b) + b) % b);
+              break;
+            }
+            default:
+              throw new CalcError('Неизвестный оператор: ' + op);
+          }
+        }
+      }
+    }
+
+    if (stack.length === 0) throw new CalcError('Пустое выражение');
+    if (stack.length > 1) throw new CalcError('Незавершённое выражение');
+
+    const result = stack[0];
+    if (typeof result !== 'number' || isNaN(result)) {
+      throw new CalcError('Математическая ошибка');
+    }
+    if (!isFinite(result)) {
+      throw new CalcError('Результат слишком велик');
+    }
+    return result;
+  }
+
+  /* ============================================================
+     ПУБЛИЧНЫЙ API ВЫЧИСЛЕНИЯ
+     ============================================================ */
+
+  function calculateExpression(expr, ctx) {
+    const tokens = tokenize(expr);
+    if (tokens.length === 0) throw new CalcError('Пустое выражение');
+    const withMul = insertImplicitMultiplication(tokens);
+    const rpn = toRPN(withMul);
+    return evaluateRPN(rpn, ctx);
+  }
+
+  /* ============================================================
+     ФОРМАТИРОВАНИЕ
+     ============================================================ */
+
+  function formatNumber(x) {
+    if (typeof x !== 'number' || isNaN(x)) return 'Ошибка';
+    if (!isFinite(x)) return x > 0 ? '∞' : '−∞';
+    if (Object.is(x, -0)) x = 0;
+    if (x === 0) return '0';
+
+    const abs = Math.abs(x);
+
+    if (abs >= 1e15 || abs < 1e-9) {
+      let s = x.toExponential(9);
+      s = s.replace(/\.?0+e/, 'e').replace('e+', 'e');
+      return s;
+    }
+
+    if (Number.isInteger(x)) {
+      return x.toString();
+    }
+
+    const s = parseFloat(x.toPrecision(12)).toString();
+    return s;
+  }
+
+  function addSeparators(s) {
+    if (s.indexOf('e') !== -1 || s.indexOf('E') !== -1) return s;
+    if (s === '∞' || s === '−∞') return s;
+
+    const parts = s.split('.');
+    let intPart = parts[0];
+    const decPart = parts.length > 1 ? parts[1] : null;
+
+    let neg = false;
+    if (intPart[0] === '-') { neg = true; intPart = intPart.slice(1); }
+
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+    let out = (neg ? '−' : '') + intPart;
+    if (decPart !== null) out += '.' + decPart;
+    return out;
+  }
+
+  /* ============================================================
+     СОСТОЯНИЕ ИНТЕРФЕЙСА
+     ============================================================ */
+
+  const state = {
+    expression: '',
+    ans: 0,
+    memory: 0,
+    angleMode: 'DEG',
+    secondMode: false,
+    justEvaluated: false,
+    history: []
+  };
+
+  const ctx = {
+    get ans() { return state.ans; },
+    get angleMode() { return state.angleMode; }
+  };
+
+  /* ============================================================
+     DOM
+     ============================================================ */
+
+  const exprEl = document.getElementById('exprEl');
+  const resultEl = document.getElementById('resultEl');
+  const memIndicator = document.getElementById('memIndicator');
+  const historyList = document.getElementById('historyList');
+  const historyPanel = document.getElementById('historyPanel');
+  const keypad = document.getElementById('keypad');
+
+  /* ============================================================
+     ЛОГИКА ВВОДА
+     ============================================================ */
+
+  const OPERATOR_TEXTS = ['+', '−', '×', '÷', '^', '%', ' mod ', '!'];
+  const OPERATOR_ENDS = ['+', '−', '×', '÷', '^', '−', '-', '*', '/'];
+
+  function isOperatorText(t) {
+    return OPERATOR_TEXTS.indexOf(t) !== -1;
+  }
+
+  function endsWithValue(s) {
+    if (!s) return false;
+    const c = s[s.length - 1];
+    if (c >= '0' && c <= '9') return true;
+    if (c === '.' || c === ')' || c === '!' || c === '%' || c === 'π' || c === 'φ' || c === 'τ') return true;
+    if (/(^|[^a-zA-Z_])e$/.test(s)) return true;
+    if (/(^|[^a-zA-Z_])ans$/.test(s)) return true;
+    return false;
+  }
+
+  function endsWithOperator(s) {
+    if (!s) return false;
+    const c = s[s.length - 1];
+    return c === '+' || c === '−' || c === '×' || c === '÷' || c === '^' || c === '-' || c === '*' || c === '/';
+  }
+
+  function insert(text) {
+    // Продолжение после знака «равно»
+    if (state.justEvaluated) {
+      if (isOperatorText(text) || text === '^' || text.startsWith('^')) {
+        state.expression = String(state.ans);
+      } else {
+        state.expression = '';
+      }
+      state.justEvaluated = false;
+    }
+
+    // Защита от ввода, начинающегося с оператора
+    const startsWithOp = (text === '+' || text === '×' || text === '÷' || text === '^' ||
+                          text === '%' || text === ')' || text === '!' || text === ' mod ');
+
+    if (state.expression === '' && startsWithOp) return;
+
+    // Защита от двойных операторов
+    if (endsWithOperator(state.expression) && endsWithOperator(text)) {
+      state.expression = state.expression.slice(0, -1) + text;
+      updateDisplay();
+      return;
+    }
+
+    // Нельзя вставлять операторы в пустое место
+    if ((text === '^' || text === '%' || text === '!' || text === ')' ||
+         text.startsWith('^') || text.startsWith('^(-') || text === ' mod ') &&
+        !endsWithValue(state.expression)) {
+      return;
+    }
+
+    state.expression += text;
+    updateDisplay();
+  }
+
+  function smartBackspace() {
+    if (state.justEvaluated) {
+      state.justEvaluated = false;
+      updateDisplay();
+      return;
+    }
+    if (state.expression === '') return;
+
+    const funcs = FUNC_NAMES.slice().sort((a, b) => b.length - a.length);
+    for (let i = 0; i < funcs.length; i++) {
+      const f = funcs[i];
+      if (state.expression.endsWith(f + '(')) {
+        state.expression = state.expression.slice(0, -(f.length + 1));
+        updateDisplay();
+        return;
+      }
+    }
+
+    if (state.expression.endsWith(' mod ')) {
+      state.expression = state.expression.slice(0, -5);
+      updateDisplay();
+      return;
+    }
+    if (state.expression.endsWith('^(-1)')) {
+      state.expression = state.expression.slice(0, -5);
+      updateDisplay();
+      return;
+    }
+
+    state.expression = state.expression.slice(0, -1);
+    updateDisplay();
+  }
+
+  function clearAll() {
+    state.expression = '';
+    state.justEvaluated = false;
+    updateDisplay();
+  }
+
+  function toggleSign() {
+    if (state.justEvaluated) {
+      state.ans = -state.ans;
+      state.expression = String(state.ans);
+      state.justEvaluated = false;
+      updateDisplay();
+      return;
+    }
+
+    if (!state.expression) {
+      state.expression = '−';
+      updateDisplay();
+      return;
+    }
+
+    // Случай (-число) -> число
+    const wrapped = state.expression.match(/\(-(\d+\.?\d*)\)$/);
+    if (wrapped) {
+      state.expression = state.expression.slice(0, -wrapped[0].length) + wrapped[1];
+      updateDisplay();
+      return;
+    }
+
+    // Последнее число
+    const m = state.expression.match(/(\d*\.?\d+)$/);
+    if (m) {
+      const num = m[0];
+      const start = state.expression.length - num.length;
+      const before = state.expression[start - 1];
+
+      if (before === '−' || before === '-') {
+        const before2 = state.expression[start - 2];
+        if (start - 1 === 0 || before2 === undefined || /[+−×÷^(]/.test(before2)) {
+          state.expression = state.expression.slice(0, start - 1) + state.expression.slice(start);
+          updateDisplay();
+          return;
+        }
+      }
+
+      state.expression =
+        state.expression.slice(0, start) + '(-' + num + ')' + state.expression.slice(start + num.length);
+      updateDisplay();
+      return;
+    }
+
+    // Иначе просто добавляем минус в конец
+    state.expression += '−';
+    updateDisplay();
+  }
+
+  /* ============================================================
+     ВЫЧИСЛЕНИЕ И ОТОБРАЖЕНИЕ
+     ============================================================ */
+
+  function updateDisplay() {
+    exprEl.textContent = state.expression || '0';
+    exprEl.scrollLeft = exprEl.scrollWidth;
+
+    if (state.justEvaluated) return;
+
+    if (!state.expression.trim()) {
+      resultEl.textContent = '';
+      resultEl.className = 'result';
+      return;
+    }
+
+    try {
+      const v = calculateExpression(state.expression, ctx);
+      const formatted = addSeparators(formatNumber(v));
+      resultEl.textContent = formatted;
+      resultEl.className = 'result preview';
+    } catch (e) {
+      // Во время ввода ошибки не показываем — просто пусто
+      resultEl.textContent = '';
+      resultEl.className = 'result';
+    }
+  }
+
+  function performEquals() {
+    if (!state.expression.trim()) return;
+
+    try {
+      const v = calculateExpression(state.expression, ctx);
+      state.ans = v;
+
+      const raw = formatNumber(v);
+      const formatted = addSeparators(raw);
+
+      resultEl.textContent = formatted;
+      resultEl.className = 'result pop';
+      setTimeout(() => {
+        resultEl.className = 'result';
+      }, 200);
+
+      exprEl.textContent = state.expression;
+
+      addHistory(state.expression, formatted);
+      state.justEvaluated = true;
+    } catch (e) {
+      resultEl.textContent = e.message;
+      resultEl.className = 'result error';
+      state.justEvaluated = false;
+    }
+  }
+
+  /* ============================================================
+     ИСТОРИЯ
+     ============================================================ */
+
+  function addHistory(expr, result) {
+    state.history.unshift({ expr: expr, result: result });
+    if (state.history.length > 50) state.history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (state.history.length === 0) {
+      historyList.innerHTML = '<div class="history-empty">Пока пусто</div>';
+      return;
+    }
+    let html = '';
+    for (let i = 0; i < state.history.length; i++) {
+      const h = state.history[i];
+      html += '<div class="history-item" data-expr="' + escapeHtml(h.expr) + '" data-res="' + escapeHtml(h.result) + '">' +
+              '<div class="h-expr">' + escapeHtml(h.expr) + '</div>' +
+              '<div class="h-res">= ' + escapeHtml(h.result) + '</div>' +
+              '</div>';
+    }
+    historyList.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  historyList.addEventListener('click', function (e) {
+    const item = e.target.closest('.history-item');
+    if (!item) return;
+    state.expression = item.dataset.expr;
+    state.justEvaluated = false;
+    updateDisplay();
+    if (window.innerWidth <= 820) historyPanel.classList.remove('open');
+  });
+
+  document.getElementById('clearHistoryBtn').addEventListener('click', function () {
+    state.history = [];
+    renderHistory();
+  });
+
+  /* ============================================================
+     ПАМЯТЬ
+     ============================================================ */
+
+  function updateMemoryIndicator() {
+    if (state.memory !== 0) {
+      memIndicator.classList.add('on');
+    } else {
+      memIndicator.classList.remove('on');
+    }
+  }
+
+  function getCurrentValue() {
+    if (state.justEvaluated) return state.ans;
+    if (!state.expression.trim()) return 0;
+    try {
+      return calculateExpression(state.expression, ctx);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function handleMemory(action) {
+    const val = getCurrentValue();
+
+    if (action === 'mc') {
+      state.memory = 0;
+      updateMemoryIndicator();
+      return;
+    }
+    if (action === 'mr') {
+      insert(formatNumber(state.memory));
+      return;
+    }
+    if (val === null) return;
+
+    if (action === 'm+') state.memory += val;
+    if (action === 'm-') state.memory -= val;
+    updateMemoryIndicator();
+  }
+
+  /* ============================================================
+     2ND РЕЖИМ
+     ============================================================ */
+
+  function toggleSecond() {
+    state.secondMode = !state.secondMode;
+
+    const btns = document.querySelectorAll('[data-alt-ins]');
+    for (let i = 0; i < btns.length; i++) {
+      const btn = btns[i];
+      if (state.secondMode) {
+        btn.dataset.tempLabel = btn.textContent;
+        btn.dataset.tempIns = btn.dataset.ins;
+        btn.textContent = btn.dataset.altLabel;
+        btn.dataset.ins = btn.dataset.altIns;
+      } else {
+        btn.textContent = btn.dataset.tempLabel;
+        btn.dataset.ins = btn.dataset.tempIns;
+      }
+    }
+
+    const secBtn = document.querySelector('[data-action="second"]');
+    secBtn.classList.toggle('active', state.secondMode);
+  }
+
+  /* ============================================================
+     ОБРАБОТЧИКИ СОБЫТИЙ
+     ============================================================ */
+
+  keypad.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    // Визуальный отклик
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 80);
+
+    const ins = btn.dataset.ins;
+    const action = btn.dataset.action;
+
+    if (ins !== undefined) {
+      insert(ins);
+      return;
+    }
+
+    switch (action) {
+      case 'equals':    performEquals(); break;
+      case 'clear':     clearAll(); break;
+      case 'backspace': smartBackspace(); break;
+      case 'sign':      toggleSign(); break;
+      case 'second':    toggleSecond(); break;
+      case 'mc':        handleMemory('mc'); break;
+      case 'mr':        handleMemory('mr'); break;
+      case 'm+':        handleMemory('m+'); break;
+      case 'm-':        handleMemory('m-'); break;
+    }
+  });
+
+  /* ---------- Переключатель углов ---------- */
+  document.querySelectorAll('[data-angle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.angleMode = btn.dataset.angle;
+      document.querySelectorAll('[data-angle]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      updateDisplay();
+    });
+  });
+
+  /* ---------- Тема ---------- */
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    document.body.classList.toggle('light');
+    this.textContent = document.body.classList.contains('light') ? '☀️' : '🌙';
+  });
+
+  /* ---------- История (мобильная панель) ---------- */
+  document.getElementById('historyBtn').addEventListener('click', function () {
+    historyPanel.classList.toggle('open');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (window.innerWidth <= 820 &&
+        historyPanel.classList.contains('open') &&
+        !historyPanel.contains(e.target) &&
+        e.target.id !== 'historyBtn') {
+      historyPanel.classList.remove('open');
+    }
+  });
+
+  /* ---------- Клавиатура ---------- */
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const key = e.key;
+
+    if (key >= '0' && key <= '9') {
+      insert(key);
+      e.preventDefault();
+      return;
+    }
+
+    switch (key) {
+      case '.':
+      case ',':
+        insert('.');
+        e.preventDefault();
+        break;
+      case '+':
+        insert('+');
+        e.preventDefault();
+        break;
+      case '-':
+        insert('−');
+        e.preventDefault();
+        break;
+      case '*':
+        insert('×');
+        e.preventDefault();
+        break;
+      case '/':
+        insert('÷');
+        e.preventDefault();
+        break;
+      case '^':
+        insert('^');
+        e.preventDefault();
+        break;
+      case '(':
+        insert('(');
+        e.preventDefault();
+        break;
+      case ')':
+        insert(')');
+        e.preventDefault();
+        break;
+      case '%':
+        insert('%');
+        e.preventDefault();
+        break;
+      case '!':
+        insert('!');
+        e.preventDefault();
+        break;
+      case 'Enter':
+      case '=':
+        performEquals();
+        e.preventDefault();
+        break;
+      case 'Backspace':
+        smartBackspace();
+        e.preventDefault();
+        break;
+      case 'Escape':
+      case 'Delete':
+        clearAll();
+        e.preventDefault();
+        break;
+      case 'p':
+      case 'P':
+        insert('π');
+        e.preventDefault();
+        break;
+      case 'e':
+      case 'E':
+        insert('e');
+        e.preventDefault();
+        break;
+    }
+  });
+
+  /* ============================================================
+     СТАРТ
+     ============================================================ */
+
+  renderHistory();
+  updateDisplay();
+
+})();
+</script>
+</body>
+</html>
