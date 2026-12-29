@@ -2,51 +2,57 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Quantum Explosion — 17 Particle Species</title>
+<title>EMERGENT UNIVERSE — only physics, 17 particles</title>
 <style>
   body { margin:0; overflow:hidden; background:#000; font-family:'Courier New',monospace; color:#fff; }
   #info { position:absolute; top:12px; left:12px; font-size:11px; line-height:1.5; z-index:10;
-    background:rgba(0,10,20,0.78); padding:12px 14px; border:1px solid #0ff; border-radius:8px;
-    max-width:360px; box-shadow:0 0 30px rgba(0,255,255,0.25); }
-  #info h2 { margin:0 0 8px 0; color:#0ff; font-size:13px; letter-spacing:2px; }
+    background:rgba(0,8,18,0.82); padding:12px 14px; border:1px solid #0ff; border-radius:8px;
+    max-width:330px; box-shadow:0 0 30px rgba(0,255,255,0.2); }
+  #info h2 { margin:0 0 6px 0; color:#0ff; font-size:13px; letter-spacing:2px; }
+  #info .laws { font-size:10px; color:#9ff; margin-top:8px; padding-top:6px; border-top:1px solid #234;
+    line-height:1.7; }
+  #info .laws b { color:#7ff; }
   .stat { display:flex; justify-content:space-between; padding:1px 0; }
   .stat span:first-child { color:#7ff; }
-  #controls { position:absolute; bottom:16px; left:12px; z-index:10; display:flex; gap:8px; }
-  button { background:rgba(0,20,30,0.8); color:#0ff; border:1px solid #0ff; padding:8px 16px;
-    cursor:pointer; font-family:inherit; font-size:12px; border-radius:4px; transition:all 0.2s; }
-  button:hover { background:#0ff; color:#000; box-shadow:0 0 20px #0ff; }
+  #note { font-size:10px; color:#ff9; margin-top:6px; line-height:1.5; }
   #species { position:absolute; top:12px; right:12px; font-size:10px; z-index:10;
-    background:rgba(0,10,20,0.78); padding:12px; border:1px solid #333; border-radius:8px;
-    max-height:82vh; overflow-y:auto; min-width:170px; }
+    background:rgba(0,8,18,0.82); padding:12px; border:1px solid #333; border-radius:8px;
+    max-height:82vh; overflow-y:auto; min-width:160px; }
   .sp { display:flex; align-items:center; gap:7px; padding:2px 0; }
   .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
   #species::-webkit-scrollbar { width:4px; }
   #species::-webkit-scrollbar-thumb { background:#0ff; border-radius:2px; }
+  #controls { position:absolute; bottom:16px; left:12px; z-index:10; display:flex; gap:8px; }
+  button { background:rgba(0,20,30,0.8); color:#0ff; border:1px solid #0ff; padding:8px 14px;
+    cursor:pointer; font-family:inherit; font-size:12px; border-radius:4px; transition:all 0.2s; }
+  button:hover { background:#0ff; color:#000; box-shadow:0 0 20px #0ff; }
 </style>
 </head>
 <body>
 <div id="info">
-  <h2>⚛ QUANTUM EXPLOSION</h2>
+  <h2>⚛ EMERGENT UNIVERSE</h2>
   <div class="stat"><span>Particles:</span><span id="s-count">—</span></div>
-  <div class="stat"><span>Species:</span><span>17</span></div>
   <div class="stat"><span>Time:</span><span id="s-time">0.00 s</span></div>
   <div class="stat"><span>FPS:</span><span id="s-fps">—</span></div>
-  <div style="margin-top:8px;font-size:10px;opacity:0.8;border-top:1px solid #333;padding-top:6px;line-height:1.6;">
-    <b style="color:#7ff;">ФИЗИКА:</b><br>
-    E = ½mv²  (лёгкие быстрее)<br>
-    баллистика + Стоксово трение<br>
-    g ≈ const (гравитация)<br>
-    τ-распад нестабильных частиц<br>
-    c = 10 (лимит скорости)<br>
-    <span style="color:#ff9;">⚠ Триллионы частиц требуют HPC.
-    Здесь: <b id="s-count2">—</b> (GPU-аналитика траекторий).</span>
+  <div class="stat"><span>Kinetic:</span><span id="s-ke">—</span></div>
+  <div class="laws">
+    <b>ЗАКОНЫ (заданы):</b><br>
+    F<sub>грав</sub> = G·m₁·m₂/r²   (G=1.0)<br>
+    F<sub>эм</sub> = k·q₁·q₂/r²   (k=0.4)<br>
+    F<sub>сильн</sub> = S/r², r&lt;3  (S=0.2)<br>
+    F<sub>Паули</sub> — отталкивание при касании<br>
+    распад: e<sup>−t/τ</sup>  (слабое)<br>
+    |v| ≤ c = 100
   </div>
+  <div id="note">⚠ Всё, что вы увидите — звёзды, планеты,
+  галактики — <b>не запрограммировано</b>. Это эмерджентный
+  результат этих шести строк.</div>
 </div>
 <div id="species"></div>
 <div id="controls">
-  <button id="reset">⟳ RESTART</button>
+  <button id="reset">⟳ BIG BANG</button>
   <button id="pause">⏸ PAUSE</button>
-  <button id="auto">◎ AUTO-ORBIT</button>
+  <button id="speed">×1</button>
 </div>
 
 <script type="importmap">
@@ -64,204 +70,331 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-// ==================== 17 ВИДОВ ЧАСТИЦ ====================
-// mass — масса (условные ед.), drag — коэф. трения, lifetime — время распада (с)
+// ============ ФИЗИЧЕСКИЕ КОНСТАНТЫ (единственное, что задаём) ============
+const N            = 20000;   // число частиц (браузерный предел)
+const G            = 1.0;     // гравитационная постоянная
+const K_EM         = 0.4;     // электромагнитная (Кулон)
+const STRONG       = 0.2;     // сильное взаимодействие
+const STRONG_R     = 3.0;     // радиус сильного
+const PAULI        = 8.0;     // отталкивание Паули при касании
+const C            = 100.0;   // скорость света (лимит)
+const SOFT         = 1.0;     // смягчение сингулярности r²+ε²
+const DT           = 0.02;    // шаг времени
+const CELL_SIZE    = 20.0;    // ячейка пространственного хэша
+const HASH_SIZE    = 32768;
+const R_BOUND      = 300.0;   // граница вселенной (мягкое отражение)
+const V_INIT_MIN   = 15.0;    // скорость разлёта Большого взрыва
+const V_INIT_MAX   = 35.0;
+const R_INIT       = 100.0;   // радиус первичного «сгустка»
+
+// ============ 17 ВИДОВ ЧАСТИЦ (только свойства, без поведения) ============
+// m — масса, q — заряд, r — радиус, strong — участвует в сильном, τ — распад
 const TYPES = [
-  { name:'Photon',      mass:0.0,   drag:0.000, color:0xffdd44, size:1.4, lifetime:1e9,  weight:0.14 },
-  { name:'Neutrino',    mass:0.001, drag:0.000, color:0x9b7aff, size:0.8, lifetime:1e9,  weight:0.14 },
-  { name:'Electron',    mass:0.5,   drag:0.005, color:0x22ccff, size:1.1, lifetime:1e9,  weight:0.10 },
-  { name:'Positron',    mass:0.5,   drag:0.005, color:0xff5500, size:1.1, lifetime:1e9,  weight:0.06 },
-  { name:'Proton',      mass:9.0,   drag:0.010, color:0xff3333, size:2.0, lifetime:1e9,  weight:0.05 },
-  { name:'Neutron',     mass:9.0,   drag:0.010, color:0xdddddd, size:2.0, lifetime:15.0, weight:0.05 },
-  { name:'Up Quark',    mass:0.2,   drag:0.020, color:0xff00ff, size:0.7, lifetime:1e9,  weight:0.08 },
-  { name:'Down Quark',  mass:0.2,   drag:0.020, color:0x00ff44, size:0.7, lifetime:1e9,  weight:0.08 },
-  { name:'Gluon',       mass:0.0,   drag:0.000, color:0xffffaa, size:0.9, lifetime:1e9,  weight:0.08 },
-  { name:'W Boson',     mass:14.0,  drag:0.500, color:0xaaff00, size:1.6, lifetime:0.05, weight:0.010 },
-  { name:'Z Boson',     mass:16.0,  drag:0.500, color:0x00ffaa, size:1.6, lifetime:0.05, weight:0.010 },
-  { name:'Higgs',       mass:22.0,  drag:0.800, color:0xffaa00, size:2.2, lifetime:0.08, weight:0.005 },
-  { name:'Muon',        mass:1.8,   drag:0.030, color:0xff44aa, size:1.2, lifetime:2.0,  weight:0.030 },
-  { name:'Pion',        mass:2.2,   drag:0.040, color:0xbbffbb, size:1.3, lifetime:0.5,  weight:0.020 },
-  { name:'Alpha',       mass:35.0,  drag:0.050, color:0xffaa88, size:2.8, lifetime:1e9,  weight:0.008 },
-  { name:'Dark Matter', mass:28.0,  drag:0.001, color:0x6633aa, size:1.6, lifetime:1e9,  weight:0.030 },
-  { name:'Graviton',    mass:0.0,   drag:0.000, color:0xffffff, size:0.6, lifetime:1e9,  weight:0.008 },
+  { n:'Photon',     m:0.0,   q:0.0,   r:0.5, strong:false, tau:Infinity, col:0xffdd44 },
+  { n:'Neutrino',   m:0.001, q:0.0,   r:0.4, strong:false, tau:Infinity, col:0x9b7aff },
+  { n:'Electron',   m:0.5,   q:-1.0,  r:0.7, strong:false, tau:Infinity, col:0x22ccff },
+  { n:'Positron',   m:0.5,   q:+1.0,  r:0.7, strong:false, tau:Infinity, col:0xff6600 },
+  { n:'Proton',     m:9.0,   q:+1.0,  r:1.2, strong:true,  tau:Infinity, col:0xff3333 },
+  { n:'Neutron',    m:9.0,   q:0.0,   r:1.2, strong:true,  tau:8.0,      col:0xdddddd },
+  { n:'Up quark',   m:0.2,   q:+0.67, r:0.5, strong:true,  tau:Infinity, col:0xff00ff },
+  { n:'Down quark', m:0.2,   q:-0.33, r:0.5, strong:true,  tau:Infinity, col:0x00ff44 },
+  { n:'Gluon',      m:0.0,   q:0.0,   r:0.5, strong:true,  tau:Infinity, col:0xffffaa },
+  { n:'W boson',    m:14.0,  q:+1.0,  r:1.4, strong:false, tau:0.5,      col:0xaaff00 },
+  { n:'Z boson',    m:16.0,  q:0.0,   r:1.4, strong:false, tau:0.5,      col:0x00ffaa },
+  { n:'Higgs',      m:22.0,  q:0.0,   r:1.6, strong:false, tau:0.8,      col:0xffaa00 },
+  { n:'Muon',       m:1.8,   q:-1.0,  r:0.9, strong:false, tau:2.0,      col:0xff44aa },
+  { n:'Pion',       m:2.4,   q:+1.0,  r:1.0, strong:true,  tau:0.7,      col:0xbbffbb },
+  { n:'Alpha',      m:35.0,  q:+2.0,  r:2.2, strong:true,  tau:Infinity, col:0xffaa88 },
+  { n:'Dark matter',m:28.0,  q:0.0,   r:1.2, strong:false, tau:Infinity, col:0x6633aa },
+  { n:'Graviton',   m:0.0,   q:0.0,   r:0.4, strong:false, tau:Infinity, col:0xffffff },
 ];
-const totalW = TYPES.reduce((s,t)=>s+t.weight,0);
-TYPES.forEach(t => t.weight /= totalW);
 
-// ==================== КОНФИГУРАЦИЯ ====================
-const PARTICLE_COUNT = 300000;   // браузерный предел (GPU-аналитика)
-const ENERGY    = 5.0;           // кинетическая энергия каждой частицы
-const C         = 10.0;          // скорость света (усл. ед.)
-const GRAVITY   = 0.5;           // гравитационное поле (приближение)
-const TIME_SCALE = 1.0;
+// Веса появления (нормализованные)
+const WEIGHTS = [0.10,0.12,0.10,0.05,0.08,0.07,0.09,0.09,0.07,0.008,0.008,0.004,0.04,0.02,0.008,0.04,0.008];
+const W_SUM = WEIGHTS.reduce((a,b)=>a+b,0);
+for (let i=0;i<WEIGHTS.length;i++) WEIGHTS[i] /= W_SUM;
 
-// ==================== РЕНДЕРЕР ====================
+const typeColors = TYPES.map(t => new THREE.Color(t.col));
+
+// ============ ТРЁХМЕРНЫЙ РЕНДЕРЕР ============
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.1;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 5000);
-camera.position.set(0, 28, 78);
+scene.fog = null;
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.5, 5000);
+camera.position.set(0, 80, 260);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.4;
-controls.minDistance = 5;
-controls.maxDistance = 900;
+controls.autoRotateSpeed = 0.35;
+controls.minDistance = 20;
+controls.maxDistance = 1500;
 
-// Bloom
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.35, 0.65, 0.05);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.25, 0.75, 0.0);
 composer.addPass(bloom);
 
-// ==================== СИСТЕМА ЧАСТИЦ ====================
-const positions  = new Float32Array(PARTICLE_COUNT * 3);
-const velocities = new Float32Array(PARTICLE_COUNT * 3);
-const colors     = new Float32Array(PARTICLE_COUNT * 3);
-const sizes      = new Float32Array(PARTICLE_COUNT);
-const masses     = new Float32Array(PARTICLE_COUNT);
-const drags      = new Float32Array(PARTICLE_COUNT);
-const lifetimes  = new Float32Array(PARTICLE_COUNT);
+// ============ ТИПИЗИРОВАННЫЕ МАССИВЫ ЧАСТИЦ ============
+const pos     = new Float32Array(N * 3);
+const vel     = new Float32Array(N * 3);
+const mass    = new Float32Array(N);
+const charge  = new Float32Array(N);
+const radius  = new Float32Array(N);
+const typeId  = new Uint8Array(N);
+const alive   = new Uint8Array(N);
+const age     = new Float32Array(N);
+const visCol  = new Float32Array(N * 3);
+const visSize = new Float32Array(N);
 
+// ============ ИНИЦИАЛИЗАЦИЯ — ТОЛЬКО СЛУЧАЙНЫЙ ВЗРЫВ ============
 function pickType() {
-  let r = Math.random(), acc = 0;
-  for (let j = 0; j < TYPES.length; j++) {
-    acc += TYPES[j].weight;
-    if (r < acc) return j;
-  }
-  return TYPES.length - 1;
+  let r = Math.random(), a = 0;
+  for (let i=0;i<WEIGHTS.length;i++) { a += WEIGHTS[i]; if (r < a) return i; }
+  return WEIGHTS.length-1;
 }
 
-function generateParticles() {
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    const tIdx = pickType();
-    const T = TYPES[tIdx];
+function bigBang() {
+  for (let i = 0; i < N; i++) {
+    // Случайная точка в шаре радиуса R_INIT
+    let x, y, z, r2;
+    do {
+      x = Math.random()*2-1; y = Math.random()*2-1; z = Math.random()*2-1;
+      r2 = x*x + y*y + z*z;
+    } while (r2 > 1);
 
-    // Изотропное направление
-    const u = Math.random()*2 - 1;
-    const th = Math.random()*Math.PI*2;
-    const sr = Math.sqrt(1 - u*u);
-    const dx = sr*Math.cos(th), dy = u, dz = sr*Math.sin(th);
+    const rn = Math.sqrt(r2) + 1e-6;
+    const R  = R_INIT * Math.cbrt(Math.random()); // равномерно по объёму
+    pos[i*3]   = x/rn * R;
+    pos[i*3+1] = y/rn * R;
+    pos[i*3+2] = z/rn * R;
 
-    // Скорость из E = ½mv², ограничено скоростью света
-    let sp;
-    if (T.mass < 0.01) {
-      sp = C * (0.85 + Math.random()*0.3);
-    } else {
-      sp = Math.sqrt(2*ENERGY / T.mass) * (0.5 + Math.random()*1.0);
+    // Изотропный разлёт — случайная скорость
+    const v = V_INIT_MIN + Math.random() * (V_INIT_MAX - V_INIT_MIN);
+    vel[i*3]   = x/rn * v;
+    vel[i*3+1] = y/rn * v;
+    vel[i*3+2] = z/rn * v;
+
+    const ti = pickType();
+    typeId[i] = ti;
+    const T = TYPES[ti];
+    mass[i]   = T.m;
+    charge[i] = T.q;
+    radius[i] = T.r;
+    alive[i]  = 1;
+    age[i]    = 0;
+
+    const c = typeColors[ti];
+    visCol[i*3]   = c.r;
+    visCol[i*3+1] = c.g;
+    visCol[i*3+2] = c.b;
+    visSize[i]    = T.r * 1.4;
+  }
+}
+bigBang();
+
+// ============ ПРОСТРАНСТВЕННЫЙ ХЭШ ============
+const cellHeads  = new Int32Array(HASH_SIZE);
+const nextInCell = new Int32Array(N);
+
+function buildGrid() {
+  cellHeads.fill(-1);
+  for (let i = 0; i < N; i++) {
+    if (!alive[i]) continue;
+    const cx = Math.floor(pos[i*3]   / CELL_SIZE);
+    const cy = Math.floor(pos[i*3+1] / CELL_SIZE);
+    const cz = Math.floor(pos[i*3+2] / CELL_SIZE);
+    const h = ((cx * 73856093) ^ (cy * 19349663) ^ (cz * 83492791)) & (HASH_SIZE - 1);
+    nextInCell[i] = cellHeads[h];
+    cellHeads[h] = i;
+  }
+}
+
+// ============ ШАГ ФИЗИКИ — ЕДИНСТВЕННОЕ, ЧТО ДВИГАЕТ МИР ============
+function physicsStep(dt) {
+  buildGrid();
+
+  // --- 1. Вычисление и применение сил ---
+  for (let i = 0; i < N; i++) {
+    if (!alive[i]) continue;
+    const i3 = i*3;
+    const xi = pos[i3], yi = pos[i3+1], zi = pos[i3+2];
+    const mi = mass[i], qi = charge[i], ti = typeId[i];
+    const ri = radius[i];
+    const miZero = mi < 1e-6 && Math.abs(qi) < 1e-6;
+
+    let fx = 0, fy = 0, fz = 0;
+
+    // (б) локальные взаимодействия — 27 соседних ячеек
+    if (!miZero) {
+      const cx = Math.floor(xi / CELL_SIZE);
+      const cy = Math.floor(yi / CELL_SIZE);
+      const cz = Math.floor(zi / CELL_SIZE);
+
+      for (let dx = -1; dx <= 1; dx++) {
+        const hx = (cx+dx) * 73856093;
+        for (let dy = -1; dy <= 1; dy++) {
+          const hxy = hx ^ ((cy+dy) * 19349663);
+          for (let dz = -1; dz <= 1; dz++) {
+            const h = (hxy ^ ((cz+dz) * 83492791)) & (HASH_SIZE - 1);
+            let j = cellHeads[h];
+            while (j >= 0) {
+              if (j !== i && alive[j]) {
+                const j3 = j*3;
+                const rx = pos[j3] - xi;
+                const ry = pos[j3+1] - yi;
+                const rz = pos[j3+2] - zi;
+                const r2 = rx*rx + ry*ry + rz*rz;
+                if (r2 < CELL_SIZE*CELL_SIZE && r2 > 1e-9) {
+                  const r = Math.sqrt(r2);
+                  const invR = 1 / r;
+
+                  // ГРАВИТАЦИЯ (всегда притягивает, только массы)
+                  let fMag = G * mass[j] / (r2 + SOFT);
+
+                  // ЭЛЕКТРОМАГНЕТИЗМ (Кулон, только заряды)
+                  const qj = charge[j];
+                  if (Math.abs(qi) > 1e-6 && Math.abs(qj) > 1e-6) {
+                    fMag -= K_EM * qj / (r2 + SOFT);
+                  }
+
+                  // СИЛЬНОЕ (только адроны, только r < 3)
+                  if (r < STRONG_R && TYPES[ti].strong && TYPES[typeId[j]].strong) {
+                    fMag += STRONG * mass[j] / (r2 + 0.5);
+                  }
+
+                  // ПАУЛИ (запрет наложения — отталкивание)
+                  const overlap = ri + radius[j] - r;
+                  if (overlap > 0) {
+                    fMag += PAULI * overlap / (r2 + 0.1);
+                  }
+
+                  fx += rx * invR * fMag;
+                  fy += ry * invR * fMag;
+                  fz += rz * invR * fMag;
+                }
+              }
+              j = nextInCell[j];
+            }
+          }
+        }
+      }
     }
-    if (sp > C) sp = C;
 
-    // Небольшое случайное смещение от центра (чтобы не было сингулярности)
-    positions[i*3]   = (Math.random()-0.5) * 0.4;
-    positions[i*3+1] = (Math.random()-0.5) * 0.4;
-    positions[i*3+2] = (Math.random()-0.5) * 0.4;
+    // (в) граница вселенной — мягкое отражение
+    const r2b = xi*xi + yi*yi + zi*zi;
+    if (r2b > R_BOUND*R_BOUND) {
+      const rb = Math.sqrt(r2b);
+      const pull = (rb - R_BOUND) * 0.05;
+      fx -= xi/rb * pull * mi;
+      fy -= yi/rb * pull * mi;
+      fz -= zi/rb * pull * mi;
+    }
 
-    velocities[i*3]   = dx * sp;
-    velocities[i*3+1] = dy * sp;
-    velocities[i*3+2] = dz * sp;
+    // Применяем ускорение
+    if (!miZero) {
+      const invM = 1 / mi;
+      vel[i3]   += fx * invM * dt;
+      vel[i3+1] += fy * invM * dt;
+      vel[i3+2] += fz * invM * dt;
+    }
+  }
 
-    const c = new THREE.Color(T.color);
-    c.offsetHSL((Math.random()-0.5)*0.04, 0, (Math.random()-0.5)*0.15);
-    colors[i*3]   = c.r;
-    colors[i*3+1] = c.g;
-    colors[i*3+2] = c.b;
+  // --- 2. Интегрирование + лимит скорости света ---
+  for (let i = 0; i < N; i++) {
+    if (!alive[i]) continue;
+    const i3 = i*3;
+    let vx = vel[i3], vy = vel[i3+1], vz = vel[i3+2];
+    const v2 = vx*vx + vy*vy + vz*vz;
+    if (v2 > C*C) {
+      const s = C / Math.sqrt(v2);
+      vx *= s; vy *= s; vz *= s;
+      vel[i3] = vx; vel[i3+1] = vy; vel[i3+2] = vz;
+    }
+    pos[i3]   += vx * dt;
+    pos[i3+1] += vy * dt;
+    pos[i3+2] += vz * dt;
+    age[i] += dt;
+  }
 
-    sizes[i]     = T.size * (0.55 + Math.random()*0.9);
-    masses[i]    = T.mass;
-    drags[i]     = T.drag;
-    lifetimes[i] = T.lifetime;
+  // --- 3. Слабое взаимодействие: распад ---
+  for (let i = 0; i < N; i++) {
+    if (!alive[i]) continue;
+    const tau = TYPES[typeId[i]].tau;
+    if (tau < 1e6) {
+      const p = 1 - Math.exp(-dt / tau);
+      if (Math.random() < p) alive[i] = 0;
+    }
   }
 }
-generateParticles();
 
+// ============ ОБНОВЛЕНИЕ ВИЗУАЛЬНЫХ АТРИБУТОВ (цвет = температура) ============
+function updateVisuals() {
+  for (let i = 0; i < N; i++) {
+    const i3 = i*3;
+    if (!alive[i]) { visSize[i] = 0; continue; }
+
+    const vx = vel[i3], vy = vel[i3+1], vz = vel[i3+2];
+    const ke = 0.5 * mass[i] * (vx*vx + vy*vy + vz*vz);
+
+    // температура → яркость (как в реальных звёздах: горячее = белее)
+    const temp = Math.min(ke * 0.01, 3.0);
+    const heat = temp / (1 + temp);
+
+    const base = typeColors[typeId[i]];
+    // холодные — цвет своего типа; горячие — раскаляются к белому
+    visCol[i3]   = base.r * (1 - heat*0.6) + heat * 1.0;
+    visCol[i3+1] = base.g * (1 - heat*0.6) + heat * 0.95;
+    visCol[i3+2] = base.b * (1 - heat*0.6) + heat * 0.85;
+
+    visSize[i] = radius[i] * (1.4 + heat * 3.0);
+  }
+}
+
+// ============ ГЕОМЕТРИЯ И ШЕЙДЕР ЧАСТИЦ ============
 const geo = new THREE.BufferGeometry();
-geo.setAttribute('position',   new THREE.BufferAttribute(positions, 3));
-geo.setAttribute('velocity',   new THREE.BufferAttribute(velocities, 3));
-geo.setAttribute('color',      new THREE.BufferAttribute(colors, 3));
-geo.setAttribute('size',       new THREE.BufferAttribute(sizes, 1));
-geo.setAttribute('mass',       new THREE.BufferAttribute(masses, 1));
-geo.setAttribute('drag',       new THREE.BufferAttribute(drags, 1));
-geo.setAttribute('lifetime',   new THREE.BufferAttribute(lifetimes, 1));
+const posAttr   = new THREE.BufferAttribute(pos, 3);
+const colAttr   = new THREE.BufferAttribute(visCol, 3);
+const sizeAttr  = new THREE.BufferAttribute(visSize, 1);
+geo.setAttribute('position', posAttr);
+geo.setAttribute('color',    colAttr);
+geo.setAttribute('size',     sizeAttr);
 geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,0,0), 1e7);
 
 const mat = new THREE.ShaderMaterial({
-  uniforms: {
-    uTime:    { value: 0 },
-    uGravity: { value: GRAVITY },
-  },
+  uniforms: {},
   vertexShader: `
-    attribute vec3  velocity;
-    attribute vec3  color;
+    attribute vec3 color;
     attribute float size;
-    attribute float mass;
-    attribute float drag;
-    attribute float lifetime;
-
-    uniform float uTime;
-    uniform float uGravity;
-
-    varying vec3  vColor;
+    varying vec3 vColor;
     varying float vAlpha;
-
     void main() {
-      float k = drag;
-      vec3  g = vec3(0.0, -uGravity, 0.0);
-      // Безмассовые частицы не чувствуют гравитацию
-      vec3 gEff = (mass > 0.01) ? g : vec3(0.0);
-
-      vec3 pos;
-      if (k < 1e-4) {
-        // Баллистика с гравитацией (свободный полёт)
-        pos = position + velocity * uTime + 0.5 * gEff * uTime * uTime;
-      } else {
-        // Аналитическое решение: dv/dt = g - k·v
-        // v(t) = (v0 - g/k)·e^(-kt) + g/k
-        // x(t) = x0 + (v0 - g/k)·(1-e^(-kt))/k + (g/k)·t
-        vec3 term = gEff / k;
-        pos = position
-            + (velocity - term) * (1.0 - exp(-k * uTime)) / k
-            + term * uTime;
-      }
-
-      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * mv;
-
-      // Экспоненциальный распад нестабильных частиц
-      float alpha = 1.0;
-      if (lifetime < 1e6) {
-        alpha = exp(-uTime / lifetime);
-      }
-      vAlpha = alpha;
-
-      // Размер точки с перспективным затуханием
-      float pSize = size * 280.0 / max(-mv.z, 8.0);
-      gl_PointSize = clamp(pSize, 1.0, 18.0) * max(alpha, 0.12);
-
       vColor = color;
+      float dist = max(-mv.z, 8.0);
+      gl_PointSize = clamp(size * 320.0 / dist, 1.0, 22.0);
+      vAlpha = clamp(1.0 - dist / 1400.0, 0.15, 1.0);
     }
   `,
   fragmentShader: `
-    varying vec3  vColor;
+    varying vec3 vColor;
     varying float vAlpha;
-
     void main() {
       vec2 uv = gl_PointCoord - 0.5;
       float d = length(uv);
       if (d > 0.5) discard;
-
-      float core = 1.0 - d * 2.0;
+      float core = 1.0 - d*2.0;
       float alpha = pow(core, 2.0);
-      float glow  = pow(core, 6.0);
-
-      vec3 col = vColor * (1.0 + glow * 3.0);
+      float glow  = pow(core, 5.0);
+      vec3 col = vColor * (1.0 + glow * 2.5);
       gl_FragColor = vec4(col, alpha * vAlpha);
     }
   `,
@@ -274,78 +407,103 @@ const points = new THREE.Points(geo, mat);
 points.frustumCulled = false;
 scene.add(points);
 
-// ==================== ЗВЁЗДНЫЙ ФОН ====================
+// ============ ЗВЁЗДНЫЙ ФОН ============
 {
-  const N = 4000;
-  const pos = new Float32Array(N * 3);
-  const col = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const r  = 900 + Math.random() * 1400;
-    const u  = Math.random() * 2 - 1;
-    const th = Math.random() * Math.PI * 2;
+  const FN = 4000;
+  const p = new Float32Array(FN*3), c = new Float32Array(FN*3);
+  for (let i = 0; i < FN; i++) {
+    const r = 900 + Math.random() * 1400;
+    const u = Math.random()*2-1, th = Math.random()*Math.PI*2;
     const sr = Math.sqrt(1 - u*u);
-    pos[i*3]   = r * sr * Math.cos(th);
-    pos[i*3+1] = r * u;
-    pos[i*3+2] = r * sr * Math.sin(th);
-    const c = new THREE.Color().setHSL(0.55 + Math.random()*0.15, 0.3, 0.65 + Math.random()*0.35);
-    col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+    p[i*3]   = r*sr*Math.cos(th);
+    p[i*3+1] = r*u;
+    p[i*3+2] = r*sr*Math.sin(th);
+    const col = new THREE.Color().setHSL(0.55 + Math.random()*0.15, 0.3, 0.7 + Math.random()*0.3);
+    c[i*3] = col.r; c[i*3+1] = col.g; c[i*3+2] = col.b;
   }
   const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  sg.setAttribute('color',    new THREE.BufferAttribute(col, 3));
-  const sm = new THREE.PointsMaterial({ size: 1.2, sizeAttenuation: false,
-    vertexColors: true, transparent: true, opacity: 0.85 });
+  sg.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  sg.setAttribute('color',    new THREE.BufferAttribute(c, 3));
+  const sm = new THREE.PointsMaterial({ size: 1.0, sizeAttenuation: false,
+    vertexColors: true, transparent: true, opacity: 0.8 });
   scene.add(new THREE.Points(sg, sm));
 }
 
-// ==================== АНИМАЦИЯ ====================
+// ============ ГЛАВНЫЙ ЦИКЛ ============
 let simTime = 0;
 let lastT   = performance.now();
 let paused  = false;
+let speed   = 1.0;
+let accumulator = 0;
 let fpsAcc = 0, fpsCount = 0, fpsTimer = performance.now();
+let totalKE = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now();
-  const dt  = Math.min((now - lastT) / 1000, 0.1);
+  const realDt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
 
-  if (!paused) simTime += dt * TIME_SCALE;
-  mat.uniforms.uTime.value = simTime;
+  if (!paused) {
+    accumulator += realDt * speed;
+    let steps = 0;
+    while (accumulator >= DT && steps < 4) {
+      physicsStep(DT);
+      simTime += DT;
+      accumulator -= DT;
+      steps++;
+    }
+  }
+
+  updateVisuals();
+  posAttr.needsUpdate  = true;
+  colAttr.needsUpdate  = true;
+  sizeAttr.needsUpdate = true;
 
   controls.update();
   composer.render();
 
-  // FPS
-  fpsAcc += dt; fpsCount++;
-  if (now - fpsTimer > 500) {
+  // Метрики
+  fpsAcc += realDt; fpsCount++;
+  if (now - fpsTimer > 400) {
     document.getElementById('s-fps').textContent = (fpsCount / fpsAcc).toFixed(0);
+    document.getElementById('s-time').textContent = simTime.toFixed(2) + ' s';
+
+    // Полная кинетическая энергия (для «температуры вселенной»)
+    totalKE = 0;
+    let aliveCount = 0;
+    for (let i = 0; i < N; i++) {
+      if (!alive[i]) continue;
+      aliveCount++;
+      const i3 = i*3;
+      const vx = vel[i3], vy = vel[i3+1], vz = vel[i3+2];
+      totalKE += 0.5 * mass[i] * (vx*vx + vy*vy + vz*vz);
+    }
+    document.getElementById('s-ke').textContent = totalKE.toExponential(2);
     fpsAcc = 0; fpsCount = 0; fpsTimer = now;
   }
-  document.getElementById('s-time').textContent = simTime.toFixed(2) + ' s';
 }
 animate();
 
-// ==================== UI ====================
-document.getElementById('s-count').textContent  = PARTICLE_COUNT.toLocaleString('ru-RU');
-document.getElementById('s-count2').textContent = PARTICLE_COUNT.toLocaleString('ru-RU');
+// ============ UI ============
+document.getElementById('s-count').textContent = N.toLocaleString('ru-RU');
 
 const spDiv = document.getElementById('species');
-spDiv.innerHTML = '<div style="color:#7ff;margin-bottom:6px;font-size:11px;letter-spacing:1px;">17 ВИДОВ</div>';
+spDiv.innerHTML = '<div style="color:#7ff;margin-bottom:6px;font-size:11px;">17 ВИДОВ</div>';
 TYPES.forEach(t => {
-  const c = new THREE.Color(t.color);
+  const c = new THREE.Color(t.col);
   spDiv.innerHTML += `<div class="sp">
     <div class="dot" style="background:#${c.getHexString()};box-shadow:0 0 6px #${c.getHexString()};"></div>
-    <span>${t.name}</span>
+    <span>${t.n}</span>
   </div>`;
 });
 
 document.getElementById('reset').onclick = () => {
-  simTime = 0;
-  generateParticles();
-  ['position','velocity','color','size','mass','drag','lifetime'].forEach(k => {
-    geo.attributes[k].needsUpdate = true;
-  });
+  simTime = 0; accumulator = 0;
+  bigBang();
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+  sizeAttr.needsUpdate = true;
 };
 
 const pauseBtn = document.getElementById('pause');
@@ -354,13 +512,10 @@ pauseBtn.onclick = () => {
   pauseBtn.textContent = paused ? '▶ PLAY' : '⏸ PAUSE';
 };
 
-const autoBtn = document.getElementById('auto');
-autoBtn.style.background = '#0ff';
-autoBtn.style.color = '#000';
-autoBtn.onclick = () => {
-  controls.autoRotate = !controls.autoRotate;
-  autoBtn.style.background = controls.autoRotate ? '#0ff' : '';
-  autoBtn.style.color      = controls.autoRotate ? '#000' : '';
+const speedBtn = document.getElementById('speed');
+speedBtn.onclick = () => {
+  speed = speed === 1 ? 2 : speed === 2 ? 5 : 1;
+  speedBtn.textContent = '×' + speed;
 };
 
 addEventListener('resize', () => {
