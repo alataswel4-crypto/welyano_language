@@ -264,8 +264,8 @@ const STOPWORDS = new Set([
 ]);
 
 const DIR_RE = /^(влево|вправо|вверх|вниз)/;
-const TRIGGER_STEMS = ['нажат', 'нажим', 'клик', 'кликн', 'тап', 'тапн', 'касани', 'косн'];
-const MOVE_STEMS = ['перенес', 'перенос', 'перемещ'];
+const TRIGGER_STEMS = ['нажат', 'нажим', 'клик', 'кликн', 'тап', 'тапн'];
+const MOVE_STEMS = ['перенес', 'перенос', 'перемещ', 'косни', 'косн', 'прикосн', 'кос'];
 
 const stage = document.getElementById('stage');
 const cv    = document.getElementById('cv');
@@ -857,7 +857,72 @@ function moveText(m) {
   return `перенос в ${m.toX}, ${m.toY}${m.dur ? ' за ' + m.dur + ' с' : ''}`;
 }
 
+// ===== Касание: размеры, соприкосновение, куда встать =====
+function shapeSize(s) {
+  if (s.points && s.points.length) {
+    let mw = 0, mh = 0;
+    for (const [a, b] of s.points) { if (a > mw) mw = a; if (b > mh) mh = b; }
+    return { w: mw, h: mh };
+  }
+  if (s.cmd.kind === 'text' || s.cmd.kind === 'title')
+    return { w: (s.font || 24) * 0.6 * (s.text || '').length, h: s.font || 24 };
+  if (s.cmd.kind === 'input') return { w: s.w, h: s.h };
+  if (s.cmd.kind === 'checkbox') return { w: s.w, h: s.w };
+  return { w: s.w, h: s.cmd.kind === 'round' ? s.w : s.h };
+}
+
+function boxesTouch(a, b) {
+  const sa = shapeSize(a), sb = shapeSize(b);
+  return !(a.x + sa.w + 4 < b.x || b.x + sb.w + 4 < a.x ||
+           a.y + sa.h + 4 < b.y || b.y + sb.h + 4 < a.y);
+}
+
+function touchDest(s, other) {
+  const ps = shapeSize(s), rs = shapeSize(other);
+  const scx = s.x + ps.w / 2, scy = s.y + ps.h / 2;
+  const rcx = other.x + rs.w / 2, rcy = other.y + rs.h / 2;
+  if (Math.abs(scx - rcx) >= Math.abs(scy - rcy)) {
+    return {
+      x: Math.round(scx >= rcx ? other.x + rs.w : other.x - ps.w),
+      y: Math.round(rcy - ps.h / 2)
+    };
+  }
+  return {
+    x: Math.round(rcx - ps.w / 2),
+    y: Math.round(scy >= rcy ? other.y + rs.h : other.y - ps.h)
+  };
+}
+
+// ===== Случайные числа и слова =====
+
+const RAND_WORDS = ['привет', 'мир', 'звезда', 'облако', 'космос', 'луч', 'волна'];
+const randWord = () => RAND_WORDS[Math.floor(Math.random() * RAND_WORDS.length)];
+
+function randNum(a, b) {
+  if (a === null && b === null) { a = 0; b = 100; }
+  else if (b === null) { b = a; a = 0; }
+  if (a > b) { const t = a; a = b; b = t; }
+  return Math.round(a + Math.random() * (b - a));
+}
+
+function applyRandom(line) {
+  // «случайн» внутри кавычек — случайное слово
+  line = line.replace(/"([^"]*)"|«([^»]*)»/g, (m, a, b) => {
+    const inner = a !== undefined ? a : b;
+    if (inner && /случайн/i.test(inner)) {
+      const q = a !== undefined ? '"' : '«';
+      return q + randWord() + (a !== undefined ? '"' : '»');
+    }
+    return m;
+  });
+  // «случайн от 5 до 20», «случайн 5 до 20», «случайн 50», просто «случайн»
+  return line.replace(/случайн[а-яё]*\s*(?:от\s*)?(-?\d+)?\s*(?:до\s*)?(-?\d+)?/gi,
+    (m, a, b) => String(randNum(a !== undefined ? +a : null,
+                                 b !== undefined ? +b : null)));
+}
+
 // ===== Компиляция: текст → объекты, движения, правила, лог =====
+
 function compile(sizeW, sizeH) {
   const shapes = [];
   const idMap = {};
@@ -868,9 +933,11 @@ function compile(sizeW, sizeH) {
 
   const lines = codeEl.value.split('\n');
   let n = 0;
-
-  for (const raw of lines) {
+  for (let raw of lines) {
     if (!raw.trim()) continue;
+    const orig = raw;
+    raw = applyRandom(raw);
+    
     n++;
 
     // «если УСЛОВИЕ : ДЕЙСТВИЕ» (или ; или , — первый знак вне кавычек;
@@ -959,30 +1026,41 @@ function compile(sizeW, sizeH) {
       if (p.id) idMap[p.id] = shape;
 
       if (p.move) {
+        if (/случайн/i.test(orig)) {
+          if (p.destX === null) p.destX = randNum(0, Math.max(0, sizeW - 100));
+          if (p.destY === null) p.destY = randNum(0, Math.max(0, sizeH - 100));
+        }
         if (p.destX !== null && p.destY !== null) {
           shape.moves.push({ toX: p.destX, toY: p.destY, dur: Math.max(0, p.dur || 0) });
         } else {
           rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести` });
         }
       }
+      
       shapes.push(shape);
     } else if (p.move) {
       const targetId = p.id || p.idTarget;
       if (!targetId) {
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя` });
-      } else if (!p.centerMove && (p.destX === null || p.destY === null) &&
-                 p.dirX === null && p.dirY === null) {
-        rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести «${targetId}»` });
       } else {
+        const isTouch = /кос|прикасн/i.test(orig);
+        
+        if (!isTouch && !p.centerMove && (p.destX === null || p.destY === null) &&
+            p.dirX === null && p.dirY === null) {
+          if (p.destX === null) p.destX = randNum(0, Math.max(0, sizeW - 100));
+          if (p.destY === null) p.destY = randNum(0, Math.max(0, sizeH - 100));
+        }
         pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY,
           dur: Math.max(0, p.dur || 0), center: p.centerMove, every: p.every,
-          dirX: p.dirX, dirY: p.dirY,
+          dirX: p.dirX, dirY: p.dirY, rand: /случайн/i.test(orig),
+          touchTo: isTouch, touchOther: p.extraIds[0] || null,
           rel: (p.dirX !== null && p.dirX !== undefined) ||
                (p.dirY !== null && p.dirY !== undefined) });
       }
     } else if (p.event) {
-      pendingEvents.push({ n, ...p.event });
+      pendingEvents.push({ n, ...p.event, rand: /случайн/i.test(orig) });
     } else {
+      
       const dropText = p.dropped.length ? ` (выкинуто: «${p.dropped.join(', ')}»)` : '';
       rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял ни одного слова${dropText}` });
     }
@@ -992,6 +1070,11 @@ function compile(sizeW, sizeH) {
   const rules = [];
   for (const r of pendingIfs) {
     const c = r.cond;
+    // условие «X касается Y»: слово «касается/коснулся» остаётся в dropped,
+    // а второе имя — в extraIds
+    const isTouchCond = (c.dropped || []).some(w => /касает|косн|прикасн/.test(w)) &&
+      c.id && c.extraIds[0];
+    if (isTouchCond) c.touch = { a: c.id, b: c.extraIds[0] };
     if (!c.cmd && !c.color && !c.id) {
       rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: не понял условие — напиши форму, цвет или имя` });
       continue;
@@ -1004,7 +1087,15 @@ function compile(sizeW, sizeH) {
         rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, кого перенести` });
         continue;
       }
-      if (ap.dirX !== null || ap.dirY !== null)
+      if (/кос|прикасн/i.test(r.action)) {
+        
+        const other = ap.extraIds[0] ? idMap[ap.extraIds[0]] : null;
+        if (!other) {
+          rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, к чему коснуться` });
+          continue;
+        }
+        act = { kind: 'touch', target: tgt, other, dur: Math.max(0, ap.dur || 0) };
+      } else if (ap.dirX !== null || ap.dirY !== null)
         act = { kind: 'move', target: tgt, dx: ap.dirX || 0, dy: ap.dirY || 0,
           dur: Math.max(0, ap.dur || 0), every: ap.every };
       else if (ap.destX !== null && ap.destY !== null)
@@ -1032,10 +1123,13 @@ function compile(sizeW, sizeH) {
       cmdName: c.cmd ? c.cmd.name : null,
       colorName: c.color ? c.color.name : null,
       condId: c.id || null,
+      touch: c.touch || null,
       act, was: false
     });
     rows.push({ n: r.n, cls: 'ok',
-      text: `Строка ${r.n}: если ${c.cmd ? c.cmd.name : ''}${c.color ? ' ' + c.color.name : ''}${c.id ? ` «${c.id}»` : ''} — ${act.kind === 'move' ? 'перенос' : 'изменение'}` });
+      text: `Строка ${r.n}: если ${c.touch
+        ? `«${c.touch.a}» касается «${c.touch.b}»`
+        : `${c.cmd ? c.cmd.name : ''}${c.color ? ' ' + c.color.name : ''}${c.id ? ` «${c.id}»` : ''}`} — ${act.kind === 'touch' ? 'касание' : act.kind === 'move' ? 'перенос' : 'изменение'}` });
   }
 
   for (const m of pendingMoves) {
@@ -1047,10 +1141,21 @@ function compile(sizeW, sizeH) {
     let cy = s.baseY;
     for (const mv of s.moves) cy = mv.toY;
     let dx = m.destX, dy = m.destY;
+    if (m.touchTo) {
+      const other = idMap[m.touchOther];
+      if (!other) {
+        rows.push({ n: m.n, cls: 'bad', text: `Строка ${m.n}: нет объекта «${m.touchOther}» — не к чему касаться` });
+        continue;
+      }
+      const d = touchDest(s, other);
+      dx = d.x; dy = d.y;
+    } else {
     if (m.dirX !== null && m.dirX !== undefined)
       dx = (dx !== null ? dx : s.x) + m.dirX;
     if (m.dirY !== null && m.dirY !== undefined)
       dy = (dy !== null ? dy : s.y) + m.dirY;
+    }
+
     if (m.center) {
       const isT = s.cmd.kind === 'text' || s.cmd.kind === 'title';
       const dw = isT ? (s.font || 24) * 0.6 * (s.text || '').length : s.w;
@@ -1058,7 +1163,8 @@ function compile(sizeW, sizeH) {
     }
     if (m.every !== null && m.every !== undefined) {
       s.loop = { toX: dx, toY: dy !== null ? dy : cy, dur: m.dur, every: m.every,
-        rel: m.rel, start: 0 };
+        rel: m.rel, start: 0, rand: m.rand };
+        
       continue;
     }
     s.moves.push({ toX: dx, toY: dy !== null ? dy : cy, dur: m.dur });
@@ -1075,7 +1181,9 @@ function compile(sizeW, sizeH) {
       continue;
     }
     e.targetShape = idMap[e.target];
+    if (e.rand && e.move) e.move.rand = true;
     trig.events.push(e);
+    
   }
 
   let totalMs = 0;
@@ -1214,12 +1322,37 @@ function shapePosAt(shape, t) {
     const dur = (shape.loop.dur || 0) * 1000;
     const cycles = Math.floor(t0 / per);
     const k = dur ? Math.min((t0 % per) / dur, 1) : (t0 > 0 ? 1 : 0);
+
+    if (shape.loop.rand) {
+      if (!shape.loop.rands) shape.loop.rands = [];
+      while (shape.loop.rands.length < cycles + 1) {
+        shape.loop.rands.push({
+          x: randNum(0, Math.max(0, cv.width - 100)),
+          y: randNum(0, Math.max(0, cv.height - 100))
+        });
+      }
+      if (shape.loop.rel) {
+        const prev = cycles > 0 ? shape.loop.rands[cycles - 1] : { x: 0, y: 0 };
+        const cur = shape.loop.rands[cycles];
+        return {
+          x: shape.baseX + prev.x + (cur.x - prev.x) * k,
+          y: shape.baseY + prev.y + (cur.y - prev.y) * k
+        };
+      }
+      const cur = shape.loop.rands[cycles];
+      return {
+        x: shape.baseX + (cur.x - shape.baseX) * k,
+        y: shape.baseY + (cur.y - shape.baseY) * k
+      };
+    }
+
     const steps = shape.loop.rel ? (cycles + k) : k;
     return {
       x: shape.baseX + (shape.loop.toX - shape.baseX) * steps,
       y: shape.baseY + (shape.loop.toY - shape.baseY) * steps
     };
   }
+
   if (!shape.anim.length) return { x: shape.x, y: shape.y };
   let cx = shape.anim[0].fromX, cy = shape.anim[0].fromY;
   for (const a of shape.anim) {
@@ -1315,10 +1448,13 @@ function applyEvent(s, ev, now) {
   }
 
   if (ev.move) {
-    const mx = (ev.move.x !== null && ev.move.x !== undefined)
-      ? ev.move.x : s.x + (ev.move.dirX || 0);
-    const my = (ev.move.y !== null && ev.move.y !== undefined)
-      ? ev.move.y : s.y + (ev.move.dirY || 0);
+    const mx = ev.move.rand ? randNum(0, Math.max(0, cv.width - 100))
+      : (ev.move.x !== null && ev.move.x !== undefined)
+        ? ev.move.x : s.x + (ev.move.dirX || 0);
+    const my = ev.move.rand ? randNum(0, Math.max(0, cv.height - 100))
+      : (ev.move.y !== null && ev.move.y !== undefined)
+        ? ev.move.y : s.y + (ev.move.dirY || 0);
+        
     if (s.loop) {
       s.baseX = mx; s.baseY = my;
     } else {
@@ -1419,14 +1555,30 @@ function runProgram() {
     const loopOn = shapes.some(s => s.loop);
 
     // Правила «если»: проверяются каждый кадр, срабатывают на переходе ложь → истина
-    const condHit = r => shapes.some(s =>
-      (!r.cmdName || s.cmd.name === r.cmdName) &&
-      (!r.colorName || (s.color && s.color.name === r.colorName)) &&
-      (!r.condId || s.id === r.condId));
+    const condHit = r => {
+      if (r.touch) {
+        const a = shapes.find(s => s.id === r.touch.a);
+        const b = shapes.find(s => s.id === r.touch.b);
+        if (!a || !b) return false;
+        const pa = shapePosAt(a, clock), pb = shapePosAt(b, clock);
+        return boxesTouch(Object.assign({}, a, pa), Object.assign({}, b, pb));
+      }
+      return shapes.some(s =>
+        (!r.cmdName || s.cmd.name === r.cmdName) &&
+        (!r.colorName || (s.color && s.color.name === r.colorName)) &&
+        (!r.condId || s.id === r.condId));
+    };
 
     function performRule(r) {
-      const t = r.act;
+      let t = r.act;
+      if (t.kind === 'touch') {
+        const po = shapePosAt(t.other, clock);
+        const d = touchDest(t.target, Object.assign({}, t.other, po));
+        t = { kind: 'move', target: t.target, dx: 0, dy: 0, dur: t.dur,
+          absX: d.x, absY: d.y };
+      }
       if (t.kind === 'move') {
+
         const s = t.target;
         const nx = t.absX !== undefined ? t.absX : s.x + t.dx;
         const ny = t.absY !== undefined ? t.absY : s.y + t.dy;
