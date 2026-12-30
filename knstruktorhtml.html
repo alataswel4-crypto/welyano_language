@@ -1827,12 +1827,12 @@ document.getElementById('dateOverlay').onclick = e => {
 
 
 <script>
-// ===== 3Д v2: матричное вращение, куб с гранями, шар с бликом =====
+// ===== 3Д v3: логика 2Д-движка + вперёд/назад, перетаскивание =====
 (function () {
   const QUOTE_RE3 = /"[^"]*"|«[^»]*»|„[^“]*“|“[^”]*”/g;
   let cv3d = null;
 
-  function stripQuoted(s) { return s.replace(QUOTE_RE3, ' '); }
+  function stripQ(s) { return s.replace(QUOTE_RE3, ' '); }
   function getIds(s) {
     const out = []; let m;
     QUOTE_RE3.lastIndex = 0;
@@ -1840,57 +1840,358 @@ document.getElementById('dateOverlay').onclick = e => {
     return out.filter(Boolean);
   }
   function words3(line) {
-    return tokenize(stripQuoted(line.toLowerCase().replace(/ё/g, 'е')));
+    return tokenize(stripQ(line.toLowerCase().replace(/ё/g, 'е')));
   }
-  function has3d(line) {
+  function has3dWord(line) {
     return words3(line).some(w => typeof w === 'string' &&
       (/^3д/.test(w) || w.startsWith('куб') || w.startsWith('шар')));
   }
 
-  function parse3dLines() {
-    const objs = [], rows = [];
-    let enabled = false, n = 0;
-    for (const raw of codeEl.value.split('\n')) {
-      if (!raw.trim()) continue;
-      n++;
-      if (!has3d(raw)) continue;
-      const ws = words3(raw);
-      if (ws.some(w => typeof w === 'string' && /^3д/.test(w))) {
-        enabled = true;
-        rows.push(`Строка ${n}: 3Д — сцена создана`);
+  const STOP3 = new Set(['на', 'в', 'во', 'из', 'от', 'до', 'по', 'к', 'и', 'за',
+    'у', 'при', 'с', 'со', 'то']);
+  const DIR3_RE = /^(влево|вправо|вверх|вниз|вперёд|вперед|назад)/;
+  const TRIG3 = /(^|\s)(нажат\w*|нажим\w*|клик\w*|кликн\w*|тап\w*|тапн\w*)/i;
+  const MOVE3 = ['перенес', 'перенос', 'перемещ', 'косни', 'косн', 'прикосн',
+    'кос', 'прикасн'];
+  const TOUCH3 = ['косни', 'косн', 'прикосн', 'кос', 'прикасн'];
+
+  // ——— разбор 3Д-строки: тот же словарь, что в 2Д ———
+  function parse3dLine(line) {
+    const quoted = [];
+    const words = [];
+    let rest = line;
+    while (true) {
+      QUOTE_RE3.lastIndex = 0;
+      const m = QUOTE_RE3.exec(rest);
+      if (!m) break;
+      for (const t of tokenize(rest.slice(0, m.index))) words.push(t);
+      const nm = m[0].slice(1, -1).trim();
+      if (nm) { words.push({ name: nm }); quoted.push(nm); }
+      rest = rest.slice(m.index + m[0].length);
+    }
+    for (const t of tokenize(rest)) words.push(t);
+
+    const r = {
+      cmd: null, color: null,
+      x: null, y: null, z: null, size: null,
+      id: quoted[0] || null, extraIds: quoted.slice(1),
+      move: null, dur: 0, every: null, dropped: []
+    };
+    let marker = null, moveMode = false, isTouch = false;
+    let dir = null;
+    const dirs = { dx: 0, dy: 0, dz: 0 };
+    const seq = [];
+    let everyMode = false, everyVal = null, everySec = null;
+    let lastNum = null;
+
+    for (let wi = 0; wi < words.length; wi++) {
+      const wd = words[wi];
+      if (typeof wd !== 'string') { r.dropped.push('?'); continue; }
+      
+      if (everyMode && isSecUnit(wd)) {
+        everySec = everyVal !== null ? everyVal : 1;
+        everyVal = null; everyMode = false; continue;
+      }
+      if (moveMode && isSecUnit(wd)) { r.dur = lastNum !== null ? lastNum : 0; continue; }
+      if (STOP3.has(wd)) continue;
+      if (DIR3_RE.test(wd) && moveMode) { dir = wd; continue; }
+      if (/^кажд/.test(wd)) { everyMode = true; everyVal = null; everySec = null; continue; }
+      if (wd === 'x' || wd === 'икс') { marker = 'x'; continue; }
+      if (wd === 'y' || wd === 'игрек') { marker = 'y'; continue; }
+      if (wd === 'z' || wd === 'зет') { marker = 'z'; continue; }
+      if (/^размер/.test(wd)) { marker = 'size'; continue; }
+      if (/^координат/.test(wd)) { marker = 'coord'; continue; }
+
+      if (!r.cmd && wd.startsWith('куб')) { r.cmd = { name: 'куб', kind: 'cube' }; continue; }
+      if (!r.cmd && wd.startsWith('шар')) { r.cmd = { name: 'шар', kind: 'sphere' }; continue; }
+
+      const isMove = MOVE3.some(s => wd.startsWith(s) ||
+        lev(wd, s) <= (s.length >= 5 ? 2 : 1));
+      if (isMove) {
+        moveMode = true;
+        isTouch = TOUCH3.some(s => wd.startsWith(s) || lev(wd, s) <= 1);
         continue;
       }
-      let kind = null;
-      for (const w of ws) {
-        if (typeof w !== 'string') continue;
-        if (w.startsWith('куб')) kind = 'cube';
-        else if (w.startsWith('шар')) kind = 'sphere';
+
+      const numInfo = splitNumUnit(wd);
+      if (numInfo) {
+        const num = numInfo.num;
+        if (everyMode) {
+          if (numInfo.sec) { everySec = num; everyVal = null; everyMode = false; continue; }
+          if (everyVal === null) { everyVal = num; continue; }
+        }
+        if (dir) {
+          const d = dir.replace('вперед', 'вперёд');
+          if (/^влево/.test(d)) dirs.dx -= num;
+          else if (/^вправо/.test(d)) dirs.dx += num;
+          else if (/^вверх/.test(d)) dirs.dy += num;
+          else if (/^вниз/.test(d)) dirs.dy -= num;
+          else if (/^вперёд/.test(d)) dirs.dz -= num;
+          else if (/^назад/.test(d)) dirs.dz += num;
+          dir = null; lastNum = num; continue;
+        }
+        if (marker && marker !== 'coord') { r[marker] = num; marker = null; lastNum = num; continue; }
+        if (moveMode && !everyMode && isSecUnit(words[wi + 1] || '')) {
+          r.dur = num; lastNum = num; continue;
+        }
+        seq.push(num); lastNum = num; continue;
+        
       }
-      if (!kind) continue;
-      const nums = (stripQuoted(raw.toLowerCase()).match(/-?\d+(?:[.,]\d+)?/g) || [])
-        .map(v => parseFloat(v.replace(',', '.')));
-      const col = COLORS.find(c => ws.some(w =>
-        typeof w === 'string' && matchesStem(w, c.stems)));
-      const o = {
-        kind, n,
-        x: nums[0] || 0, y: nums[1] || 0, z: nums[2] || 0,
-        size: nums[3] || 100,
-        color: col || null,
-        id: getIds(raw)[0] || null
-      };
-      objs.push(o);
-      rows.push(`Строка ${n}: ${kind === 'cube' ? 'куб' : 'шар'} в ${o.x}, ${o.y}, ${o.z}` +
-        ` (размер ${o.size})` + (o.color ? `, цвет ${o.color.name}` : '') +
-        (o.id ? `, id «${o.id}»` : ''));
+
+      if (!r.color) {
+        for (const col of COLORS) {
+          if (matchesStem(wd, col.stems)) { r.color = col; break; }
+        }
+        if (r.color) continue;
+      }
+      r.dropped.push(wd);
     }
-    if (objs.length && !enabled)
-      rows.unshift('3Д включён автоматически — нашлись куб или шар');
-    return { objs, rows };
+
+    if (seq.length) {
+      const keys = ['x', 'y', 'z', 'size'];
+      let ki = 0;
+      for (const v of seq) {
+        while (ki < keys.length && r[keys[ki]] !== null) ki++;
+        if (ki >= keys.length) break;
+        r[keys[ki]] = v;
+      }
+    }
+    if (moveMode) {
+      r.move = {
+        isTouch, dx: dirs.dx, dy: dirs.dy, dz: dirs.dz,
+        x: r.x, y: r.y, z: r.z,
+        dur: r.dur || 0, every: everySec
+      };
+      r.x = r.y = r.z = r.size = null;
+    }
+    return r;
   }
 
-  // --- матрица вида: вращаем сцену, а не углы ---
-  let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  // ——— разбор программы ———
+  function build3d() {
+    const objs = [], byId = {}, rows = [];
+    const rules = [], events = [];
+    let enabled = false, n = 0;
 
+    const lines = codeEl.value.split('\n');
+    const knownIds = [];
+    for (const raw of lines) {
+      if (!raw.trim()) continue;
+      n++;
+      if (!has3dWord(raw) && !knownIds.some(id =>
+          raw.includes('"' + id + '"') || raw.includes('«' + id + '»'))) continue;
+          
+      const orig = applyRandom(raw);
+      const low = orig.toLowerCase().replace(/ё/g, 'е');
+
+      if (words3(orig).some(w => typeof w === 'string' && /^3д/.test(w))) {
+        enabled = true;
+        rows.push({ cls: 'ok', text: `Строка ${n}: 3Д — сцена создана` });
+        continue;
+      }
+
+      // «если УСЛОВИЕ : ДЕЙСТВИЕ»
+      let condStr = null, actStr = orig;
+      {
+        let inQ = false;
+        for (let i = 0; i < orig.length; i++) {
+          const ch = orig[i];
+          if (ch === '"' || ch === '«' || ch === '„' || ch === '“') inQ = !inQ;
+          else if (!inQ && (ch === ':' || ch === ';' ||
+                   (ch === ',' && !/\d/.test(orig[i + 1] || ' ')))) {
+            condStr = orig.slice(0, i); actStr = orig.slice(i + 1); break;
+          }
+        }
+        if (condStr !== null) actStr = actStr.replace(/^\s*то\s*/i, '');
+      }
+
+      if (condStr !== null && /^\s*если/i.test(condStr)) {
+        condStr = condStr.replace(/^\s*если\s*/i, '').replace(/\s*то\s*$/i, '');
+        if (!actStr.trim()) {
+          rows.push({ cls: 'bad', text: `Строка ${n}: после «если» нет действия` });
+          continue;
+        }
+        const cond = parse3dLine(condStr);
+        const isTouch = /кос|прикасн/i.test(condStr) && cond.id && cond.extraIds[0];
+        if (!isTouch && !cond.cmd && !cond.color && !cond.id) {
+          rows.push({ cls: 'bad', text: `Строка ${n}: не понял условие — напиши форму, цвет или имя` });
+          continue;
+        }
+        const act = parse3dLine(actStr);
+        let action = null;
+        if (act.move) {
+          const tgt = act.id ? byId[act.id] : (cond.id ? byId[cond.id] : null);
+          if (isTouch && cond.extraIds[0]) tgt && (tgt.oh = null);
+          const other = act.extraIds[0] || (isTouch ? cond.extraIds[0] : null);
+          if (!tgt && !other) {
+            rows.push({ cls: 'bad', text: `Строка ${n}: в «если» не понял, кого касаться` });
+            continue;
+          }
+          if (other && !byId[other]) {
+            rows.push({ cls: 'bad', text: `Строка ${n}: нет объекта «${other}»` });
+            continue;
+          }
+          action = { kind: act.move.isTouch ? 'touch' : 'move',
+            target: tgt, other: other ? byId[other] : null,
+            dx: act.move.dx, dy: act.move.dy, dz: act.move.dz,
+            x: act.move.x, y: act.move.y, z: act.move.z,
+            dur: act.move.dur, every: act.move.every };
+        } else if (act.color || act.cmd || act.size !== null) {
+          const tgt = (act.id || act.extraIds[0] || cond.id) ?
+            byId[act.id || act.extraIds[0] || cond.id] : null;
+          if (!tgt) {
+            rows.push({ cls: 'bad', text: `Строка ${n}: в «если» не понял, кого менять` });
+            continue;
+          }
+          action = { kind: 'change', target: tgt, color: act.color,
+            size: act.size, cmd: act.cmd };
+        } else {
+          rows.push({ cls: 'bad', text: `Строка ${n}: в «если» не понял действие` });
+          continue;
+        }
+        rules.push({
+          n,
+          touch: isTouch ? { a: cond.id, b: cond.extraIds[0] } : null,
+          cmdName: cond.cmd ? cond.cmd.name : null,
+          colorName: cond.color ? cond.color.name : null,
+          condId: cond.id || null,
+          act: action, was: false
+        });
+        rows.push({ cls: 'ok',
+          text: `Строка ${n}: если ${isTouch
+            ? `«${cond.id}» касается «${cond.extraIds[0]}»`
+            : `${cond.cmd ? cond.cmd.name : ''}${cond.color ? ' ' + cond.color.name : ''}${cond.id ? ` «${cond.id}»` : ''}`} — ${action.kind === 'touch' ? 'касание' : action.kind === 'move' ? 'перенос' : 'изменение'}` });
+        continue;
+      }
+
+      // «нажми "к" …» / «"к" при нажатии …»
+      const tm = low.match(TRIG3);
+      if (tm) {
+        const before = low.slice(0, tm.index);
+        const trigId = getIds(before).pop() || getIds(orig)[0] || null;
+        const act = parse3dLine(low.slice(tm.index + tm[0].length).trim() || orig);
+        const tObj = trigId ? byId[trigId] : null;
+        if (!tObj) {
+          rows.push({ cls: 'bad', text: `Строка ${n}: не понял, на что нажимать — нет объекта «${trigId || '?'}»` });
+          continue;
+        }
+        const actTarget = byId[act.id] || tObj;
+        const other = act.extraIds[0] ? byId[act.extraIds[0]] : null;
+        const ev = { n, target: actTarget, other };
+        if (act.move) {
+          ev.kind = act.move.isTouch ? 'touch' : 'move';
+          ev.dx = act.move.dx; ev.dy = act.move.dy; ev.dz = act.move.dz;
+          ev.x = act.move.x; ev.y = act.move.y; ev.z = act.move.z;
+          ev.dur = act.move.dur;
+        } else ev.kind = 'change', ev.color = act.color,
+               ev.size = act.size, ev.cmd = act.cmd;
+        tObj.events.push(ev);
+        rows.push({ cls: 'ok', text: `Строка ${n}: при нажатии «${trigId}» — ${ev.kind === 'touch' ? 'касание' : ev.kind === 'move' ? 'перенос' : 'изменение'} «${actTarget.id || 'фигура'}»` });
+        continue;
+      }
+
+      const p = parse3dLine(orig);
+      if (p.cmd) {
+        const o = {
+          kind: p.cmd.kind, n,
+          x: p.x !== null ? p.x : 0, y: p.y !== null ? p.y : 0, z: p.z !== null ? p.z : 0,
+          size: p.size !== null ? p.size : 100,
+          color: p.color, id: p.id,
+          base: null, anim: [], loop: null, events: []
+        };
+        objs.push(o);
+        if (o.id) { byId[o.id] = o; knownIds.push(o.id); }
+        
+        rows.push({ cls: 'ok',
+          text: `Строка ${n}: ${o.kind === 'cube' ? 'куб' : 'шар'} в ${o.x}, ${o.y}, ${o.z}` +
+            ` (размер ${o.size})` + (o.color ? `, цвет ${o.color.name}` : '') +
+            (o.id ? `, id «${o.id}»` : '') });
+      } else if (p.move) {
+        const tgt = p.id ? byId[p.id] : null;
+        if (!tgt) {
+          rows.push({ cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя в кавычках` });
+          continue;
+        }
+        const other = p.extraIds[0] ? byId[p.extraIds[0]] : null;
+        if (p.move.isTouch && !other) {
+          rows.push({ cls: 'bad', text: `Строка ${n}: нет объекта «${p.extraIds[0] || '?'}» — не к чему касаться` });
+          continue;
+        }
+        enqueueMove(tgt, other, p.move, n, rows);
+      } else {
+        const dropText = p.dropped.length ? ` (выкинуто: «${p.dropped.join(', ')}»)` : '';
+        rows.push({ cls: 'bad', text: `Строка ${n}: не понял ни одного слова${dropText}` });
+      }
+    }
+    if (objs.length && !enabled)
+      rows.unshift({ cls: 'ok', text: '3Д включён автоматически — нашлись куб или шар' });
+    return { objs, byId, rows, rules };
+  }
+
+  // ——— движение с анимацией и циклом ———
+  function pos3(o, clock) {
+    if (o.loop) {
+      const t0 = Math.max(0, clock - (o.loop.start || 0));
+      const per = Math.max(1, o.loop.every * 1000);
+      const dur = o.loop.dur * 1000;
+      const cycles = Math.floor(t0 / per);
+      const k = dur ? Math.min((t0 % per) / dur, 1) : (t0 > 0 ? 1 : 0);
+      const steps = o.loop.rel ? (cycles + k) : k;
+      return {
+        x: o.loop.from.x + (o.loop.to.x - o.loop.from.x) * steps,
+        y: o.loop.from.y + (o.loop.to.y - o.loop.from.y) * steps,
+        z: o.loop.from.z + (o.loop.to.z - o.loop.from.z) * steps
+      };
+    }
+    let c = o.anim.length ? o.anim[0].from : { x: o.x, y: o.y, z: o.z };
+    for (const a of o.anim) {
+      if (clock >= a.start + a.dur) { c = a.to; continue; }
+      if (clock > a.start) {
+        const k = a.dur ? (clock - a.start) / a.dur : 1;
+        c = {
+          x: a.from.x + (a.to.x - a.from.x) * k,
+          y: a.from.y + (a.to.y - a.from.y) * k,
+          z: a.from.z + (a.to.z - a.from.z) * k
+        };
+      }
+      break;
+    }
+    return c;
+  }
+
+  function enqueueMove(o, other, mv, n, rows) {
+    let to;
+    if (mv.isTouch) to = touchDest3(o, other);
+    else if (mv.x !== null || mv.y !== null || mv.z !== null) {
+      to = { x: mv.x !== null ? mv.x : o.x, y: mv.y !== null ? mv.y : o.y,
+             z: mv.z !== null ? mv.z : o.z };
+    } else if (mv.dx || mv.dy || mv.dz) {
+      to = { x: o.x + mv.dx, y: o.y + mv.dy, z: o.z + mv.dz };
+    } else {
+      to = { x: randNum(-200, 200), y: randNum(0, 250), z: randNum(-200, 200) };
+    }
+    if (mv.every !== null && mv.every !== undefined) {
+      const c = pos3(o, 0);
+      o.loop = { from: { x: c.x, y: c.y, z: c.z }, to,
+        dur: mv.dur, every: mv.every, rel: !mv.x && !mv.y && !mv.z, start: 0 };
+      rows.push({ cls: 'ok', text: `Строка ${n}: каждые ${mv.every} с — ${mv.isTouch ? 'касание' : o.loop.rel ? 'сдвиг' : 'перенос'}` });
+      return;
+    }
+    o.anim.push({ from: pos3(o, 0), to, start: 0, dur: mv.dur * 1000 });
+    rows.push({ cls: 'ok', text: `Строка ${n}: ${mv.isTouch ? 'касание' : 'перенос'}` +
+      (mv.dur ? ` за ${mv.dur} с` : '') });
+  }
+
+  function radius3(o) { return o.size / 2; }
+  function touchDest3(a, b) {
+    const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const d = radius3(a) + radius3(b) + 6;
+    return { x: b.x + dx / len * d, y: b.y + dy / len * d, z: b.z + dz / len * d };
+  }
+
+  // ——— рендер ———
+  let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   function matMul(A, B) {
     const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (let i = 0; i < 3; i++)
@@ -1898,14 +2199,10 @@ document.getElementById('dateOverlay').onclick = e => {
         C[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
     return C;
   }
-  function rotX(a) {
-    const c = Math.cos(a), s = Math.sin(a);
-    return [[1, 0, 0], [0, c, -s], [0, s, c]];
-  }
-  function rotY(a) {
-    const c = Math.cos(a), s = Math.sin(a);
-    return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
-  }
+  function rotX(a) { const c = Math.cos(a), s = Math.sin(a);
+    return [[1, 0, 0], [0, c, -s], [0, s, c]]; }
+  function rotY(a) { const c = Math.cos(a), s = Math.sin(a);
+    return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; }
   function tf(p) {
     return {
       x: M[0][0] * p.x + M[0][1] * p.y + M[0][2] * p.z,
@@ -1913,15 +2210,12 @@ document.getElementById('dateOverlay').onclick = e => {
       z: M[2][0] * p.x + M[2][1] * p.y + M[2][2] * p.z
     };
   }
-
-  // --- камера ---
   const CAM = 600, FOC = 600;
   function project(v, w, h) {
     const k = FOC / (CAM - v.z);
     const s = Math.min(w, h) / 700;
-    return { x: w / 2 + v.x * k * s, y: h / 2 - v.y * k * s + h * 0.06, z: v.z, k };
+    return { x: w / 2 + v.x * k * s, y: h / 2 - v.y * k * s + h * 0.06, z: v.z, k, s };
   }
-
   function shadeHex(hex, f) {
     if (!hex) hex = '#9a8f85';
     const v = hex.replace('#', '');
@@ -1930,7 +2224,6 @@ document.getElementById('dateOverlay').onclick = e => {
     const b = Math.min(255, Math.round(parseInt(v.slice(4, 6), 16) * f));
     return `rgb(${r},${g},${b})`;
   }
-
   const LIGHT = (() => {
     const l = { x: -0.45, y: 0.65, z: -0.6 };
     const len = Math.hypot(l.x, l.y, l.z);
@@ -1950,20 +2243,16 @@ document.getElementById('dateOverlay').onclick = e => {
     }
   }
 
-  // --- куб: 8 вершин, 6 граней, дальние рисуем первыми ---
   const CORNERS = [];
   for (let i = 0; i < 8; i++)
     CORNERS.push([(i & 4) ? 1 : -1, (i & 2) ? 1 : -1, (i & 1) ? 1 : -1]);
   const FACES = [
-    { idx: [0, 1, 3, 2], n: [-1, 0, 0] },
-    { idx: [4, 6, 7, 5], n: [1, 0, 0] },
-    { idx: [0, 4, 5, 1], n: [0, -1, 0] },
-    { idx: [2, 3, 7, 6], n: [0, 1, 0] },
-    { idx: [0, 2, 6, 4], n: [0, 0, -1] },
-    { idx: [1, 5, 7, 3], n: [0, 0, 1] }
+    { idx: [0, 1, 3, 2], n: [-1, 0, 0] }, { idx: [4, 6, 7, 5], n: [1, 0, 0] },
+    { idx: [0, 4, 5, 1], n: [0, -1, 0] }, { idx: [2, 3, 7, 6], n: [0, 1, 0] },
+    { idx: [0, 2, 6, 4], n: [0, 0, -1] }, { idx: [1, 5, 7, 3], n: [0, 0, 1] }
   ];
 
-  function drawCube(ctx, o, w, h) {
+  function drawCube(ctx, o, c, w, h) {
     const hs = o.size / 2;
     const V = CORNERS.map(([cx, cy, cz]) =>
       project(tf({ x: o.x + cx * hs, y: o.y + cy * hs, z: o.z + cz * hs }), w, h));
@@ -1975,7 +2264,6 @@ document.getElementById('dateOverlay').onclick = e => {
       const lit = Math.max(0, n.x * LIGHT.x + n.y * LIGHT.y + n.z * LIGHT.z);
       return { f, zm, f2: 0.5 + 0.55 * lit };
     }).sort((A, B) => A.zm - B.zm);
-
     for (const fc of faces) {
       const pts = fc.f.idx.map(i => V[i]);
       ctx.beginPath();
@@ -1990,7 +2278,6 @@ document.getElementById('dateOverlay').onclick = e => {
     }
   }
 
-  // --- шар: объёмный градиент по направлению света + блик + сетка ---
   function sphPoint(o, RW, la, lo, w, h) {
     const cl = Math.cos(la);
     const lx = RW * cl * Math.cos(lo), ly = RW * Math.sin(la),
@@ -2000,10 +2287,8 @@ document.getElementById('dateOverlay').onclick = e => {
     return { x: p.x, y: p.y, front: n.z > 0.02 };
   }
 
-  function drawSphere(ctx, o, w, h) {
-    const c = project(tf(o), w, h);
-    const s = Math.min(w, h) / 700;
-    const R = (o.size / 2) * c.k * s;
+  function drawSphere(ctx, o, c, w, h) {
+    const R = (o.size / 2) * c.k * c.s;
     const RW = o.size / 2;
     const hex = o.color ? o.color.hex : null;
     const off = R * 0.45;
@@ -2050,27 +2335,56 @@ document.getElementById('dateOverlay').onclick = e => {
     ctx.globalAlpha = 1;
   }
 
-  function draw3d(ctx, objs, w, h) {
-    ctx.clearRect(0, 0, w, h);
-    drawGrid(ctx, w, h);
-    const order = objs.slice().sort((A, B) => tf(A).z - tf(B).z);
-    for (const o of order) {
-      if (o.kind === 'cube') drawCube(ctx, o, w, h);
-      else drawSphere(ctx, o, w, h);
-    }
+  function applyChange(o, act) {
+    if (act.color && act.color !== o.color) o.color = act.color;
+    if (act.size !== null && act.size !== undefined) o.size = Math.abs(act.size);
+    if (act.cmd) o.kind = act.cmd.kind;
   }
 
-  // --- запуск сцены ---
-  let raf3d = 0;
+  function doMove(o, other, mv, clock, label) {
+    let to;
+    const cur = pos3(o, clock);
+    if (mv.kind === 'touch' && other) {
+      const po = pos3(other, clock);
+      to = touchDest3({ ...o, ...cur }, { ...other, ...po });
+    } else if (mv.x !== undefined && (mv.x !== null || mv.y !== null || mv.z !== null)) {
+      to = { x: mv.x !== null && mv.x !== undefined ? mv.x : cur.x,
+             y: mv.y !== null && mv.y !== undefined ? mv.y : cur.y,
+             z: mv.z !== null && mv.z !== undefined ? mv.z : cur.z };
+    } else {
+      to = { x: cur.x + (mv.dx || 0), y: cur.y + (mv.dy || 0), z: cur.z + (mv.dz || 0) };
+    }
 
+    if (mv.every !== null && mv.every !== undefined) {
+      const c = pos3(o, clock);
+      o.loop = { from: { x: c.x, y: c.y, z: c.z }, to,
+        dur: mv.dur, every: mv.every,
+        rel: mv.x === null || mv.x === undefined, start: clock };
+      logEvent(`${label}: каждые ${mv.every} с — ${mv.kind === 'touch' ? 'касание' : o.loop.rel ? 'сдвиг' : 'перенос'} «${o.id || 'фигуру'}»`);
+      return;
+    }
+    o.anim.push({ from: pos3(o, clock), to, start: clock, dur: (mv.dur || 0) * 1000 });
+    logEvent(`${label}: ${mv.kind === 'touch' ? 'касание' : 'перенос'} «${o.id || 'фигуру'}»`);
+  }
+
+  // ——— запуск сцены ———
+  let raf3d = 0;
+  let clock3 = 0;
+  let t0f = 0;
+  
   function run3dScene() {
     win.classList.add('open');
     requestAnimationFrame(() => {
-      const parsed = parse3dLines();
+      const scene = build3d();
 
-      // обычные команды рисуются своим слоем, 3Д — поверх
-      const flat = codeEl.value.split('\n')
-        .filter(l => !l.trim() || !has3d(l)).join('\n');
+      // обычные строки живут в 2Д-слое: убираем всё, что про 3Д или про его объекты
+      const ids3 = scene.objs.map(o => o.id).filter(Boolean);
+      const is3dLine = l => {
+        if (!l.trim()) return false;
+        if (has3dWord(l)) return true;
+        return ids3.some(id => l.includes('"' + id + '"') || l.includes('«' + id + '»'));
+      };
+      const flat = codeEl.value.split('\n').filter(l => !is3dLine(l)).join('\n');
       const saved = codeEl.value;
       codeEl.value = flat;
       origRun3d();
@@ -2085,12 +2399,34 @@ document.getElementById('dateOverlay').onclick = e => {
       cv3d.height = stage.clientHeight;
       const ctx = cv3d.getContext('2d');
 
-      let drag = null, vx = 0, vy = 0;
+      renderLog(scene.rows);
+      clock3 = 0;
+      t0f = 0;
+      
+      let drag = null, vx = 0, vy = 0, moved = 0, dragObj = null;
       const spin = (dx, dy) => {
         M = matMul(rotX(dy * 0.008), matMul(rotY(dx * 0.008), M));
       };
 
+      const hit = (px, py) => {
+        let best = null;
+        for (const o of scene.objs) {
+          const p = pos3(o, clock3);
+          const c = project(tf({ x: p.x, y: p.y, z: p.z }), cv3d.width, cv3d.height);
+          const R = (o.size / 2) * c.k * c.s * (o.kind === 'cube' ? 1.3 : 1.05);
+          if (Math.hypot(px - c.x, py - c.y) <= R) {
+            if (!best || c.z > best.c.z) best = { o, c };
+          }
+        }
+        return best;
+      };
+
       cv3d.onpointerdown = e => {
+        const r = cv3d.getBoundingClientRect();
+        const px = (e.clientX - r.left) * (cv3d.width / r.width);
+        const py = (e.clientY - r.top) * (cv3d.height / r.height);
+        moved = 0;
+        dragObj = hit(px, py);
         drag = { x: e.clientX, y: e.clientY };
         vx = 0; vy = 0;
         cv3d.setPointerCapture(e.pointerId);
@@ -2098,36 +2434,445 @@ document.getElementById('dateOverlay').onclick = e => {
       cv3d.onpointermove = e => {
         if (!drag) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (dragObj && moved > 6) {
+          // тянем объект в плоскости экрана: право/влево и верх/вниз камеры
+          const p = pos3(dragObj.o, clock3);
+          const c = project(tf(p), cv3d.width, cv3d.height);
+          const k = c.k * c.s;
+          const rx = tf({ x: 1, y: 0, z: 0 }), uy = tf({ x: 0, y: 1, z: 0 });
+          dragObj.o.x = p.x + (rx.x * dx - uy.x * dy) / k;
+          dragObj.o.y = p.y + (rx.y * dx - uy.y * dy) / k;
+          dragObj.o.z = p.z + (rx.z * dx - uy.z * dy) / k;
+          dragObj.o.anim = [];
+          dragObj.o.loop = null;
+        } else {
+          spin(dx, dy);
+          vx = dx; vy = dy;
+        }
         drag.x = e.clientX; drag.y = e.clientY;
-        spin(dx, dy);
-        vx = dx; vy = dy;
       };
-      cv3d.onpointerup = () => { drag = null; };
-      cv3d.onpointercancel = () => { drag = null; };
+      cv3d.onpointerup = () => {
+        if (dragObj && moved <= 6) {
+          // это был тап — как нажатие в 2Д
+          const o = dragObj.o;
+          for (const ev of o.events) {
+            if (ev.kind === 'change') {
+              applyChange(ev.target, ev);
+              logEvent(`Нажатие: «${o.id || 'фигура'}» — изменил «${ev.target.id || 'фигура'}»`);
+            } else if (ev.kind === 'move') {
+              doMove(ev.target, null, ev, clock3, `Нажатие: «${o.id || 'фигура'}»`);
+            } else if (ev.kind === 'touch') {
+              doMove(ev.target, ev.other, ev, clock3, `Нажатие: «${o.id || 'фигура'}»`);
+            }
+          }
+        }
+        drag = null; dragObj = null;
+      };
+      cv3d.onpointercancel = () => { drag = null; dragObj = null; };
 
       cancelAnimationFrame(raf3d);
-      setTimeout(() => { for (const r of parsed.rows) logEvent(r); }, 80);
+      setTimeout(() => { for (const r of scene.rows) logEvent(r.text, r.cls); }, 80);
 
-      (function frame() {
+      const condHit = r => {
+        if (r.touch) {
+          const a = scene.byId[r.touch.a], b = scene.byId[r.touch.b];
+          if (!a || !b) return false;
+          return boxesTouch3(
+            { ...a, ...pos3(a, clock3) }, { ...b, ...pos3(b, clock3) });
+        }
+        return scene.objs.some(o =>
+          (!r.cmdName || o.kind === (r.cmdName === 'куб' ? 'cube' : 'sphere')) &&
+          (!r.colorName || (o.color && o.color.name === r.colorName)) &&
+          (!r.condId || o.id === r.condId));
+      };
+      function boxesTouch3(a, b) {
+        const ra = radius3(a) * (a.kind === 'cube' ? 0.87 : 1);
+        const rb = radius3(b) * (b.kind === 'cube' ? 0.87 : 1);
+        return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= ra + rb + 6;
+      }
+      function performRule(r) {
+        const t = r.act;
+        if (t.kind === 'move' || t.kind === 'touch') {
+          if (t.every !== null && t.every !== undefined) {
+            const c = pos3(t.target, clock3);
+            const to = t.kind === 'touch'
+              ? touchDest3({ ...t.target, ...c }, t.other)
+              : { x: t.x !== null && t.x !== undefined ? t.x : c.x,
+                  y: t.y !== null && t.y !== undefined ? t.y : c.y,
+                  z: t.z !== null && t.z !== undefined ? t.z : c.z };
+            t.target.loop = { from: c, to, dur: t.dur, every: t.every,
+              rel: t.x === null || t.x === undefined, start: clock3 };
+            logEvent(`Правило: каждые ${t.every} с — ${t.kind === 'touch' ? 'касание' : 'перенос'} «${t.target.id || 'фигуру'}»`);
+          } else {
+            doMove(t.target, t.other, t, clock3, 'Правило');
+          }
+        } else {
+          applyChange(t.target, t);
+          logEvent(`Правило: изменил «${t.target.id || 'фигуру'}»`);
+        }
+      }
+      function checkRules() {
+        for (const r of scene.rules) {
+          const now = condHit(r);
+          if (now && !r.was) performRule(r);
+          else if (!now && r.was && r.act.every !== null && r.act.every !== undefined) {
+            r.act.target.loop = null;
+          }
+          r.was = now;
+        }
+      }
+
+      (function frame(now) {
         if (!cv3d.isConnected) return;
-        if (!drag && (Math.abs(vx) > 0.1 || Math.abs(vy) > 0.1)) {
+        if (!t0f) t0f = now;
+        clock3 = now - t0f;
+        
+        if (!drag && !dragObj && (Math.abs(vx) > 0.1 || Math.abs(vy) > 0.1)) {
           spin(vx, vy);
           vx *= 0.94; vy *= 0.94;
         }
         cv3d.width = stage.clientWidth;
         cv3d.height = stage.clientHeight;
-        draw3d(ctx, parsed.objs, cv3d.width, cv3d.height);
+        ctx.clearRect(0, 0, cv3d.width, cv3d.height);
+        drawGrid(ctx, cv3d.width, cv3d.height);
+        const order = scene.objs.slice().sort((A, B) =>
+          tf(pos3(A, clock3)).z - tf(pos3(B, clock3)).z);
+        for (const o of order) {
+          const p = pos3(o, clock3);
+          const o2 = Object.assign({}, o, p);
+          const c = project(tf({ x: p.x, y: p.y, z: p.z }), cv3d.width, cv3d.height);
+          if (o2.kind === 'cube') drawCube(ctx, o2, c, cv3d.width, cv3d.height);
+          else drawSphere(ctx, o2, c, cv3d.width, cv3d.height);
+        }
+        
+        checkRules();
         raf3d = requestAnimationFrame(frame);
-      })();
+      })(performance.now());
     });
   }
 
   const origRun3d = runProgram;
   runProgram = function () {
-    if (!has3d(codeEl.value)) { origRun3d(); return; }
+    if (!has3dWord(codeEl.value)) { origRun3d(); return; }
     run3dScene();
   };
   document.getElementById('runBtn').onclick = runProgram;
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+// ===== Кнопка «Команды» — та же логика, обновлённый интерфейс =====
+(function () {
+  const RAW_URLS = [
+    'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/kjomadkonstruktor.html',
+    'https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/master/kjomadkonstruktor.html'
+  ];
+  const CACHE_KEY = 'welyano_cmds_cache';
+
+  // — одна таблица стилей для всего окна —
+  const style = document.createElement('style');
+  style.textContent = `
+    #cmdsOverlay {
+      display:none; position:fixed; inset:0; z-index:45;
+      background:rgba(43,26,18,.62); backdrop-filter:blur(3px);
+      justify-content:center; align-items:center; padding:20px;
+      font-family:'Segoe UI', system-ui, sans-serif;
+    }
+    #cmdsOverlay.open { display:flex; }
+    #cmdsBox {
+      background:#fffdf7; border-radius:22px; width:100%; max-width:760px;
+      max-height:86vh; display:flex; flex-direction:column; overflow:hidden;
+      box-shadow:0 24px 70px rgba(43,26,18,.55);
+      animation:cmdsPop .22s ease-out;
+    }
+    @keyframes cmdsPop {
+      from { transform:translateY(14px) scale(.97); opacity:0; }
+      to   { transform:none; opacity:1; }
+    }
+    .cmds-head {
+      padding:16px 20px; display:flex; justify-content:space-between; align-items:center;
+      background:linear-gradient(135deg,#2b1a12,#4a2a1a);
+      border-bottom:3px solid #ff8c1a; flex-shrink:0;
+    }
+    .cmds-title {
+      color:#ffd9b0; font-size:18px; font-weight:800; display:flex; align-items:center; gap:10px;
+      letter-spacing:.3px;
+    }
+    .cmds-title .dot {
+      width:34px; height:34px; border-radius:50%; flex-shrink:0;
+      background:linear-gradient(135deg,#ff8c1a,#e6273e);
+      display:flex; align-items:center; justify-content:center;
+      font-size:17px; box-shadow:0 3px 10px rgba(230,39,62,.5);
+    }
+    .cmds-hbtn {
+      padding:9px 18px; border:none; border-radius:11px; font-weight:700; font-size:14px;
+      cursor:pointer; color:#fff; transition:filter .15s, transform .1s; font-family:inherit;
+    }
+    .cmds-hbtn:hover  { filter:brightness(1.12); }
+    .cmds-hbtn:active { transform:scale(.95); }
+    .cmds-reload { background:linear-gradient(135deg,#ff8c1a,#ff9d3d); }
+    .cmds-close  { background:linear-gradient(135deg,#e6273e,#ff5468); }
+    .cmds-body {
+      flex:1; overflow-y:auto; padding:18px; min-height:0;
+      background:
+        radial-gradient(circle at 90% 0%, rgba(255,140,26,.07), transparent 40%),
+        #fffdf7;
+    }
+    .cmds-body::-webkit-scrollbar { width:10px; }
+    .cmds-body::-webkit-scrollbar-track { background:transparent; }
+    .cmds-body::-webkit-scrollbar-thumb {
+      background:#ffcf9e; border-radius:6px; border:2px solid #fffdf7;
+    }
+    .cmds-msg { color:#7a5a44; font-size:15px; line-height:1.6; }
+    .cmds-msg a { color:#e6273e; font-weight:700; }
+    .cmds-sec { margin-bottom:12px; }
+    .cmds-sec.nested {
+      margin-left:20px; padding-left:14px;
+      border-left:3px solid #ffd9b0;
+    }
+    .cmds-btn {
+      display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+      background:linear-gradient(135deg,#fff3e4,#ffe4c4);
+      color:#a03818; border:1px solid #ffd9b0; border-radius:14px;
+      font-weight:700; font-size:15.5px; padding:13px 16px; cursor:pointer;
+      font-family:inherit; transition:filter .15s, transform .1s, box-shadow .15s;
+      box-shadow:0 2px 6px rgba(180,60,0,.10);
+    }
+    .cmds-btn:hover {
+      filter:brightness(1.03);
+      box-shadow:0 4px 14px rgba(180,60,0,.18);
+    }
+    .cmds-btn:active { transform:scale(.985); }
+    .cmds-btn .chev {
+      width:24px; height:24px; border-radius:8px; flex-shrink:0;
+      background:#ff8c1a; color:#fff; font-size:12px;
+      display:flex; align-items:center; justify-content:center;
+      transition:transform .2s ease;
+    }
+    .cmds-btn.open .chev { transform:rotate(90deg); }
+    .cmds-panel { overflow:hidden; animation:cmdsSlide .2s ease-out; }
+    @keyframes cmdsSlide {
+      from { opacity:0; transform:translateY(-4px); }
+      to   { opacity:1; transform:none; }
+    }
+    .cmds-pre {
+      margin:8px 0 0; padding:14px 16px;
+      background:linear-gradient(135deg,#2b1a12,#3d2418);
+      color:#ffd9b0; border-radius:12px; border:1px solid #4a2a1a;
+      font:13.5px/1.6 Consolas, 'Courier New', monospace;
+      white-space:pre-wrap; overflow-x:auto;
+      box-shadow:inset 0 2px 8px rgba(0,0,0,.35);
+    }
+    .cmds-pre::-webkit-scrollbar { height:8px; }
+    .cmds-pre::-webkit-scrollbar-thumb { background:#6a4a34; border-radius:4px; }
+    .cmds-count {
+      margin:2px 4px 14px; color:#b08a6a; font-size:13px;
+      display:flex; align-items:center; gap:6px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  // — круглая кнопка со значком в главном меню —
+  const btn = document.createElement('button');
+  btn.id = 'cmdsBtn';
+  btn.title = 'Команды';
+  btn.textContent = '☰';
+  btn.style.cssText = 'width:52px;height:52px;border-radius:50%;' +
+    'background:linear-gradient(135deg,#ff8c1a,#e6273e);color:#fff;font-size:22px;line-height:1;' +
+    'border:none;box-shadow:0 4px 14px rgba(230,39,62,.45);flex-shrink:0;cursor:pointer;' +
+    'display:flex;align-items:center;justify-content:center;transition:transform .15s;';
+  btn.onmousedown = () => btn.style.transform = 'scale(.92)';
+  btn.onmouseup = btn.onmouseleave = () => btn.style.transform = '';
+  document.querySelector('.toolbar').appendChild(btn);
+
+  // — каркас окна —
+  const ov = document.createElement('div');
+  ov.id = 'cmdsOverlay';
+  ov.innerHTML =
+    '<div id="cmdsBox">' +
+      '<div class="cmds-head">' +
+        '<div class="cmds-title"><span class="dot">☰</span>Команды</div>' +
+        '<span style="display:flex;gap:8px;">' +
+          '<button class="cmds-hbtn cmds-reload" id="cmdsReload">↻ Обновить</button>' +
+          '<button class="cmds-hbtn cmds-close" id="cmdsClose">✕</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="cmds-body" id="cmdsBody"></div>' +
+    '</div>';
+  document.body.appendChild(ov);
+
+  const body = document.getElementById('cmdsBody');
+
+  // — разбор файла: «название: { текст }» с вложенными кнопками —
+  // (логика не менялась ни на символ)
+  function parseSections(text) {
+    const out = [];
+    const re = /([^\n{]+?)\s*:\s*\{/g;
+    let i = 0;
+    while (true) {
+      re.lastIndex = i;
+      const hit = re.exec(text);
+      if (!hit) break;
+      const name = hit[1].trim();
+      let depth = 1, j = hit.index + hit[0].length;
+      while (j < text.length && depth > 0) {
+        if (text[j] === '{') depth++;
+        else if (text[j] === '}') depth--;
+        j++;
+      }
+      if (depth > 0) break;
+      const content = text.slice(hit.index + hit[0].length, j - 1);
+      out.push({ name, content, kids: parseSections(content) });
+      i = j;
+    }
+    for (const s of out) {
+      let plain = '', last = 0;
+      const re2 = /([^\n{]+?)\s*:\s*\{/g;
+      const spans = [];
+      let k = 0;
+      while (true) {
+        re2.lastIndex = k;
+        const h2 = re2.exec(s.content);
+        if (!h2) break;
+        let d = 1, m = h2.index + h2[0].length;
+        while (m < s.content.length && d > 0) {
+          if (s.content[m] === '{') d++;
+          else if (s.content[m] === '}') d--;
+          m++;
+        }
+        if (d > 0) break;
+        spans.push([h2.index, m]);
+        k = m;
+      }
+      for (const [a, b] of spans) { plain += s.content.slice(last, a); last = b; }
+      plain += s.content.slice(last);
+      s.plain = plain.trim();
+    }
+    return out;
+  }
+
+  // — отрисовка раздела (рекурсивно: кнопки внутри кнопок) —
+  function addSectionTo(sec, depth, container) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cmds-sec' + (depth > 0 ? ' nested' : '');
+
+    const b = document.createElement('button');
+    b.className = 'cmds-btn';
+    b.innerHTML =
+      '<span class="chev">▶</span><span>' + esc(sec.name) + '</span>';
+    const panel = document.createElement('div');
+    panel.className = 'cmds-panel';
+    panel.style.display = 'none';
+
+    if (sec.plain) {
+      const pre = document.createElement('pre');
+      pre.className = 'cmds-pre';
+      pre.textContent = sec.plain;
+      panel.appendChild(pre);
+    }
+
+    const kidsBox = document.createElement('div');
+    if (sec.kids && sec.kids.length) {
+      for (const kid of sec.kids) addSectionTo(kid, depth + 1, kidsBox);
+      panel.appendChild(kidsBox);
+    }
+
+    b.onclick = () => {
+      const open = panel.style.display === 'none';
+      panel.style.display = open ? 'block' : 'none';
+      b.classList.toggle('open', open);
+    };
+
+    wrap.appendChild(b);
+    wrap.appendChild(panel);
+    container.appendChild(wrap);
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function showMsg(text, isLink) {
+    body.innerHTML = '';
+    const p = document.createElement('div');
+    p.className = 'cmds-msg';
+    p.innerHTML = text;
+    body.appendChild(p);
+  }
+
+  function render(sections) {
+    body.innerHTML = '';
+    if (!sections.length) {
+      showMsg('В файле не нашлось ни одного раздела вида «название: { … }».');
+      return;
+    }
+    const cnt = document.createElement('div');
+    cnt.className = 'cmds-count';
+    cnt.textContent = 'Разделов: ' + sections.length;
+    body.appendChild(cnt);
+    for (const s of sections) addSectionTo(s, 0, body);
+  }
+
+  // — загрузка: сначала кэш, потом сеть —
+  function load(force) {
+    if (!force) {
+      const saved = localStorage.getItem(CACHE_KEY);
+      if (saved) {
+        try { render(JSON.parse(saved)); return; } catch (e) {}
+      }
+    }
+    showMsg('Загружаю…');
+    const tryUrl = i => {
+      if (i >= RAW_URLS.length) {
+        showMsg('Не смог загрузить файл (нет сети или он недоступен).<br>' +
+          'Проверь интернет и нажми «Обновить», либо открой вручную: ' +
+          '<a href="https://github.com/alataswel4-crypto/welyano_language/blob/main/kjomadkonstruktor.html" ' +
+          'target="_blank">kjomadkonstruktor.html</a>');
+        return;
+      }
+      fetch(RAW_URLS[i])
+        .then(r => r.ok ? r.text() : Promise.reject())
+        .then(text => {
+          const sections = parseSections(text);
+          if (!sections.length) return tryUrl(i + 1);
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(sections)); } catch (e) {}
+          render(sections);
+        })
+        .catch(() => tryUrl(i + 1));
+    };
+    tryUrl(0);
+  }
+
+  btn.onclick = () => {
+    ov.classList.add('open');
+    load(false);
+  };
+  document.getElementById('cmdsReload').onclick = () => load(true);
+  document.getElementById('cmdsClose').onclick = () =>
+    ov.classList.remove('open');
+  ov.onclick = e => {
+    if (e.target === ov) ov.classList.remove('open');
+  };
 })();
 </script>
 
