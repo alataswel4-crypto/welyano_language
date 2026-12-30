@@ -64,9 +64,7 @@
   #runwin .close {
     background: #e6273e; color: #fff; padding: 6px 14px; border-radius: 10px;
   }
-  #runwin .stage {
-    flex: 1; position: relative; min-height: 0;
-  }
+  #runwin .stage { flex: 1; position: relative; min-height: 0; }
   #runwin .stage canvas {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
@@ -148,7 +146,6 @@
   .dateCol div.sel { background: #e6273e; color: #fff; font-weight: 700; border-radius: 8px; }
   #dateOk { background: #e6273e; color: #fff; padding: 10px 24px; }
   .dateField { cursor: pointer; }
-
 </style>
 </head>
 <body>
@@ -172,7 +169,6 @@
           <button id="closewin" class="close">✕</button>
         </span>
       </div>
-      
       <div class="stage" id="stage">
         <canvas id="cv"></canvas>
       </div>
@@ -220,7 +216,6 @@
   </div>
 
 <script>
-  
 // ===== Словарь языка =====
 const COMMANDS = [
   { name: 'квадрат',       stems: ['квадр'],   kind: 'rect' },
@@ -238,7 +233,6 @@ const COMMANDS = [
   { name: 'галочка',    stems: ['галочк', 'галоч'],         kind: 'checkbox' }
 ];
 
-// Типы поля ввода — слова-модификаторы, работают в любом месте строки
 const INPUT_TYPES = [
   { stems: ['номер'],    type: 'number' },
   { stems: ['пароль'],   type: 'password' },
@@ -249,9 +243,6 @@ const INPUT_TYPES = [
   { stems: ['время'],    type: 'time' },
   { stems: ['поиск'],    type: 'search' }
 ];
-
-
-
 
 const COLORS = [
   { name: 'красный',    stems: ['красн'],                  hex: '#e6194b' },
@@ -271,6 +262,10 @@ const COLORS = [
 const STOPWORDS = new Set([
   'на', 'в', 'во', 'из', 'от', 'до', 'по', 'к', 'и', 'за', 'у', 'при', 'с', 'со'
 ]);
+
+const DIR_RE = /^(влево|вправо|вверх|вниз)/;
+const TRIGGER_STEMS = ['нажат', 'нажим', 'клик', 'кликн', 'тап', 'тапн', 'касани', 'косн'];
+const MOVE_STEMS = ['перенес', 'перенос', 'перемещ'];
 
 const stage = document.getElementById('stage');
 const cv    = document.getElementById('cv');
@@ -310,41 +305,31 @@ function splitNumUnit(t) {
 
 const isSecUnit = t => /^(с|c|сек|cек|секунд\w*|cекунд\w*)$/i.test(t);
 
-// Кавычки всех видов: "п", «п», „п“, “п”
 const QUOTE_RE = /"([^"]*)"|«([^»]*)»|„([^“]*)“|“([^”]*)”/g;
 
-// ===== Разбор строки: 1 строка = 1 команда =====
-// «3 угол», «3угольник» — N-угольник (цифра ПЕРЕД словом на «уголь…»);
-// «угол 3», «угол3» — задать угол номер 3 (слово «угол» ПЕРЕД цифрой).
-// Число-значение угла никогда не склеивается со следующим «угол…».
-// Событие: «При нажатии на "п" перенести "за" на координаты 200 и 200».
-// Имена читаются СЛЕВА НАПРАВО на своих местах — поэтому «первое имя до
-// триггера» и «имена после триггера» определяются честно.
-function parseLine(line, knownIds = []) {
-
-  // Токенизация куска строки без кавычек
-  function tokenize(chunk) {
-    const clean = chunk.toLowerCase().replace(/ё/g, 'е');
-    const raw = clean.replace(/[^а-яa-z0-9\s.-]/gi, ' ').split(/\s+/).filter(Boolean);
-    const out = [];
-    for (let i = 0; i < raw.length; i++) {
-      const t = raw[i];
-      const angGlued = t.match(/^угол(\d+)$/);
-      if (angGlued) { out.push({ angleNum: parseInt(angGlued[1], 10) }); continue; }
-      const glued = t.match(/^(\d+)(уголь[а-я]*)$/);
-      if (glued) { out.push({ poly: parseInt(glued[1], 10) }); continue; }
-      if (/^\d+$/.test(t) && raw[i + 1] && /^уголь/.test(raw[i + 1])) {
-        out.push({ poly: parseInt(t, 10) });
-        i++;
-        continue;
-      }
-      if (/^уголь/.test(t)) { out.push({ lonelyPoly: t }); continue; }
-      out.push(t);
+function tokenize(chunk) {
+  const clean = chunk.toLowerCase().replace(/ё/g, 'е');
+  const raw = clean.replace(/[^а-яa-z0-9\s.-]/gi, ' ').split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const t = raw[i];
+    const angGlued = t.match(/^угол(\d+)$/);
+    if (angGlued) { out.push({ angleNum: parseInt(angGlued[1], 10) }); continue; }
+    const glued = t.match(/^(\d+)(уголь[а-я]*)$/);
+    if (glued) { out.push({ poly: parseInt(glued[1], 10) }); continue; }
+    if (/^\d+$/.test(t) && raw[i + 1] && /^уголь/.test(raw[i + 1])) {
+      out.push({ poly: parseInt(t, 10) });
+      i++;
+      continue;
     }
-    return out;
+    if (/^уголь/.test(t)) { out.push({ lonelyPoly: t }); continue; }
+    out.push(t);
   }
+  return out;
+}
 
-  // Строка разбирается слева направо: имя в кавычках — токен на своём месте
+// ===== Разбор строки: 1 строка = 1 команда =====
+function parseLine(line, knownIds = []) {
   const quoted = [];
   const words = [];
   {
@@ -361,49 +346,30 @@ function parseLine(line, knownIds = []) {
     for (const t of tokenize(rest)) words.push(t);
   }
 
-  const dropped = [];
+  const dropped = [], notes = [], bare = [], extra = [];
+  const moveTokens = [], angles = {};
   let cmd = null, color = null;
   let x = null, y = null, w = null, h = null;
-  let marker = null;
-  let coordMode = false;
-  let centered = false;
-  let centerMove = false;
-  let moveMode = false;
-  let everyMode = false;
-  let everyVal = null;
-  let everySec = null;
-  let moveDir = null;
-  let dirX = null, dirY = null;
-  
+  let marker = null, coordMode = false, centered = false;
+  let moveMode = false, centerMove = false;
+  let moveDir = null, dirX = null, dirY = null;
+  let everyMode = false, everyVal = null, everySec = null;
   let preMoveWords = null;
-  const bare = [];
-  const extra = [];
-  const moveTokens = [];
-  const angles = {};
-  let angleWord = false;
-  let angleIdx = null;
-  let circleAngle = false;
-  const notes = [];
+  let angleWord = false, angleIdx = null, circleAngle = false;
 
-  // Режим события
-  let evMode = false;
-  let evQuotedStart = 0; // сколько имён встретилось ДО слова-триггера
-  let evColor = null;
-  let evCmd = null;
-  let evW = null, evH = null;
+  // Событие
+  let evMode = false, evQuotedStart = 0, preTriggerWords = null;
+  let evColor = null, evCmd = null, evW = null, evH = null;
   const evAngles = {};
-  let evMove = false;
+  let evMove = false, evMoveDir = null, evDirX = null, evDirY = null;
   const evMoveTokens = [];
-  let preTriggerWords = null;
 
   for (let wi = 0; wi < words.length; wi++) {
     const wd = words[wi];
 
-    // имя в кавычках — встретилось на своём месте в строке
     if (wd.name !== undefined) { quoted.push(wd.name); continue; }
 
     if (typeof wd !== 'string') {
-      // «угол3» слитно — задать угол номер N
       if (wd.angleNum !== undefined) {
         if (cmd && cmd.kind === 'round') {
           notes.push('у круга нет углов — числа после «угол» не использую');
@@ -415,13 +381,9 @@ function parseLine(line, knownIds = []) {
         angleWord = false;
         continue;
       }
-      // «3угольник» — многоугольник
       if (wd.poly >= 3) {
-        if (cmd && cmd.kind === 'poly' && cmd.sides === wd.poly) {
-          // повтор той же команды — не мешает
-        } else {
+        if (!(cmd && cmd.kind === 'poly' && cmd.sides === wd.poly))
           cmd = { name: wd.poly + 'угольник', kind: 'poly', sides: wd.poly };
-        }
       } else {
         notes.push(`угольника из ${wd.poly} углов не бывает`);
       }
@@ -429,43 +391,39 @@ function parseLine(line, knownIds = []) {
     }
     if (wd.lonelyPoly) { dropped.push('угольник без числа — не понял, сколько углов'); continue; }
 
-    // имя объекта без кавычек внутри события или переноса — тоже имя.
-    // Проверяем ДО служебных слов, иначе «за» улетит в предлоги.
-    if ((evMode || moveMode) && knownIds.includes(wd)) {
+    const isDir = DIR_RE.test(wd);
+
+    // Имя без кавычек в переносе или событии — тоже имя,
+    // но слова-направления внутри переноса именем не считаются
+    if ((evMode || moveMode) && knownIds.includes(wd) && !(isDir && (moveMode || evMove))) {
       quoted.push(wd);
       continue;
     }
-    // «с» после числа в режиме «каждые» — до списка служебных слов
+
+    // «с» после числа: интервал, длительность переноса, длительность события
     if (everyMode && isSecUnit(wd)) {
       everySec = everyVal !== null ? everyVal : 1;
       everyVal = null;
       everyMode = false;
       continue;
     }
-    
-    // направления: «влево на 50», «вправо на 70», «вверх», «вниз»
-    if (moveMode && /^(влево|вправо|вверх|вниз)/.test(wd)) {
-      moveDir = wd;
-      continue;
-    }
-    // «с» после числа в режиме переноса — до списка служебных слов,
-    // иначе «за 2 с» теряет длительность, а «2» становится координатой
-    if (moveMode && isSecUnit(wd)) {
-      moveTokens.push({ sec: true });
-      continue;
-    }
+    if (moveMode && isSecUnit(wd)) { moveTokens.push({ sec: true }); continue; }
+    if (evMove && isSecUnit(wd))   { evMoveTokens.push({ sec: true }); continue; }
+
     if (STOPWORDS.has(wd)) continue;
-    
+
+    // направления: «влево на 50», «вправо на 70», «вверх», «вниз»
+    if (moveMode && isDir) { moveDir = wd; continue; }
+    if (evMove && isDir)   { evMoveDir = wd; continue; }
+
     // «каждые 10 секунд …» — повтор действия
-    
     if (!evMode && /^кажд/.test(wd)) {
-      
       everyMode = true;
       everyVal = null;
       everySec = null;
       continue;
     }
-    
+
     if (wd === 'x' || wd === 'икс') {
       if (moveMode) moveTokens.push({ marker: 'x' });
       else if (evMove) evMoveTokens.push({ marker: 'x' });
@@ -479,7 +437,6 @@ function parseLine(line, knownIds = []) {
       continue;
     }
 
-    // слово «угол» — начало задания угла
     if (/^угол/.test(wd)) {
       if (cmd && cmd.kind === 'round') {
         notes.push('у круга нет углов — числа после «угол» не использую');
@@ -495,41 +452,52 @@ function parseLine(line, knownIds = []) {
     const numInfo = splitNumUnit(wd);
     if (numInfo) {
       const num = numInfo.num;
+
       if (everyMode) {
         if (numInfo.sec) { everySec = num; everyVal = null; everyMode = false; continue; }
         if (everyVal === null) { everyVal = num; continue; }
         everyMode = false;
+        // дальше число обрабатывается как обычное (направление, длительность)
       }
-      
-      if (numInfo.sec && moveMode) {
-        
-        moveTokens.push({ num });
-        moveTokens.push({ sec: true });
-        continue;
-      }
+
       if (moveDir) {
-        const sg = (moveDir === 'влево' || moveDir === 'вверх') ? -1 : 1;
-        if (moveDir === 'влево' || moveDir === 'вправо')
-          dirX = (dirX || 0) + sg * num;
-        else
-          dirY = (dirY || 0) + sg * num;
+        const mDir = moveDir.match(/^(влево|вправо|вверх|вниз)/);
+        if (mDir) {
+          const horiz = /^(влево|вправо)/.test(mDir[1]);
+          const neg = /^(влево|вверх)/.test(mDir[1]);
+          if (horiz) dirX = (dirX || 0) + (neg ? -1 : 1) * num;
+          else dirY = (dirY || 0) + (neg ? -1 : 1) * num;
+        }
         moveDir = null;
         continue;
       }
-      if (moveMode) { moveTokens.push({ num }); continue; }
-      
+      if (moveMode) {
+        moveTokens.push({ num });
+        if (numInfo.sec) moveTokens.push({ sec: true });
+        continue;
+      }
+
+      if (evMoveDir) {
+        const mDir = evMoveDir.match(/^(влево|вправо|вверх|вниз)/);
+        if (mDir) {
+          const horiz = /^(влево|вправо)/.test(mDir[1]);
+          const neg = /^(влево|вверх)/.test(mDir[1]);
+          if (horiz) evDirX = (evDirX || 0) + (neg ? -1 : 1) * num;
+          else evDirY = (evDirY || 0) + (neg ? -1 : 1) * num;
+        }
+        evMoveDir = null;
+        continue;
+      }
       if (evMove) {
-        evMoveTokens.push(numInfo.sec ? { sec: true } : { num });
+        evMoveTokens.push({ num });
+        if (numInfo.sec) evMoveTokens.push({ sec: true });
         continue;
       }
       if (numInfo.sec && evMode) { evMoveTokens.push({ sec: true }); continue; }
 
       if (circleAngle) { dropped.push(String(num)); continue; }
 
-      if (angleWord && angleIdx === null) {
-        angleIdx = num;
-        continue;
-      }
+      if (angleWord && angleIdx === null) { angleIdx = num; continue; }
       if (angleIdx !== null) {
         (evMode ? evAngles : angles)[angleIdx] = num;
         angleIdx = null;
@@ -544,7 +512,6 @@ function parseLine(line, knownIds = []) {
         continue;
       }
 
-      // команды ещё нет, а число стоит перед «угол…» — это Nугольник
       const nxt = words[wi + 1];
       if (!cmd && typeof nxt === 'string' && /^угол/.test(nxt) &&
           Number.isInteger(num) && num >= 3) {
@@ -563,18 +530,8 @@ function parseLine(line, knownIds = []) {
       continue;
     }
 
-    if (everyMode && !moveMode && isSecUnit(wd)) {
-      everySec = everyVal !== null ? everyVal : 1;
-      everyVal = null;
-      continue;
-    }
-    if (moveMode && isSecUnit(wd)) {
-      moveTokens.push({ sec: true });
-      continue;
-    }
-    
-    // Триггер события: «при нажатии», «по нажатию», «при клике», «клик», «тап»
-    if (!evMode && matchesStem(wd, ['нажат', 'нажим', 'клик', 'кликн', 'тап', 'тапн', 'касани', 'косн'])) {
+    // Триггер события
+    if (!evMode && matchesStem(wd, TRIGGER_STEMS)) {
       evMode = true;
       evQuotedStart = quoted.length;
       preTriggerWords = dropped.slice();
@@ -582,9 +539,8 @@ function parseLine(line, knownIds = []) {
     }
 
     if (evMode) {
-      if (matchesStem(wd, ['перенес', 'перенос'])) { evMove = true; continue; }
+      if (matchesStem(wd, MOVE_STEMS)) { evMove = true; continue; }
       if (matchesStem(wd, ['координат'])) continue;
-      // смена формы: «… при нажатии круг»
       if (!evCmd) {
         for (const c of COMMANDS) {
           if (matchesStem(wd, c.stems)) { evCmd = c; break; }
@@ -601,7 +557,6 @@ function parseLine(line, knownIds = []) {
       continue;
     }
 
-    // тип ввода: «номер», «пароль» и др. — в любом месте строки
     const itHit = INPUT_TYPES.find(t => matchesStem(wd, t.stems));
     if (itHit && (!cmd || cmd.kind === 'input')) {
       cmd = { name: 'ввод', kind: 'input', inputType: itHit.type };
@@ -614,8 +569,6 @@ function parseLine(line, knownIds = []) {
       }
       if (cmd) continue;
     }
-
-    // повтор команды того же вида («номер ввод», «квадрат прямоугольник») — не мешает
     if (cmd) {
       const dup = COMMANDS.find(c => matchesStem(wd, c.stems));
       if (dup && dup.kind === cmd.kind) continue;
@@ -633,20 +586,19 @@ function parseLine(line, knownIds = []) {
       continue;
     }
     if (!coordMode && !moveMode && matchesStem(wd, ['координат'])) { coordMode = true; continue; }
-    if (!moveMode && matchesStem(wd, ['перенес', 'перенос', 'перемещ'])) {
+    if (!moveMode && matchesStem(wd, MOVE_STEMS)) {
       moveMode = true;
       coordMode = false;
       marker = null;
       preMoveWords = dropped.slice();
       continue;
     }
-    
 
     dropped.push(wd);
   }
   if (angleIdx !== null) notes.push(`не понял величину угла ${angleIdx}`);
 
-  // Перенос внутри события: «перенес в 200 100 за 2 с»
+  // Перенос внутри события: «перенес на координаты 200 100 за 2 с»
   let evDestX = null, evDestY = null, evDur = null;
   {
     const mnums = [];
@@ -703,9 +655,6 @@ function parseLine(line, knownIds = []) {
     }
   }
 
-  // Кто по кому: имя ДО триггера («"пр" при нажатии…») — по нему нажимают.
-  // Имена ПОСЛЕ триггера: первое — по кому нажимают (если до триггера имён
-  // не было), следующее — кого меняем. Второго имени нет — меняем нажатую.
   let evTrigger = null, evTarget = null;
   if (evMode) {
     if (evQuotedStart > 0) {
@@ -717,17 +666,18 @@ function parseLine(line, knownIds = []) {
       evTarget = quoted[1] || evTrigger;
     }
   }
+  // Сдвиг по одной оси — тоже полноценное событие
   const hasEv = evMode && evTrigger && (evColor || evCmd || evW !== null || evH !== null ||
-    Object.keys(evAngles).length > 0 || (evMove && evDestX !== null && evDestY !== null));
+    Object.keys(evAngles).length > 0 ||
+    (evMove && (evDestX !== null || evDestY !== null ||
+                evDirX !== null || evDirY !== null)));
 
   return {
     cmd, color, x, y, w, h, extra, angles, notes,
     move: moveMode, destX, destY, dur, mExtra,
     dirX, dirY,
-    
     centered, centerMove,
     every: everySec,
-    
     id: quoted.length ? quoted[0] : null,
     extraIds: quoted.slice(1),
     idTarget: (preMoveWords && preMoveWords.length) ? preTriggerFallback(preMoveWords, quoted) : null,
@@ -739,12 +689,14 @@ function parseLine(line, knownIds = []) {
       cmd: evCmd,
       w: evW, h: evH,
       angles: evAngles,
-      move: (evMove && evDestX !== null && evDestY !== null)
-        ? { x: evDestX, y: evDestY, dur: Math.max(0, evDur || 0) } : null
+      move: evMove ? {
+        x: evDestX, y: evDestY,
+        dur: Math.max(0, evDur || 0),
+        dirX: evDirX, dirY: evDirY
+      } : null
     } : null
   };
 
-  // Имя переноса: имя в кавычках в этой строке сильнее, чем слово до «перенес»
   function preTriggerFallback(preWords, q) {
     if (q.length) return q[q.length - 1];
     return preWords[0] || null;
@@ -753,15 +705,6 @@ function parseLine(line, knownIds = []) {
 
 const DEF_SIZE = 90, MARGIN = 10;
 
-// Построение многоугольника по внутренним углам.
-// СХЕМА:
-//   угол 1 — самый левый угол (у треугольника — левый конец основания);
-//   остальные углы — по часовой стрелке;
-//   у треугольника основание (сторона напротив угла 2) строго горизонтальное.
-//
-// Длины сторон: базово все 1, а подгоняются две стороны, СОСЕДНИЕ с самым
-// острым из заданных углов. Если решить не удалось — пробуются пары вокруг
-// остальных заданных углов, потом стороны 1 и 2.
 function polygonByAngles(name, w, h, sides, anglesSpec, notes) {
   const targetSum = (sides - 2) * 180;
 
@@ -850,7 +793,6 @@ function polygonByAngles(name, w, h, sides, anglesSpec, notes) {
     pts.push([last[0] + lens[k] * dirs[k][0], last[1] + lens[k] * dirs[k][1]]);
   }
 
-  // Вписывание в рамку с сохранением пропорций — углы не искажаются
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [px, py] of pts) {
     if (px < minX) minX = px; if (px > maxX) maxX = px;
@@ -876,12 +818,10 @@ function makeSvg(shape) {
     const wt = shape.cmd.kind === 'title' ? ' font-weight="bold"' : '';
     return `<text${idAttr} x="${shape.x}" y="${shape.y + fs}" font-family="Segoe UI, Arial, sans-serif" font-size="${fs}"${wt}${fillAttr}>${t}</text>`;
   }
-  
   if (shape.tagType === 'rect') {
     return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}"${idAttr}${fillAttr}/>`;
   }
   if (shape.tagType === 'input') {
-    
     const esc = v => (v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const shown = esc(shape.value || shape.text);
     return `<g${idAttr}><rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/><text x="${shape.x + 10}" y="${shape.y + shape.h / 2 + 6}" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="${shape.value ? '#000000' : '#999999'}">${shown}</text></g>`;
@@ -895,7 +835,6 @@ function makeSvg(shape) {
     return `<g${idAttr}><rect x="${shape.x}" y="${shape.y}" width="${size}" height="${size}" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>${chk}<text x="${shape.x + size + 10}" y="${shape.y + size / 2 + 6}" font-family="Segoe UI, Arial, sans-serif" font-size="16"${fillAttr}>${esc(shape.text)}</text></g>`;
   }
   if (shape.tagType === 'circle') {
-
     return `<circle cx="${shape.x + shape.w / 2}" cy="${shape.y + shape.h / 2}" r="${shape.w / 2}"${idAttr}${fillAttr}/>`;
   }
   if (shape.tagType === 'ellipse') {
@@ -907,10 +846,18 @@ function makeSvg(shape) {
 }
 
 function moveText(m) {
+  const hasDir = (m.dirX !== undefined && m.dirX !== null) ||
+                 (m.dirY !== undefined && m.dirY !== null);
+  if (hasDir) {
+    const parts = [];
+    if (m.dirX) parts.push(`${Math.abs(m.dirX)} ${m.dirX > 0 ? 'вправо' : 'влево'}`);
+    if (m.dirY) parts.push(`${Math.abs(m.dirY)} ${m.dirY > 0 ? 'вниз' : 'вверх'}`);
+    return `сдвиг на ${parts.join(', ')}`;
+  }
   return `перенос в ${m.toX}, ${m.toY}${m.dur ? ' за ' + m.dur + ' с' : ''}`;
 }
 
-// ===== Компиляция: текст → объекты, движения, лог =====
+// ===== Компиляция: текст → объекты, движения, правила, лог =====
 function compile(sizeW, sizeH) {
   const shapes = [];
   const idMap = {};
@@ -918,47 +865,47 @@ function compile(sizeW, sizeH) {
   const pendingMoves = [];
   const pendingEvents = [];
   const pendingIfs = [];
-  
+
   const lines = codeEl.value.split('\n');
   let n = 0;
 
   for (const raw of lines) {
     if (!raw.trim()) continue;
     n++;
-    // «если УСЛОВИЕ : ДЕЙСТВИЕ» (или ; или , — первый знак вне кавычек)
+
+    // «если УСЛОВИЕ : ДЕЙСТВИЕ» (или ; или , — первый знак вне кавычек;
+    // запятая внутри числа 1,5 разделителем не считается)
     let condStr = null, actStr = raw;
     {
       let inQ = false;
       for (let i = 0; i < raw.length; i++) {
         const ch = raw[i];
         if (ch === '"' || ch === '«' || ch === '„' || ch === '“') inQ = !inQ;
-        else if (!inQ && (ch === ':' || ch === ';' || ch === ',')) {
+        else if (!inQ && (ch === ':' || ch === ';' ||
+                 (ch === ',' && !/\d/.test(raw[i + 1] || ' ')))) {
           condStr = raw.slice(0, i);
           actStr = raw.slice(i + 1);
           break;
         }
       }
-      if (condStr !== null) {
-        actStr = actStr.replace(/^\s*то\s*/i, '');
-      }
+      if (condStr !== null) actStr = actStr.replace(/^\s*то\s*/i, '');
     }
+
     const isIf = condStr !== null && /^\s*если/i.test(condStr);
     if (isIf) {
       condStr = condStr.replace(/^\s*если\s*/i, '').replace(/\s*то\s*$/i, '');
       const cp = parseLine(condStr, Object.keys(idMap));
-      
       if (actStr.trim())
         pendingIfs.push({ n, cond: cp, action: actStr });
       else
         rows.push({ n, cls: 'bad', text: `Строка ${n}: после «если» нет действия` });
       continue;
     }
-    // если в строке был знак-разделитель, но «если» в начале нет —
-    // разбираем строку целиком, а не только правую часть
+
+    // в строке был знак-разделитель без «если» — разбираем строку целиком
     const p = parseLine(condStr !== null ? raw : actStr, Object.keys(idMap));
 
     if (p.cmd) {
-
       const isUiCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title' ||
         p.cmd.kind === 'input' || p.cmd.kind === 'checkbox';
       const isTextCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title';
@@ -996,9 +943,9 @@ function compile(sizeW, sizeH) {
         text: isUiCmd ? (p.id || '') : null, font,
         inputType: p.cmd.inputType || null, value: '', checked: false,
         tagType: null, moves: [], anim: [], svg: '', events: [],
+        loop: null,
         finalAngles: null, notes: p.notes.slice()
       };
-
 
       if (p.cmd.kind === 'rect' && hasAngles) {
         shape.notes.push('с заданными углами это уже четырёхугольник');
@@ -1025,7 +972,6 @@ function compile(sizeW, sizeH) {
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя` });
       } else if (!p.centerMove && (p.destX === null || p.destY === null) &&
                  p.dirX === null && p.dirY === null) {
-                   
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести «${targetId}»` });
       } else {
         pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY,
@@ -1033,9 +979,7 @@ function compile(sizeW, sizeH) {
           dirX: p.dirX, dirY: p.dirY,
           rel: (p.dirX !== null && p.dirX !== undefined) ||
                (p.dirY !== null && p.dirY !== undefined) });
-               
       }
-      
     } else if (p.event) {
       pendingEvents.push({ n, ...p.event });
     } else {
@@ -1044,6 +988,7 @@ function compile(sizeW, sizeH) {
     }
   }
 
+  // Правила «если»
   const rules = [];
   for (const r of pendingIfs) {
     const c = r.cond;
@@ -1065,7 +1010,6 @@ function compile(sizeW, sizeH) {
       else if (ap.destX !== null && ap.destY !== null)
         act = { kind: 'move', target: tgt, dx: 0, dy: 0, dur: Math.max(0, ap.dur || 0),
           absX: ap.destX, absY: ap.destY, every: ap.every };
-          
       else {
         rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, куда перенести` });
         continue;
@@ -1096,7 +1040,6 @@ function compile(sizeW, sizeH) {
 
   for (const m of pendingMoves) {
     const s = idMap[m.targetId];
-
     if (!s) {
       rows.push({ n: m.n, cls: 'bad', text: `Строка ${m.n}: нет объекта «${m.targetId}»` });
       continue;
@@ -1109,19 +1052,16 @@ function compile(sizeW, sizeH) {
     if (m.dirY !== null && m.dirY !== undefined)
       dy = (dy !== null ? dy : s.y) + m.dirY;
     if (m.center) {
-      
       const isT = s.cmd.kind === 'text' || s.cmd.kind === 'title';
       const dw = isT ? (s.font || 24) * 0.6 * (s.text || '').length : s.w;
       dx = Math.round((sizeW - dw) / 2);
     }
     if (m.every !== null && m.every !== undefined) {
       s.loop = { toX: dx, toY: dy !== null ? dy : cy, dur: m.dur, every: m.every,
-        rel: m.rel };
+        rel: m.rel, start: 0 };
       continue;
     }
-    
     s.moves.push({ toX: dx, toY: dy !== null ? dy : cy, dur: m.dur });
-    
   }
 
   for (const e of pendingEvents) {
@@ -1146,7 +1086,7 @@ function compile(sizeW, sizeH) {
               : s.points ? 'polygon'
               : s.cmd.kind === 'rect' ? 'rect'
               : (s.w !== s.h ? 'ellipse' : 'circle');
-              
+
     let cx = s.baseX, cy = s.baseY, acc = 0;
     for (const m of s.moves) {
       s.anim.push({ fromX: cx, fromY: cy, toX: m.toX, toY: m.toY, start: acc, dur: m.dur * 1000 });
@@ -1156,7 +1096,6 @@ function compile(sizeW, sizeH) {
     if (s.loop) { s.x = s.loop.toX; s.y = s.loop.toY; }
     else { s.x = cx; s.y = cy; }
     s.svg = makeSvg(s);
-    
     totalMs = Math.max(totalMs, acc);
   }
 
@@ -1166,19 +1105,22 @@ function compile(sizeW, sizeH) {
       : (s.tagType === 'input' || s.tagType === 'checkbox')
       ? `Строка ${s.n}: ${s.cmd.name} «${s.text}» ${s.w}${s.tagType === 'input' ? ' на ' + s.h : ''}`
       : `Строка ${s.n}: ${s.cmd.name} ${s.w} на ${s.h}`;
-    
+
     if (s.id && s.tagType !== 'text' && s.tagType !== 'input' && s.tagType !== 'checkbox')
       text += `, id «${s.id}»`;
-      
+
     if (s.anim.length) text += `, точка ${s.baseX}, ${s.baseY}`;
     if (s.finalAngles) {
       text += `, углы: ` + s.finalAngles.map((v, i) => `${i + 1} = ${v}°`).join(', ');
     }
     for (const m of s.moves) text += `, ${moveText(m)}`;
     if (s.loop)
-      text += `, каждые ${s.loop.every} с — перенос в ${s.loop.toX}, ${s.loop.toY}` +
+      text += `, каждые ${s.loop.every} с — ${s.loop.rel ? 'сдвиг' : 'перенос'}` +
+        (s.loop.rel
+          ? ` в ${s.loop.toX - s.baseX}, ${s.loop.toY - s.baseY}`
+          : ` в ${s.loop.toX}, ${s.loop.toY}`) +
         (s.loop.dur ? ` за ${s.loop.dur} с` : '');
-        
+
     for (const e of s.events) {
       const evParts = [];
       if (e.cmd) evParts.push(e.cmd.name);
@@ -1193,8 +1135,8 @@ function compile(sizeW, sizeH) {
     rows.push({ n: s.n, cls: 'ok', text });
   }
   rows.sort((a, b) => a.n - b.n);
+
   return { shapes, rows, totalMs, rules };
-  
 }
 
 function buildHtml(sizeW, sizeH) {
@@ -1246,7 +1188,6 @@ function drawShapeOnCanvas(ctx, shape, x, y) {
   } else if (shape.tagType === 'rect') {
     ctx.fillRect(x, y, shape.w, shape.h);
   } else if (shape.tagType === 'circle') {
-
     ctx.beginPath();
     ctx.arc(x + shape.w / 2, y + shape.h / 2, shape.w / 2, 0, Math.PI * 2);
     ctx.fill();
@@ -1268,19 +1209,18 @@ function drawShapeOnCanvas(ctx, shape, x, y) {
 
 function shapePosAt(shape, t) {
   if (shape.loop) {
+    const t0 = Math.max(0, t - (shape.loop.start || 0));
     const per = Math.max(1, shape.loop.every * 1000);
-    const dur = shape.loop.dur * 1000;
-    const cycles = Math.floor(t / per);
-    const k = dur ? Math.min((t % per) / dur, 1) : (t > 0 ? 1 : 0);
+    const dur = (shape.loop.dur || 0) * 1000;
+    const cycles = Math.floor(t0 / per);
+    const k = dur ? Math.min((t0 % per) / dur, 1) : (t0 > 0 ? 1 : 0);
     const steps = shape.loop.rel ? (cycles + k) : k;
     return {
       x: shape.baseX + (shape.loop.toX - shape.baseX) * steps,
       y: shape.baseY + (shape.loop.toY - shape.baseY) * steps
     };
   }
-  
   if (!shape.anim.length) return { x: shape.x, y: shape.y };
-  
   let cx = shape.anim[0].fromX, cy = shape.anim[0].fromY;
   for (const a of shape.anim) {
     if (t >= a.start + a.dur) { cx = a.toX; cy = a.toY; continue; }
@@ -1322,7 +1262,6 @@ function pointInShape(s, px, py) {
   if (s.tagType === 'rect') {
     return x0 >= 0 && y0 >= 0 && x0 <= s.w && y0 <= s.h;
   }
-  
   if (s.tagType === 'circle' || s.tagType === 'ellipse') {
     const dx = (x0 - s.w / 2) / (s.w / 2);
     const dy = (y0 - s.h / 2) / (s.h / 2);
@@ -1341,8 +1280,10 @@ function pointInShape(s, px, py) {
   return inside;
 }
 
-// Применение события: форма, цвет, размер, углы, перенос
-function applyEvent(s, ev) {
+// Применение события: цвет, форма, размер, углы, перенос (в точку или сдвиг)
+// now — текущее игровое время: анимация начинается сразу, без телепортов
+function applyEvent(s, ev, now) {
+  const t0 = (now === null || now === undefined) ? 0 : now;
   let changed = false;
   if (ev.color && ev.color !== s.color) { s.color = ev.color; changed = true; }
 
@@ -1356,7 +1297,6 @@ function applyEvent(s, ev) {
     (ev.cmd.name !== s.cmd.name || ev.cmd.kind !== s.cmd.kind);
   if (shapeChanged) { s.cmd = ev.cmd; changed = true; }
 
-  // Перестройка геометрии: смена фигуры, размера или углов
   if (shapeChanged || newW !== null || newH !== null || hasNewAngles) {
     if (s.cmd.kind === 'poly' || hasNewAngles) {
       const spec = {};
@@ -1375,12 +1315,20 @@ function applyEvent(s, ev) {
   }
 
   if (ev.move) {
-    s.anim.push({
-      fromX: s.x, fromY: s.y, toX: ev.move.x, toY: ev.move.y,
-      start: s.anim.length ? s.anim[s.anim.length - 1].start + s.anim[s.anim.length - 1].dur : 0,
-      dur: ev.move.dur * 1000
-    });
-    s.x = ev.move.x; s.y = ev.move.y;
+    const mx = (ev.move.x !== null && ev.move.x !== undefined)
+      ? ev.move.x : s.x + (ev.move.dirX || 0);
+    const my = (ev.move.y !== null && ev.move.y !== undefined)
+      ? ev.move.y : s.y + (ev.move.dirY || 0);
+    if (s.loop) {
+      s.baseX = mx; s.baseY = my;
+    } else {
+      s.anim.push({
+        fromX: s.x, fromY: s.y, toX: mx, toY: my,
+        start: t0,
+        dur: ev.move.dur * 1000
+      });
+    }
+    s.x = mx; s.y = my;
     changed = true;
   }
 
@@ -1390,7 +1338,6 @@ function applyEvent(s, ev) {
               : s.points ? 'polygon'
               : s.cmd.kind === 'rect' ? 'rect'
               : (s.w !== s.h ? 'ellipse' : 'circle');
-              
     s.svg = makeSvg(s);
   }
   return changed;
@@ -1415,17 +1362,15 @@ function runProgram() {
 
     const ctx = cv.getContext('2d');
     const { shapes, rows, totalMs, rules } = compile(cv.width, cv.height);
-    
+
     renderLog(rows);
     hasRun = true;
     let clock = 0;
 
-    // Поля ввода: настоящие поля поверх холста (старые убираем)
     for (const el of stage.querySelectorAll('input, .dateField')) el.remove();
     for (const s of shapes) {
       if (s.tagType !== 'input') continue;
 
-      // Дата: своё окошко с прокруткой дня, месяца и года
       if (s.cmd.inputType === 'date') {
         const btn = document.createElement('div');
         btn.className = 'dateField';
@@ -1444,7 +1389,6 @@ function runProgram() {
       el.inputMode = (s.cmd.inputType === 'number') ? 'numeric' : 'text';
       el.autocomplete = 'off';
       el.placeholder = s.text || '';
-      
       el.style.cssText = 'position:absolute;border:none;outline:none;background:transparent;' +
         'font:16px Segoe UI, Arial, sans-serif;color:#000000;padding:0 10px;';
       stage.appendChild(el);
@@ -1470,7 +1414,6 @@ function runProgram() {
             s.el.style.top = (pos.y * ky + (s.h * ky - 22) / 2) + 'px';
           }
         }
-        
       }
     }
     const loopOn = shapes.some(s => s.loop);
@@ -1488,12 +1431,14 @@ function runProgram() {
         const nx = t.absX !== undefined ? t.absX : s.x + t.dx;
         const ny = t.absY !== undefined ? t.absY : s.y + t.dy;
         if (t.every !== null && t.every !== undefined) {
-          // «каждые» внутри «если»: повтор, пока условие истинно
+          // «каждые» внутри «если»: повтор, пока условие истинно;
+          // отсчёт времени — от момента срабатывания
           s.baseX = s.x; s.baseY = s.y;
-          s.loop = { toX: nx, toY: ny, dur: t.dur, every: t.every, rel: t.absX === undefined };
+          s.loop = { toX: nx, toY: ny, dur: t.dur, every: t.every,
+            rel: t.absX === undefined, start: clock };
           s.x = nx; s.y = ny;
           s.svg = makeSvg(s);
-          logEvent(`Правило: каждые ${t.every} с — перенос «${s.id || 'фигуру'}» в ${Math.round(nx)}, ${Math.round(ny)}`);
+          logEvent(`Правило: каждые ${t.every} с — ${s.loop.rel ? 'сдвиг' : 'перенос'} «${s.id || 'фигуру'}» в ${Math.round(nx)}, ${Math.round(ny)}`);
         } else {
           if (s.loop) { s.baseX = nx; s.baseY = ny; }
           s.anim.push({ fromX: s.x, fromY: s.y, toX: nx, toY: ny, start: clock, dur: t.dur * 1000 });
@@ -1501,8 +1446,7 @@ function runProgram() {
           s.svg = makeSvg(s);
           logEvent(`Правило: перенёс «${s.id || 'фигуру'}» в ${Math.round(nx)}, ${Math.round(ny)}`);
         }
-      } else if (applyEvent(t.target, t.ev)) {
-
+      } else if (applyEvent(t.target, t.ev, clock)) {
         logEvent(`Правило: изменил «${t.target.id || 'фигуру'}»`);
       }
       drawAll();
@@ -1520,7 +1464,6 @@ function runProgram() {
           r.act.target.svg = makeSvg(r.act.target);
         }
         r.was = now;
-
       }
     }
 
@@ -1538,8 +1481,7 @@ function runProgram() {
       checkRules();
     }
 
-    
-    // Нажатие: ищем самую верхнюю фигуру с событием под пальцем
+    // Нажатие: ищем самую верхнюю фигуру под пальцем
     cv.onclick = e => {
       const r = cv.getBoundingClientRect();
       const px = (e.clientX - r.left) * (cv.width / r.width);
@@ -1560,17 +1502,16 @@ function runProgram() {
         if (!s.events.length) continue;
 
         const parts = [];
-        
         for (const ev of s.events) {
           const victim = ev.targetShape || s;
           const before = { color: victim.color };
-          if (applyEvent(victim, ev)) {
+          if (applyEvent(victim, ev, clock)) {
             const who = victim.id || 'фигура';
             if (ev.cmd) parts.push(`форма «${who}»`);
             if (ev.color && ev.color !== before.color) parts.push(`цвет «${who}»`);
             if (ev.w !== null || ev.h !== null) parts.push(`размер «${who}»`);
             if (ev.angles && Object.keys(ev.angles).length) parts.push(`углы «${who}»`);
-            if (ev.move) parts.push(`перенос «${who}»`);
+            if (ev.move) parts.push(`${moveText(ev.move)} — «${who}»`);
           }
         }
         if (parts.length) {
@@ -1584,7 +1525,6 @@ function runProgram() {
 }
 
 document.getElementById('runBtn').onclick = runProgram;
-
 document.getElementById('closewin').onclick = () =>
   win.classList.remove('open');
 
@@ -1637,6 +1577,7 @@ document.getElementById('saveBtn').onclick = () => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
+
 // ===== Консоль =====
 function addConsole(text, cls = 'ok') {
   const list = document.getElementById('consoleList');
@@ -1671,6 +1612,7 @@ document.getElementById('consoleSend').onclick = sendConsole;
 document.getElementById('consoleInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') sendConsole();
 });
+
 // ===== Своя дата: окно с тремя прокручиваемыми колонками =====
 let dateTarget = null, dY = 2026, dM = 1, dD = 1;
 
@@ -1726,7 +1668,6 @@ document.getElementById('dateOverlay').onclick = e => {
   if (e.target.id === 'dateOverlay')
     document.getElementById('dateOverlay').classList.remove('open');
 };
-
 </script>
 
 </body>
