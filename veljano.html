@@ -4090,7 +4090,27 @@ showDesktop();
 })();
 </script>
 
-<script>fetch('https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/style.js').then(r=>r.text()).then(c=>(0,eval)(c)).catch(e=>console.error('style.js не загрузился:',e))</script>
+<script>
+(function(){
+  var URL='https://raw.githubusercontent.com/alataswel4-crypto/welyano_language/main/style.js';
+  function run(c){try{(0,eval)(c)}catch(e){console.error('style.js: ошибка внутри кода:',e)}}
+  var cached=null;
+  try{cached=localStorage.getItem('veljano_stylejs_cache')}catch(e){}
+  if(cached){run(cached)}
+  fetch(URL).then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.text();
+  }).then(function(c){
+    if(c!==cached){
+      try{localStorage.setItem('veljano_stylejs_cache',c)}catch(e){}
+      if(cached){location.reload()}else{run(c)}
+    }
+  }).catch(function(e){
+    if(!cached)console.error('style.js не загрузился (нет сети?):',e);
+  });
+})();
+</script>
+
 
 </body>
 </html>
