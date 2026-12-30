@@ -1822,5 +1822,314 @@ document.getElementById('dateOverlay').onclick = e => {
 };
 </script>
 
+
+
+
+
+<script>
+// ===== 3Д v2: матричное вращение, куб с гранями, шар с бликом =====
+(function () {
+  const QUOTE_RE3 = /"[^"]*"|«[^»]*»|„[^“]*“|“[^”]*”/g;
+  let cv3d = null;
+
+  function stripQuoted(s) { return s.replace(QUOTE_RE3, ' '); }
+  function getIds(s) {
+    const out = []; let m;
+    QUOTE_RE3.lastIndex = 0;
+    while ((m = QUOTE_RE3.exec(s))) out.push(m[0].slice(1, -1).trim());
+    return out.filter(Boolean);
+  }
+  function words3(line) {
+    return tokenize(stripQuoted(line.toLowerCase().replace(/ё/g, 'е')));
+  }
+  function has3d(line) {
+    return words3(line).some(w => typeof w === 'string' &&
+      (/^3д/.test(w) || w.startsWith('куб') || w.startsWith('шар')));
+  }
+
+  function parse3dLines() {
+    const objs = [], rows = [];
+    let enabled = false, n = 0;
+    for (const raw of codeEl.value.split('\n')) {
+      if (!raw.trim()) continue;
+      n++;
+      if (!has3d(raw)) continue;
+      const ws = words3(raw);
+      if (ws.some(w => typeof w === 'string' && /^3д/.test(w))) {
+        enabled = true;
+        rows.push(`Строка ${n}: 3Д — сцена создана`);
+        continue;
+      }
+      let kind = null;
+      for (const w of ws) {
+        if (typeof w !== 'string') continue;
+        if (w.startsWith('куб')) kind = 'cube';
+        else if (w.startsWith('шар')) kind = 'sphere';
+      }
+      if (!kind) continue;
+      const nums = (stripQuoted(raw.toLowerCase()).match(/-?\d+(?:[.,]\d+)?/g) || [])
+        .map(v => parseFloat(v.replace(',', '.')));
+      const col = COLORS.find(c => ws.some(w =>
+        typeof w === 'string' && matchesStem(w, c.stems)));
+      const o = {
+        kind, n,
+        x: nums[0] || 0, y: nums[1] || 0, z: nums[2] || 0,
+        size: nums[3] || 100,
+        color: col || null,
+        id: getIds(raw)[0] || null
+      };
+      objs.push(o);
+      rows.push(`Строка ${n}: ${kind === 'cube' ? 'куб' : 'шар'} в ${o.x}, ${o.y}, ${o.z}` +
+        ` (размер ${o.size})` + (o.color ? `, цвет ${o.color.name}` : '') +
+        (o.id ? `, id «${o.id}»` : ''));
+    }
+    if (objs.length && !enabled)
+      rows.unshift('3Д включён автоматически — нашлись куб или шар');
+    return { objs, rows };
+  }
+
+  // --- матрица вида: вращаем сцену, а не углы ---
+  let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+  function matMul(A, B) {
+    const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        C[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+    return C;
+  }
+  function rotX(a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return [[1, 0, 0], [0, c, -s], [0, s, c]];
+  }
+  function rotY(a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+  }
+  function tf(p) {
+    return {
+      x: M[0][0] * p.x + M[0][1] * p.y + M[0][2] * p.z,
+      y: M[1][0] * p.x + M[1][1] * p.y + M[1][2] * p.z,
+      z: M[2][0] * p.x + M[2][1] * p.y + M[2][2] * p.z
+    };
+  }
+
+  // --- камера ---
+  const CAM = 600, FOC = 600;
+  function project(v, w, h) {
+    const k = FOC / (CAM - v.z);
+    const s = Math.min(w, h) / 700;
+    return { x: w / 2 + v.x * k * s, y: h / 2 - v.y * k * s + h * 0.06, z: v.z, k };
+  }
+
+  function shadeHex(hex, f) {
+    if (!hex) hex = '#9a8f85';
+    const v = hex.replace('#', '');
+    const r = Math.min(255, Math.round(parseInt(v.slice(0, 2), 16) * f));
+    const g = Math.min(255, Math.round(parseInt(v.slice(2, 4), 16) * f));
+    const b = Math.min(255, Math.round(parseInt(v.slice(4, 6), 16) * f));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  const LIGHT = (() => {
+    const l = { x: -0.45, y: 0.65, z: -0.6 };
+    const len = Math.hypot(l.x, l.y, l.z);
+    return { x: l.x / len, y: l.y / len, z: l.z / len };
+  })();
+
+  function drawGrid(ctx, w, h) {
+    ctx.strokeStyle = 'rgba(150,105,75,.28)';
+    ctx.lineWidth = 1;
+    const S = 400, STEP = 100, Y = -160;
+    const line = (a, b) => {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    };
+    for (let i = -S; i <= S; i += STEP) {
+      line(project(tf({ x: i, y: Y, z: -S }), w, h), project(tf({ x: i, y: Y, z: S }), w, h));
+      line(project(tf({ x: -S, y: Y, z: i }), w, h), project(tf({ x: S, y: Y, z: i }), w, h));
+    }
+  }
+
+  // --- куб: 8 вершин, 6 граней, дальние рисуем первыми ---
+  const CORNERS = [];
+  for (let i = 0; i < 8; i++)
+    CORNERS.push([(i & 4) ? 1 : -1, (i & 2) ? 1 : -1, (i & 1) ? 1 : -1]);
+  const FACES = [
+    { idx: [0, 1, 3, 2], n: [-1, 0, 0] },
+    { idx: [4, 6, 7, 5], n: [1, 0, 0] },
+    { idx: [0, 4, 5, 1], n: [0, -1, 0] },
+    { idx: [2, 3, 7, 6], n: [0, 1, 0] },
+    { idx: [0, 2, 6, 4], n: [0, 0, -1] },
+    { idx: [1, 5, 7, 3], n: [0, 0, 1] }
+  ];
+
+  function drawCube(ctx, o, w, h) {
+    const hs = o.size / 2;
+    const V = CORNERS.map(([cx, cy, cz]) =>
+      project(tf({ x: o.x + cx * hs, y: o.y + cy * hs, z: o.z + cz * hs }), w, h));
+    const hex = o.color ? o.color.hex : null;
+    const faces = FACES.map(f => {
+      const zm = (V[f.idx[0]].z + V[f.idx[1]].z +
+                  V[f.idx[2]].z + V[f.idx[3]].z) / 4;
+      const n = tf({ x: f.n[0], y: f.n[1], z: f.n[2] });
+      const lit = Math.max(0, n.x * LIGHT.x + n.y * LIGHT.y + n.z * LIGHT.z);
+      return { f, zm, f2: 0.5 + 0.55 * lit };
+    }).sort((A, B) => A.zm - B.zm);
+
+    for (const fc of faces) {
+      const pts = fc.f.idx.map(i => V[i]);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = shadeHex(hex, fc.f2);
+      ctx.fill();
+      ctx.strokeStyle = shadeHex(hex, 0.4);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+
+  // --- шар: объёмный градиент по направлению света + блик + сетка ---
+  function sphPoint(o, RW, la, lo, w, h) {
+    const cl = Math.cos(la);
+    const lx = RW * cl * Math.cos(lo), ly = RW * Math.sin(la),
+          lz = RW * cl * Math.sin(lo);
+    const n = tf({ x: lx / RW, y: ly / RW, z: lz / RW });
+    const p = project(tf({ x: o.x + lx, y: o.y + ly, z: o.z + lz }), w, h);
+    return { x: p.x, y: p.y, front: n.z > 0.02 };
+  }
+
+  function drawSphere(ctx, o, w, h) {
+    const c = project(tf(o), w, h);
+    const s = Math.min(w, h) / 700;
+    const R = (o.size / 2) * c.k * s;
+    const RW = o.size / 2;
+    const hex = o.color ? o.color.hex : null;
+    const off = R * 0.45;
+    const gx = c.x + LIGHT.x * off, gy = c.y - LIGHT.y * off;
+
+    const grad = ctx.createRadialGradient(gx, gy, R * 0.08, c.x, c.y, R * 1.05);
+    grad.addColorStop(0, shadeHex(hex, 1.35));
+    grad.addColorStop(0.55, shadeHex(hex, 0.95));
+    grad.addColorStop(1, shadeHex(hex, 0.42));
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, Math.max(1, R), 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    const sg = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.4);
+    sg.addColorStop(0, 'rgba(255,255,255,.7)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.beginPath();
+    ctx.arc(gx, gy, R * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = sg;
+    ctx.fill();
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = shadeHex(hex, 0.55);
+    ctx.globalAlpha = 0.4;
+    const RD = Math.PI / 180;
+    const polyline = (pts) => {
+      ctx.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (p.front) {
+          if (pen) ctx.lineTo(p.x, p.y);
+          else { ctx.moveTo(p.x, p.y); pen = true; }
+        } else pen = false;
+      }
+      ctx.stroke();
+    };
+    for (let lo = 0; lo < 360; lo += 20)
+      polyline(Array.from({ length: 31 }, (_, i) =>
+        sphPoint(o, RW, (-90 + i * 6) * RD, lo * RD, w, h)));
+    for (let la = -60; la <= 60; la += 30)
+      polyline(Array.from({ length: 61 }, (_, i) =>
+        sphPoint(o, RW, la * RD, i * 6 * RD, w, h)));
+    ctx.globalAlpha = 1;
+  }
+
+  function draw3d(ctx, objs, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    drawGrid(ctx, w, h);
+    const order = objs.slice().sort((A, B) => tf(A).z - tf(B).z);
+    for (const o of order) {
+      if (o.kind === 'cube') drawCube(ctx, o, w, h);
+      else drawSphere(ctx, o, w, h);
+    }
+  }
+
+  // --- запуск сцены ---
+  let raf3d = 0;
+
+  function run3dScene() {
+    win.classList.add('open');
+    requestAnimationFrame(() => {
+      const parsed = parse3dLines();
+
+      // обычные команды рисуются своим слоем, 3Д — поверх
+      const flat = codeEl.value.split('\n')
+        .filter(l => !l.trim() || !has3d(l)).join('\n');
+      const saved = codeEl.value;
+      codeEl.value = flat;
+      origRun3d();
+      setTimeout(() => { codeEl.value = saved; }, 60);
+
+      if (cv3d) cv3d.remove();
+      cv3d = document.createElement('canvas');
+      cv3d.id = 'cv3d';
+      cv3d.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;';
+      stage.appendChild(cv3d);
+      cv3d.width = stage.clientWidth;
+      cv3d.height = stage.clientHeight;
+      const ctx = cv3d.getContext('2d');
+
+      let drag = null, vx = 0, vy = 0;
+      const spin = (dx, dy) => {
+        M = matMul(rotX(dy * 0.008), matMul(rotY(dx * 0.008), M));
+      };
+
+      cv3d.onpointerdown = e => {
+        drag = { x: e.clientX, y: e.clientY };
+        vx = 0; vy = 0;
+        cv3d.setPointerCapture(e.pointerId);
+      };
+      cv3d.onpointermove = e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        drag.x = e.clientX; drag.y = e.clientY;
+        spin(dx, dy);
+        vx = dx; vy = dy;
+      };
+      cv3d.onpointerup = () => { drag = null; };
+      cv3d.onpointercancel = () => { drag = null; };
+
+      cancelAnimationFrame(raf3d);
+      setTimeout(() => { for (const r of parsed.rows) logEvent(r); }, 80);
+
+      (function frame() {
+        if (!cv3d.isConnected) return;
+        if (!drag && (Math.abs(vx) > 0.1 || Math.abs(vy) > 0.1)) {
+          spin(vx, vy);
+          vx *= 0.94; vy *= 0.94;
+        }
+        cv3d.width = stage.clientWidth;
+        cv3d.height = stage.clientHeight;
+        draw3d(ctx, parsed.objs, cv3d.width, cv3d.height);
+        raf3d = requestAnimationFrame(frame);
+      })();
+    });
+  }
+
+  const origRun3d = runProgram;
+  runProgram = function () {
+    if (!has3d(codeEl.value)) { origRun3d(); return; }
+    run3dScene();
+  };
+  document.getElementById('runBtn').onclick = runProgram;
+})();
+</script>
+
 </body>
 </html>
