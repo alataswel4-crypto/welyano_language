@@ -98,6 +98,57 @@
     background: #2b1a12; color: #ffd9b0; flex: 1;
     font-family: Consolas, monospace; white-space: pre-wrap;
   }
+  #consoleOverlay {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(60,10,0,.6); justify-content: center; align-items: flex-end; padding: 14px;
+  }
+  #consoleOverlay.open { display: flex; }
+  #consoleBox {
+    background: #1e1410; border-radius: 14px; width: 100%; max-width: 720px;
+    max-height: 60vh; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  #consoleBox header {
+    padding: 10px 14px; display: flex; justify-content: space-between;
+    align-items: center; background: #33201a; color: #ffd9b0;
+  }
+  #consoleList {
+    flex: 1; overflow: auto; padding: 10px 14px; line-height: 1.6;
+    font-family: Consolas, monospace; font-size: 13px; color: #ffd9b0;
+  }
+  #consoleList .ok  { color: #8fe3a1; }
+  #consoleList .bad { color: #ff9b8a; }
+  #consoleList .drop{ color: #b8a090; font-style: italic; }
+  #consoleInputRow { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #4a2a1a; }
+  #consoleInput {
+    flex: 1; background: #2b1a12; border: none; outline: none;
+    color: #ffd9b0; font: 14px Consolas, monospace; padding: 10px; border-radius: 8px;
+  }
+  #consoleSend {
+    background: #e6273e; color: #fff; padding: 10px 18px;
+    border-radius: 8px; font-weight: 600;
+  }
+  #dateOverlay {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(60,10,0,.6); justify-content: center; align-items: center;
+  }
+  #dateOverlay.open { display: flex; }
+  #dateBox {
+    background: #fff; border-radius: 16px; padding: 16px 20px; text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  }
+  #dateBox b { color: #e6273e; }
+  #dateCols { display: flex; gap: 6px; margin: 12px 0; }
+  .dateCol {
+    width: 84px; height: 220px; overflow: auto; border: 1px solid #ffe9d6;
+    border-radius: 10px; background: #fffdf7;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dateCol div { padding: 10px 0; text-align: center; font-size: 15px; color: #4a2a1a; }
+  .dateCol div.sel { background: #e6273e; color: #fff; font-weight: 700; border-radius: 8px; }
+  #dateOk { background: #e6273e; color: #fff; padding: 10px 24px; }
+  .dateField { cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -116,8 +167,12 @@
     <div class="screen">
       <div class="bar">
         <span>Вэльянский язык — результат</span>
-        <button id="closewin" class="close">✕</button>
+        <span style="display:flex;gap:8px;">
+          <button id="consoleBtn" class="close" style="background:#ff8c1a;">Консоль</button>
+          <button id="closewin" class="close">✕</button>
+        </span>
       </div>
+      
       <div class="stage" id="stage">
         <canvas id="cv"></canvas>
       </div>
@@ -138,7 +193,34 @@
     </div>
   </div>
 
+  <div id="consoleOverlay">
+    <div id="consoleBox">
+      <header>
+        <b>Консоль</b>
+        <button id="consoleClose" style="background:#ccc;color:#333;padding:8px 14px;">✕</button>
+      </header>
+      <div id="consoleList"></div>
+      <div id="consoleInputRow">
+        <input id="consoleInput" placeholder="команда" autocomplete="off">
+        <button id="consoleSend">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dateOverlay">
+    <div id="dateBox">
+      <b>Выбери дату</b>
+      <div id="dateCols">
+        <div class="dateCol" id="colDay"></div>
+        <div class="dateCol" id="colMonth"></div>
+        <div class="dateCol" id="colYear"></div>
+      </div>
+      <button id="dateOk">Готово</button>
+    </div>
+  </div>
+
 <script>
+  
 // ===== Словарь языка =====
 const COMMANDS = [
   { name: 'квадрат',       stems: ['квадр'],   kind: 'rect' },
@@ -147,8 +229,29 @@ const COMMANDS = [
   { name: 'треугольник',   stems: ['треуг'],   kind: 'poly', sides: 3 },
   { name: 'пятиугольник',  stems: ['пятиуг'],  kind: 'poly', sides: 5 },
   { name: 'шестиугольник', stems: ['шестиуг'], kind: 'poly', sides: 6 },
-  { name: 'семиугольник',  stems: ['семиуг'],  kind: 'poly', sides: 7 }
+  { name: 'семиугольник',  stems: ['семиуг'],  kind: 'poly', sides: 7 },
+  { name: 'текст',      stems: ['текст', 'напис', 'напиш'], kind: 'text' },
+  { name: 'заголовок',  stems: ['заголов'],                 kind: 'title' },
+  { name: 'ввод',       stems: ['ввод'],                    kind: 'input', inputType: 'text' },
+  { name: 'номер',      stems: ['номер'],                   kind: 'input', inputType: 'number' },
+  { name: 'пароль',     stems: ['пароль'],                  kind: 'input', inputType: 'password' },
+  { name: 'галочка',    stems: ['галочк', 'галоч'],         kind: 'checkbox' }
 ];
+
+// Типы поля ввода — слова-модификаторы, работают в любом месте строки
+const INPUT_TYPES = [
+  { stems: ['номер'],    type: 'number' },
+  { stems: ['пароль'],   type: 'password' },
+  { stems: ['почт'],     type: 'email' },
+  { stems: ['телефон'],  type: 'tel' },
+  { stems: ['сайт', 'адрес'], type: 'url' },
+  { stems: ['дат'],      type: 'date' },
+  { stems: ['время'],    type: 'time' },
+  { stems: ['поиск'],    type: 'search' }
+];
+
+
+
 
 const COLORS = [
   { name: 'красный',    stems: ['красн'],                  hex: '#e6194b' },
@@ -263,6 +366,8 @@ function parseLine(line, knownIds = []) {
   let x = null, y = null, w = null, h = null;
   let marker = null;
   let coordMode = false;
+  let centered = false;
+  let centerMove = false;
   let moveMode = false;
   let preMoveWords = null;
   const bare = [];
@@ -441,17 +546,36 @@ function parseLine(line, knownIds = []) {
       continue;
     }
 
+    // тип ввода: «номер», «пароль» и др. — в любом месте строки
+    const itHit = INPUT_TYPES.find(t => matchesStem(wd, t.stems));
+    if (itHit && (!cmd || cmd.kind === 'input')) {
+      cmd = { name: 'ввод', kind: 'input', inputType: itHit.type };
+      continue;
+    }
+
     if (!cmd) {
       for (const c of COMMANDS) {
         if (matchesStem(wd, c.stems)) { cmd = c; break; }
       }
       if (cmd) continue;
     }
+
+    // повтор команды того же вида («номер ввод», «квадрат прямоугольник») — не мешает
+    if (cmd) {
+      const dup = COMMANDS.find(c => matchesStem(wd, c.stems));
+      if (dup && dup.kind === cmd.kind) continue;
+    }
+
     if (!color) {
       for (const col of COLORS) {
         if (matchesStem(wd, col.stems)) { color = col; break; }
       }
       if (color) continue;
+    }
+    if (matchesStem(wd, ['центр'])) {
+      if (moveMode) centerMove = true;
+      else if (!evMode) centered = true;
+      continue;
     }
     if (!coordMode && !moveMode && matchesStem(wd, ['координат'])) { coordMode = true; continue; }
     if (!moveMode && matchesStem(wd, ['перенес', 'перенос'])) {
@@ -543,6 +667,7 @@ function parseLine(line, knownIds = []) {
   return {
     cmd, color, x, y, w, h, extra, angles, notes,
     move: moveMode, destX, destY, dur, mExtra,
+    centered, centerMove,
     id: quoted.length ? quoted[0] : null,
     extraIds: quoted.slice(1),
     idTarget: (preMoveWords && preMoveWords.length) ? preTriggerFallback(preMoveWords, quoted) : null,
@@ -685,10 +810,32 @@ function polygonByAngles(name, w, h, sides, anglesSpec, notes) {
 function makeSvg(shape) {
   const fillAttr = shape.color ? ` fill="${shape.color.hex}"` : '';
   const idAttr = shape.id ? ` id="${shape.id}"` : '';
+  if (shape.tagType === 'text') {
+    const t = (shape.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fs = shape.font || 24;
+    const wt = shape.cmd.kind === 'title' ? ' font-weight="bold"' : '';
+    return `<text${idAttr} x="${shape.x}" y="${shape.y + fs}" font-family="Segoe UI, Arial, sans-serif" font-size="${fs}"${wt}${fillAttr}>${t}</text>`;
+  }
+  
   if (shape.tagType === 'rect') {
     return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}"${idAttr}${fillAttr}/>`;
   }
+  if (shape.tagType === 'input') {
+    
+    const esc = v => (v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const shown = esc(shape.value || shape.text);
+    return `<g${idAttr}><rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/><text x="${shape.x + 10}" y="${shape.y + shape.h / 2 + 6}" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="${shape.value ? '#000000' : '#999999'}">${shown}</text></g>`;
+  }
+  if (shape.tagType === 'checkbox') {
+    const esc = v => (v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const size = shape.w;
+    const chk = shape.checked
+      ? `<polyline points="${shape.x + size * 0.25},${shape.y + size * 0.5} ${shape.x + size * 0.45},${shape.y + size * 0.75} ${shape.x + size * 0.8},${shape.y + size * 0.25}" fill="none" stroke="#1a7f37" stroke-width="3"/>`
+      : '';
+    return `<g${idAttr}><rect x="${shape.x}" y="${shape.y}" width="${size}" height="${size}" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>${chk}<text x="${shape.x + size + 10}" y="${shape.y + size / 2 + 6}" font-family="Segoe UI, Arial, sans-serif" font-size="16"${fillAttr}>${esc(shape.text)}</text></g>`;
+  }
   if (shape.tagType === 'circle') {
+
     return `<circle cx="${shape.x + shape.w / 2}" cy="${shape.y + shape.h / 2}" r="${shape.w / 2}"${idAttr}${fillAttr}/>`;
   }
   if (shape.tagType === 'ellipse') {
@@ -720,6 +867,16 @@ function compile(sizeW, sizeH) {
     const p = parseLine(raw, Object.keys(idMap));
 
     if (p.cmd) {
+      const isUiCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title' ||
+        p.cmd.kind === 'input' || p.cmd.kind === 'checkbox';
+      const isTextCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title';
+      const defW = p.cmd.kind === 'input' ? 160 : (p.cmd.kind === 'checkbox' ? 24 : DEF_SIZE);
+      const defH = p.cmd.kind === 'input' ? 30 : (p.cmd.kind === 'checkbox' ? 24 : null);
+      const sw = p.w !== null ? Math.abs(p.w) : defW;
+      const sh = p.h !== null ? Math.abs(p.h) : (defH !== null ? defH : sw);
+      const font = isTextCmd ? (p.h !== null ? Math.abs(p.h)
+        : (p.w !== null ? Math.abs(p.w) : (p.cmd.kind === 'title' ? 36 : 24))) : null;
+
       const explicit = (p.x !== null && p.y !== null);
       let bx, by;
       if (explicit) {
@@ -727,23 +884,29 @@ function compile(sizeW, sizeH) {
       } else {
         const cell = DEF_SIZE + MARGIN;
         const cols = Math.max(1, Math.floor((sizeW - MARGIN) / cell));
-        bx = MARGIN + (shapes.length % cols) * cell;
+        if (p.centered) {
+          const drawW = isTextCmd ? font * 0.6 * (p.id || '').length : sw;
+          bx = Math.round((sizeW - drawW) / 2);
+        } else {
+          bx = MARGIN + (shapes.length % cols) * cell;
+        }
         by = MARGIN + Math.floor(shapes.length / cols) * cell;
       }
-      const sw = p.w !== null ? Math.abs(p.w) : DEF_SIZE;
-      const sh = p.h !== null ? Math.abs(p.h) : sw;
 
       const hasAngles = Object.keys(p.angles).length > 0;
-      const usePoly = p.cmd.kind === 'poly' || hasAngles;
+      const usePoly = !isUiCmd && (p.cmd.kind === 'poly' || hasAngles);
       const polySides = p.cmd.kind === 'poly' ? p.cmd.sides : 4;
 
       const shape = {
         n, cmd: p.cmd, color: p.color,
         baseX: bx, baseY: by, x: bx, y: by,
         w: sw, h: sh, id: p.id,
+        text: isUiCmd ? (p.id || '') : null, font,
+        inputType: p.cmd.inputType || null, value: '', checked: false,
         tagType: null, moves: [], anim: [], svg: '', events: [],
         finalAngles: null, notes: p.notes.slice()
       };
+
 
       if (p.cmd.kind === 'rect' && hasAngles) {
         shape.notes.push('с заданными углами это уже четырёхугольник');
@@ -768,11 +931,13 @@ function compile(sizeW, sizeH) {
       const targetId = p.id || p.idTarget;
       if (!targetId) {
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя` });
-      } else if (p.destX === null || p.destY === null) {
+      } else if (!p.centerMove && (p.destX === null || p.destY === null)) {
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести «${targetId}»` });
       } else {
-        pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY, dur: Math.max(0, p.dur || 0) });
+        pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY,
+          dur: Math.max(0, p.dur || 0), center: p.centerMove });
       }
+      
     } else if (p.event) {
       pendingEvents.push({ n, ...p.event });
     } else {
@@ -787,7 +952,16 @@ function compile(sizeW, sizeH) {
       rows.push({ n: m.n, cls: 'bad', text: `Строка ${m.n}: нет объекта «${m.targetId}»` });
       continue;
     }
-    s.moves.push({ toX: m.destX, toY: m.destY, dur: m.dur });
+    let cy = s.baseY;
+    for (const mv of s.moves) cy = mv.toY;
+    let dx = m.destX, dy = m.destY;
+    if (m.center) {
+      const isT = s.cmd.kind === 'text' || s.cmd.kind === 'title';
+      const dw = isT ? (s.font || 24) * 0.6 * (s.text || '').length : s.w;
+      dx = Math.round((sizeW - dw) / 2);
+    }
+    s.moves.push({ toX: dx, toY: dy !== null ? dy : cy, dur: m.dur });
+    
   }
 
   for (const e of pendingEvents) {
@@ -806,9 +980,13 @@ function compile(sizeW, sizeH) {
 
   let totalMs = 0;
   for (const s of shapes) {
-    s.tagType = s.points ? 'polygon'
+    s.tagType = (s.cmd.kind === 'text' || s.cmd.kind === 'title') ? 'text'
+              : s.cmd.kind === 'input' ? 'input'
+              : s.cmd.kind === 'checkbox' ? 'checkbox'
+              : s.points ? 'polygon'
               : s.cmd.kind === 'rect' ? 'rect'
               : (s.w !== s.h ? 'ellipse' : 'circle');
+              
     let cx = s.baseX, cy = s.baseY, acc = 0;
     for (const m of s.moves) {
       s.anim.push({ fromX: cx, fromY: cy, toX: m.toX, toY: m.toY, start: acc, dur: m.dur * 1000 });
@@ -821,8 +999,15 @@ function compile(sizeW, sizeH) {
   }
 
   for (const s of shapes) {
-    let text = `Строка ${s.n}: ${s.cmd.name} ${s.w} на ${s.h}`;
-    if (s.id) text += `, id «${s.id}»`;
+    let text = (s.tagType === 'text')
+      ? `Строка ${s.n}: ${s.cmd.name} «${s.text}» (размер шрифта ${s.font})`
+      : (s.tagType === 'input' || s.tagType === 'checkbox')
+      ? `Строка ${s.n}: ${s.cmd.name} «${s.text}» ${s.w}${s.tagType === 'input' ? ' на ' + s.h : ''}`
+      : `Строка ${s.n}: ${s.cmd.name} ${s.w} на ${s.h}`;
+    
+    if (s.id && s.tagType !== 'text' && s.tagType !== 'input' && s.tagType !== 'checkbox')
+      text += `, id «${s.id}»`;
+      
     if (s.anim.length) text += `, точка ${s.baseX}, ${s.baseY}`;
     if (s.finalAngles) {
       text += `, углы: ` + s.finalAngles.map((v, i) => `${i + 1} = ${v}°`).join(', ');
@@ -854,9 +1039,48 @@ function buildHtml(sizeW, sizeH) {
 
 function drawShapeOnCanvas(ctx, shape, x, y) {
   ctx.fillStyle = shape.color ? shape.color.hex : '#000000';
-  if (shape.tagType === 'rect') {
+  if (shape.tagType === 'text') {
+    const fs = shape.font || 24;
+    ctx.font = (shape.cmd.kind === 'title' ? 'bold ' : '') + fs +
+               'px Segoe UI, Arial, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(shape.text || '', x, y);
+  } else if (shape.tagType === 'input') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, shape.w, shape.h);
+    ctx.strokeStyle = '#8a8a8a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, shape.w - 2, shape.h - 2);
+    if (!shape.value && shape.text) {
+      ctx.fillStyle = '#999999';
+      ctx.font = '16px Segoe UI, Arial, sans-serif';
+      ctx.fillText(shape.text, x + 10, y + shape.h / 2 + 5);
+    }
+  } else if (shape.tagType === 'checkbox') {
+    const size = shape.w;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, size, size);
+    ctx.strokeStyle = '#8a8a8a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    if (shape.checked) {
+      ctx.strokeStyle = '#1a7f37';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + size * 0.22, y + size * 0.5);
+      ctx.lineTo(x + size * 0.45, y + size * 0.75);
+      ctx.lineTo(x + size * 0.8, y + size * 0.25);
+      ctx.stroke();
+    }
+    if (shape.text) {
+      ctx.fillStyle = shape.color ? shape.color.hex : '#000000';
+      ctx.font = '16px Segoe UI, Arial, sans-serif';
+      ctx.fillText(shape.text, x + size + 10, y + size / 2 + 5);
+    }
+  } else if (shape.tagType === 'rect') {
     ctx.fillRect(x, y, shape.w, shape.h);
   } else if (shape.tagType === 'circle') {
+
     ctx.beginPath();
     ctx.arc(x + shape.w / 2, y + shape.h / 2, shape.w / 2, 0, Math.PI * 2);
     ctx.fill();
@@ -899,15 +1123,27 @@ function renderLog(rows) {
     row.className = r.cls;
     row.textContent = r.text;
     log.appendChild(row);
+    addConsole(r.text, r.cls);
   }
 }
 
 // ===== Попадание клика по фигуре =====
 function pointInShape(s, px, py) {
   const x0 = px - s.x, y0 = py - s.y;
+  if (s.tagType === 'text') {
+    const fw = (s.font || 24) * 0.6 * (s.text || '').length;
+    return x0 >= 0 && y0 >= 0 && x0 <= fw && y0 <= (s.font || 24);
+  }
+  if (s.tagType === 'input') {
+    return x0 >= 0 && y0 >= 0 && x0 <= s.w && y0 <= s.h;
+  }
+  if (s.tagType === 'checkbox') {
+    return x0 >= 0 && y0 >= 0 && x0 <= s.w && y0 <= s.w;
+  }
   if (s.tagType === 'rect') {
     return x0 >= 0 && y0 >= 0 && x0 <= s.w && y0 <= s.h;
   }
+  
   if (s.tagType === 'circle' || s.tagType === 'ellipse') {
     const dx = (x0 - s.w / 2) / (s.w / 2);
     const dy = (y0 - s.h / 2) / (s.h / 2);
@@ -970,9 +1206,12 @@ function applyEvent(s, ev) {
   }
 
   if (changed) {
-    s.tagType = s.points ? 'polygon'
+    s.tagType = s.cmd.kind === 'input' ? 'input'
+              : s.cmd.kind === 'checkbox' ? 'checkbox'
+              : s.points ? 'polygon'
               : s.cmd.kind === 'rect' ? 'rect'
               : (s.w !== s.h ? 'ellipse' : 'circle');
+              
     s.svg = makeSvg(s);
   }
   return changed;
@@ -985,6 +1224,7 @@ function logEvent(text) {
   row.textContent = text;
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
+  addConsole(text);
 }
 
 function runProgram() {
@@ -998,14 +1238,59 @@ function runProgram() {
     const { shapes, rows, totalMs } = compile(cv.width, cv.height);
     renderLog(rows);
     hasRun = true;
-
     let clock = 0;
+
+    // Поля ввода: настоящие поля поверх холста (старые убираем)
+    for (const el of stage.querySelectorAll('input, .dateField')) el.remove();
+    for (const s of shapes) {
+      if (s.tagType !== 'input') continue;
+
+      // Дата: своё окошко с прокруткой дня, месяца и года
+      if (s.cmd.inputType === 'date') {
+        const btn = document.createElement('div');
+        btn.className = 'dateField';
+        btn.textContent = s.value || 'выбрать дату';
+        btn.style.cssText = 'position:absolute;background:#ffffff;border:2px solid #8a8a8a;' +
+          'border-radius:8px;display:flex;align-items:center;justify-content:center;' +
+          'font:15px Segoe UI, Arial, sans-serif;color:#000;';
+        stage.appendChild(btn);
+        s.el = btn;
+        btn.onclick = () => openDatePicker(s);
+        continue;
+      }
+
+      const el = document.createElement('input');
+      el.type = s.cmd.inputType || 'text';
+      el.inputMode = (s.cmd.inputType === 'number') ? 'numeric' : 'text';
+      el.autocomplete = 'off';
+      el.placeholder = s.text || '';
+      
+      el.style.cssText = 'position:absolute;border:none;outline:none;background:transparent;' +
+        'font:16px Segoe UI, Arial, sans-serif;color:#000000;padding:0 10px;';
+      stage.appendChild(el);
+      s.el = el;
+      el.addEventListener('input', () => { s.value = el.value; drawAll(); });
+    }
 
     function drawAll() {
       ctx.clearRect(0, 0, cv.width, cv.height);
+      const kx = stage.clientWidth / cv.width;
+      const ky = stage.clientHeight / cv.height;
       for (const s of shapes) {
         const pos = shapePosAt(s, clock);
         drawShapeOnCanvas(ctx, s, pos.x, pos.y);
+        if (s.el) {
+          const isDate = s.cmd.inputType === 'date';
+          s.el.style.left = (pos.x * kx) + 'px';
+          s.el.style.width = (s.w * kx - (isDate ? 4 : 20)) + 'px';
+          if (isDate) {
+            s.el.style.top = (pos.y * ky) + 'px';
+            s.el.style.height = (s.h * ky) + 'px';
+          } else {
+            s.el.style.top = (pos.y * ky + (s.h * ky - 22) / 2) + 'px';
+          }
+        }
+        
       }
     }
 
@@ -1027,12 +1312,21 @@ function runProgram() {
       const py = (e.clientY - r.top) * (cv.height / r.height);
       for (let i = shapes.length - 1; i >= 0; i--) {
         const s = shapes[i];
-        if (!s.events.length) continue;
         const pos = shapePosAt(s, clock);
         const probe = Object.assign({}, s, { x: pos.x, y: pos.y });
         if (!pointInShape(probe, px, py)) continue;
 
+        if (s.tagType === 'checkbox') {
+          s.checked = !s.checked;
+          logEvent(`Галочка «${s.id || s.text || ''}»: ${s.checked ? 'отмечена' : 'снята'}`);
+          drawAll();
+          break;
+        }
+
+        if (!s.events.length) continue;
+
         const parts = [];
+        
         for (const ev of s.events) {
           const victim = ev.targetShape || s;
           const before = { color: victim.color };
@@ -1109,6 +1403,97 @@ document.getElementById('saveBtn').onclick = () => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
+// ===== Консоль =====
+function addConsole(text, cls = 'ok') {
+  const list = document.getElementById('consoleList');
+  const row = document.createElement('div');
+  row.className = cls;
+  row.textContent = text;
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+}
+
+document.getElementById('consoleBtn').onclick = () =>
+  document.getElementById('consoleOverlay').classList.add('open');
+document.getElementById('consoleClose').onclick = () =>
+  document.getElementById('consoleOverlay').classList.remove('open');
+document.getElementById('consoleOverlay').onclick = e => {
+  if (e.target.id === 'consoleOverlay')
+    document.getElementById('consoleOverlay').classList.remove('open');
+};
+
+function sendConsole() {
+  const inp = document.getElementById('consoleInput');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  addConsole('> ' + cmd, 'drop');
+  inp.value = '';
+  if (!hasRun) { addConsole('Сначала запусти программу кнопкой ▶', 'bad'); return; }
+  codeEl.value = (codeEl.value.replace(/\s+$/, '') || '') + '\n' + cmd;
+  runProgram();
+}
+
+document.getElementById('consoleSend').onclick = sendConsole;
+document.getElementById('consoleInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendConsole();
+});
+// ===== Своя дата: окно с тремя прокручиваемыми колонками =====
+let dateTarget = null, dY = 2026, dM = 1, dD = 1;
+
+function fillCol(col, vals, cur, pick) {
+  col.innerHTML = '';
+  for (const v of vals) {
+    const it = document.createElement('div');
+    it.textContent = v.t;
+    if (String(v.v) === String(cur)) it.classList.add('sel');
+    it.onclick = () => pick(v.v);
+    col.appendChild(it);
+  }
+}
+
+function renderDateCols() {
+  const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль',
+    'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  const dim = new Date(dY, dM, 0).getDate();
+  const days = [];
+  for (let d = 1; d <= dim; d++) days.push({ v: d, t: d });
+  const years = [];
+  const now = new Date();
+  for (let y = now.getFullYear() - 80; y <= now.getFullYear() + 10; y++)
+    years.push({ v: y, t: y });
+  fillCol(document.getElementById('colDay'), days, dD,
+    v => { dD = v; renderDateCols(); });
+  fillCol(document.getElementById('colMonth'),
+    months.map((m, i) => ({ v: i + 1, t: m })), dM,
+    v => { dM = v; renderDateCols(); });
+  fillCol(document.getElementById('colYear'), years, dY,
+    v => { dY = v; renderDateCols(); });
+}
+
+function openDatePicker(s) {
+  dateTarget = s;
+  const now = new Date();
+  const m = s.value && s.value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (m) { dD = +m[1]; dM = +m[2]; dY = +m[3]; }
+  else { dD = now.getDate(); dM = now.getMonth() + 1; dY = now.getFullYear(); }
+  renderDateCols();
+  document.getElementById('dateOverlay').classList.add('open');
+}
+
+document.getElementById('dateOk').onclick = () => {
+  if (dateTarget) {
+    dateTarget.value = String(dD).padStart(2, '0') + '.' +
+      String(dM).padStart(2, '0') + '.' + dY;
+    if (dateTarget.el) dateTarget.el.textContent = dateTarget.value;
+  }
+  document.getElementById('dateOverlay').classList.remove('open');
+};
+document.getElementById('dateOverlay').onclick = e => {
+  if (e.target.id === 'dateOverlay')
+    document.getElementById('dateOverlay').classList.remove('open');
+};
+
 </script>
+
 </body>
 </html>
