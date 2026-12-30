@@ -369,6 +369,12 @@ function parseLine(line, knownIds = []) {
   let centered = false;
   let centerMove = false;
   let moveMode = false;
+  let everyMode = false;
+  let everyVal = null;
+  let everySec = null;
+  let moveDir = null;
+  let dirX = null, dirY = null;
+  
   let preMoveWords = null;
   const bare = [];
   const extra = [];
@@ -429,9 +435,37 @@ function parseLine(line, knownIds = []) {
       quoted.push(wd);
       continue;
     }
-
+    // «с» после числа в режиме «каждые» — до списка служебных слов
+    if (everyMode && isSecUnit(wd)) {
+      everySec = everyVal !== null ? everyVal : 1;
+      everyVal = null;
+      everyMode = false;
+      continue;
+    }
+    
+    // направления: «влево на 50», «вправо на 70», «вверх», «вниз»
+    if (moveMode && /^(влево|вправо|вверх|вниз)/.test(wd)) {
+      moveDir = wd;
+      continue;
+    }
+    // «с» после числа в режиме переноса — до списка служебных слов,
+    // иначе «за 2 с» теряет длительность, а «2» становится координатой
+    if (moveMode && isSecUnit(wd)) {
+      moveTokens.push({ sec: true });
+      continue;
+    }
     if (STOPWORDS.has(wd)) continue;
-
+    
+    // «каждые 10 секунд …» — повтор действия
+    
+    if (!evMode && /^кажд/.test(wd)) {
+      
+      everyMode = true;
+      everyVal = null;
+      everySec = null;
+      continue;
+    }
+    
     if (wd === 'x' || wd === 'икс') {
       if (moveMode) moveTokens.push({ marker: 'x' });
       else if (evMove) evMoveTokens.push({ marker: 'x' });
@@ -461,13 +495,29 @@ function parseLine(line, knownIds = []) {
     const numInfo = splitNumUnit(wd);
     if (numInfo) {
       const num = numInfo.num;
+      if (everyMode) {
+        if (numInfo.sec) { everySec = num; everyVal = null; everyMode = false; continue; }
+        if (everyVal === null) { everyVal = num; continue; }
+        everyMode = false;
+      }
+      
       if (numInfo.sec && moveMode) {
+        
         moveTokens.push({ num });
         moveTokens.push({ sec: true });
         continue;
       }
+      if (moveDir) {
+        const sg = (moveDir === 'влево' || moveDir === 'вверх') ? -1 : 1;
+        if (moveDir === 'влево' || moveDir === 'вправо')
+          dirX = (dirX || 0) + sg * num;
+        else
+          dirY = (dirY || 0) + sg * num;
+        moveDir = null;
+        continue;
+      }
       if (moveMode) { moveTokens.push({ num }); continue; }
-
+      
       if (evMove) {
         evMoveTokens.push(numInfo.sec ? { sec: true } : { num });
         continue;
@@ -513,11 +563,16 @@ function parseLine(line, knownIds = []) {
       continue;
     }
 
+    if (everyMode && !moveMode && isSecUnit(wd)) {
+      everySec = everyVal !== null ? everyVal : 1;
+      everyVal = null;
+      continue;
+    }
     if (moveMode && isSecUnit(wd)) {
       moveTokens.push({ sec: true });
       continue;
     }
-
+    
     // Триггер события: «при нажатии», «по нажатию», «при клике», «клик», «тап»
     if (!evMode && matchesStem(wd, ['нажат', 'нажим', 'клик', 'кликн', 'тап', 'тапн', 'касани', 'косн'])) {
       evMode = true;
@@ -578,13 +633,14 @@ function parseLine(line, knownIds = []) {
       continue;
     }
     if (!coordMode && !moveMode && matchesStem(wd, ['координат'])) { coordMode = true; continue; }
-    if (!moveMode && matchesStem(wd, ['перенес', 'перенос'])) {
+    if (!moveMode && matchesStem(wd, ['перенес', 'перенос', 'перемещ'])) {
       moveMode = true;
       coordMode = false;
       marker = null;
       preMoveWords = dropped.slice();
       continue;
     }
+    
 
     dropped.push(wd);
   }
@@ -667,7 +723,11 @@ function parseLine(line, knownIds = []) {
   return {
     cmd, color, x, y, w, h, extra, angles, notes,
     move: moveMode, destX, destY, dur, mExtra,
+    dirX, dirY,
+    
     centered, centerMove,
+    every: everySec,
+    
     id: quoted.length ? quoted[0] : null,
     extraIds: quoted.slice(1),
     idTarget: (preMoveWords && preMoveWords.length) ? preTriggerFallback(preMoveWords, quoted) : null,
@@ -857,16 +917,48 @@ function compile(sizeW, sizeH) {
   const rows = [];
   const pendingMoves = [];
   const pendingEvents = [];
-
+  const pendingIfs = [];
+  
   const lines = codeEl.value.split('\n');
   let n = 0;
 
   for (const raw of lines) {
     if (!raw.trim()) continue;
     n++;
-    const p = parseLine(raw, Object.keys(idMap));
+    // «если УСЛОВИЕ : ДЕЙСТВИЕ» (или ; или , — первый знак вне кавычек)
+    let condStr = null, actStr = raw;
+    {
+      let inQ = false;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === '"' || ch === '«' || ch === '„' || ch === '“') inQ = !inQ;
+        else if (!inQ && (ch === ':' || ch === ';' || ch === ',')) {
+          condStr = raw.slice(0, i);
+          actStr = raw.slice(i + 1);
+          break;
+        }
+      }
+      if (condStr !== null) {
+        actStr = actStr.replace(/^\s*то\s*/i, '');
+      }
+    }
+    const isIf = condStr !== null && /^\s*если/i.test(condStr);
+    if (isIf) {
+      condStr = condStr.replace(/^\s*если\s*/i, '').replace(/\s*то\s*$/i, '');
+      const cp = parseLine(condStr, Object.keys(idMap));
+      
+      if (actStr.trim())
+        pendingIfs.push({ n, cond: cp, action: actStr });
+      else
+        rows.push({ n, cls: 'bad', text: `Строка ${n}: после «если» нет действия` });
+      continue;
+    }
+    // если в строке был знак-разделитель, но «если» в начале нет —
+    // разбираем строку целиком, а не только правую часть
+    const p = parseLine(condStr !== null ? raw : actStr, Object.keys(idMap));
 
     if (p.cmd) {
+
       const isUiCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title' ||
         p.cmd.kind === 'input' || p.cmd.kind === 'checkbox';
       const isTextCmd = p.cmd.kind === 'text' || p.cmd.kind === 'title';
@@ -931,11 +1023,17 @@ function compile(sizeW, sizeH) {
       const targetId = p.id || p.idTarget;
       if (!targetId) {
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, какой объект перенести — напиши его имя` });
-      } else if (!p.centerMove && (p.destX === null || p.destY === null)) {
+      } else if (!p.centerMove && (p.destX === null || p.destY === null) &&
+                 p.dirX === null && p.dirY === null) {
+                   
         rows.push({ n, cls: 'bad', text: `Строка ${n}: не понял, куда перенести «${targetId}»` });
       } else {
         pendingMoves.push({ n, targetId, destX: p.destX, destY: p.destY,
-          dur: Math.max(0, p.dur || 0), center: p.centerMove });
+          dur: Math.max(0, p.dur || 0), center: p.centerMove, every: p.every,
+          dirX: p.dirX, dirY: p.dirY,
+          rel: (p.dirX !== null && p.dirX !== undefined) ||
+               (p.dirY !== null && p.dirY !== undefined) });
+               
       }
       
     } else if (p.event) {
@@ -946,8 +1044,59 @@ function compile(sizeW, sizeH) {
     }
   }
 
+  const rules = [];
+  for (const r of pendingIfs) {
+    const c = r.cond;
+    if (!c.cmd && !c.color && !c.id) {
+      rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: не понял условие — напиши форму, цвет или имя` });
+      continue;
+    }
+    const ap = parseLine(r.action, Object.keys(idMap));
+    let act = null;
+    if (ap.move) {
+      const tgt = (ap.id || ap.idTarget) ? idMap[ap.id || ap.idTarget] : null;
+      if (!tgt) {
+        rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, кого перенести` });
+        continue;
+      }
+      if (ap.dirX !== null || ap.dirY !== null)
+        act = { kind: 'move', target: tgt, dx: ap.dirX || 0, dy: ap.dirY || 0,
+          dur: Math.max(0, ap.dur || 0), every: ap.every };
+      else if (ap.destX !== null && ap.destY !== null)
+        act = { kind: 'move', target: tgt, dx: 0, dy: 0, dur: Math.max(0, ap.dur || 0),
+          absX: ap.destX, absY: ap.destY, every: ap.every };
+          
+      else {
+        rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, куда перенести` });
+        continue;
+      }
+    } else if (ap.color || ap.cmd) {
+      const tId = ap.id || ap.extraIds[0] || null;
+      const tgt = tId ? idMap[tId] : null;
+      if (!tgt) {
+        rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял, кого менять` });
+        continue;
+      }
+      act = { kind: 'event', target: tgt,
+        ev: { color: ap.color, cmd: ap.cmd, w: ap.w, h: ap.h, angles: ap.angles, move: null } };
+    } else {
+      rows.push({ n: r.n, cls: 'bad', text: `Строка ${r.n}: в «если» не понял действие` });
+      continue;
+    }
+    rules.push({
+      n: r.n,
+      cmdName: c.cmd ? c.cmd.name : null,
+      colorName: c.color ? c.color.name : null,
+      condId: c.id || null,
+      act, was: false
+    });
+    rows.push({ n: r.n, cls: 'ok',
+      text: `Строка ${r.n}: если ${c.cmd ? c.cmd.name : ''}${c.color ? ' ' + c.color.name : ''}${c.id ? ` «${c.id}»` : ''} — ${act.kind === 'move' ? 'перенос' : 'изменение'}` });
+  }
+
   for (const m of pendingMoves) {
     const s = idMap[m.targetId];
+
     if (!s) {
       rows.push({ n: m.n, cls: 'bad', text: `Строка ${m.n}: нет объекта «${m.targetId}»` });
       continue;
@@ -955,11 +1104,22 @@ function compile(sizeW, sizeH) {
     let cy = s.baseY;
     for (const mv of s.moves) cy = mv.toY;
     let dx = m.destX, dy = m.destY;
+    if (m.dirX !== null && m.dirX !== undefined)
+      dx = (dx !== null ? dx : s.x) + m.dirX;
+    if (m.dirY !== null && m.dirY !== undefined)
+      dy = (dy !== null ? dy : s.y) + m.dirY;
     if (m.center) {
+      
       const isT = s.cmd.kind === 'text' || s.cmd.kind === 'title';
       const dw = isT ? (s.font || 24) * 0.6 * (s.text || '').length : s.w;
       dx = Math.round((sizeW - dw) / 2);
     }
+    if (m.every !== null && m.every !== undefined) {
+      s.loop = { toX: dx, toY: dy !== null ? dy : cy, dur: m.dur, every: m.every,
+        rel: m.rel };
+      continue;
+    }
+    
     s.moves.push({ toX: dx, toY: dy !== null ? dy : cy, dur: m.dur });
     
   }
@@ -993,8 +1153,10 @@ function compile(sizeW, sizeH) {
       cx = m.toX; cy = m.toY;
       acc += m.dur * 1000;
     }
-    s.x = cx; s.y = cy;
+    if (s.loop) { s.x = s.loop.toX; s.y = s.loop.toY; }
+    else { s.x = cx; s.y = cy; }
     s.svg = makeSvg(s);
+    
     totalMs = Math.max(totalMs, acc);
   }
 
@@ -1013,6 +1175,10 @@ function compile(sizeW, sizeH) {
       text += `, углы: ` + s.finalAngles.map((v, i) => `${i + 1} = ${v}°`).join(', ');
     }
     for (const m of s.moves) text += `, ${moveText(m)}`;
+    if (s.loop)
+      text += `, каждые ${s.loop.every} с — перенос в ${s.loop.toX}, ${s.loop.toY}` +
+        (s.loop.dur ? ` за ${s.loop.dur} с` : '');
+        
     for (const e of s.events) {
       const evParts = [];
       if (e.cmd) evParts.push(e.cmd.name);
@@ -1027,8 +1193,8 @@ function compile(sizeW, sizeH) {
     rows.push({ n: s.n, cls: 'ok', text });
   }
   rows.sort((a, b) => a.n - b.n);
-
-  return { shapes, rows, totalMs };
+  return { shapes, rows, totalMs, rules };
+  
 }
 
 function buildHtml(sizeW, sizeH) {
@@ -1101,7 +1267,20 @@ function drawShapeOnCanvas(ctx, shape, x, y) {
 }
 
 function shapePosAt(shape, t) {
+  if (shape.loop) {
+    const per = Math.max(1, shape.loop.every * 1000);
+    const dur = shape.loop.dur * 1000;
+    const cycles = Math.floor(t / per);
+    const k = dur ? Math.min((t % per) / dur, 1) : (t > 0 ? 1 : 0);
+    const steps = shape.loop.rel ? (cycles + k) : k;
+    return {
+      x: shape.baseX + (shape.loop.toX - shape.baseX) * steps,
+      y: shape.baseY + (shape.loop.toY - shape.baseY) * steps
+    };
+  }
+  
   if (!shape.anim.length) return { x: shape.x, y: shape.y };
+  
   let cx = shape.anim[0].fromX, cy = shape.anim[0].fromY;
   for (const a of shape.anim) {
     if (t >= a.start + a.dur) { cx = a.toX; cy = a.toY; continue; }
@@ -1235,7 +1414,8 @@ function runProgram() {
     cv.height = stage.clientHeight;
 
     const ctx = cv.getContext('2d');
-    const { shapes, rows, totalMs } = compile(cv.width, cv.height);
+    const { shapes, rows, totalMs, rules } = compile(cv.width, cv.height);
+    
     renderLog(rows);
     hasRun = true;
     let clock = 0;
@@ -1293,18 +1473,72 @@ function runProgram() {
         
       }
     }
+    const loopOn = shapes.some(s => s.loop);
 
-    if (totalMs > 0) {
+    // Правила «если»: проверяются каждый кадр, срабатывают на переходе ложь → истина
+    const condHit = r => shapes.some(s =>
+      (!r.cmdName || s.cmd.name === r.cmdName) &&
+      (!r.colorName || (s.color && s.color.name === r.colorName)) &&
+      (!r.condId || s.id === r.condId));
+
+    function performRule(r) {
+      const t = r.act;
+      if (t.kind === 'move') {
+        const s = t.target;
+        const nx = t.absX !== undefined ? t.absX : s.x + t.dx;
+        const ny = t.absY !== undefined ? t.absY : s.y + t.dy;
+        if (t.every !== null && t.every !== undefined) {
+          // «каждые» внутри «если»: повтор, пока условие истинно
+          s.baseX = s.x; s.baseY = s.y;
+          s.loop = { toX: nx, toY: ny, dur: t.dur, every: t.every, rel: t.absX === undefined };
+          s.x = nx; s.y = ny;
+          s.svg = makeSvg(s);
+          logEvent(`Правило: каждые ${t.every} с — перенос «${s.id || 'фигуру'}» в ${Math.round(nx)}, ${Math.round(ny)}`);
+        } else {
+          if (s.loop) { s.baseX = nx; s.baseY = ny; }
+          s.anim.push({ fromX: s.x, fromY: s.y, toX: nx, toY: ny, start: clock, dur: t.dur * 1000 });
+          s.x = nx; s.y = ny;
+          s.svg = makeSvg(s);
+          logEvent(`Правило: перенёс «${s.id || 'фигуру'}» в ${Math.round(nx)}, ${Math.round(ny)}`);
+        }
+      } else if (applyEvent(t.target, t.ev)) {
+
+        logEvent(`Правило: изменил «${t.target.id || 'фигуру'}»`);
+      }
+      drawAll();
+    }
+    function checkRules() {
+      for (const r of rules) {
+        const now = condHit(r);
+        if (now && !r.was) performRule(r);
+        else if (!now && r.was && r.act.kind === 'move' &&
+                 r.act.every !== null && r.act.every !== undefined) {
+          // условие перестало выполняться — повтор останавливается
+          const lp = shapePosAt(r.act.target, clock);
+          r.act.target.x = lp.x; r.act.target.y = lp.y;
+          r.act.target.loop = null;
+          r.act.target.svg = makeSvg(r.act.target);
+        }
+        r.was = now;
+
+      }
+    }
+
+    if (totalMs > 0 || loopOn || rules.length) {
       const t0 = performance.now();
       (function frame(now) {
         clock = Math.min(now - t0, totalMs);
+        if (loopOn || rules.length) clock = now - t0;
         drawAll();
-        if (clock < totalMs) requestAnimationFrame(frame);
+        checkRules();
+        if (clock < totalMs || loopOn || rules.length) requestAnimationFrame(frame);
       })(t0);
     } else {
       drawAll();
+      checkRules();
     }
 
+    
     // Нажатие: ищем самую верхнюю фигуру с событием под пальцем
     cv.onclick = e => {
       const r = cv.getBoundingClientRect();
